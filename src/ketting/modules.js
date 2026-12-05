@@ -408,7 +408,7 @@ export function zelfdeNaamZelfdeNummer(items, tekst) {
 }
 /** Plaatshouders ([SURNAME_1]) weer vervangen door wat er stond; de lijst is het toestel nooit uit geweest. */
 function namenTerug(p) {
-  if (!p.pgg) throw new Error(tl("er is niets om terug te zetten: zet eerst Persoonsgegevens maskeren in de ketting", "there is nothing to restore: put Mask personal data in the chain first"));
+  if (!p.pgg) throw new Error(tl("er is niets om terug te zetten: zet eerst Persoonsgegevens maskeren in de korf", "there is nothing to restore: put Mask personal data in the hive first"));
   // Maskeren vond niets (geen namen in de tekst): dan valt er niets terug te zetten en gaat de tekst ongewijzigd door.
   let tekst = p.tekst, n = 0;
   for (const x of p.pgg) { if (!x.placeholder || x.original == null) continue; const delen = tekst.split(x.placeholder); n += delen.length - 1; tekst = delen.join(schoonOrigineel(x.original)); }
@@ -573,7 +573,7 @@ export const MODULES = [
     run: async (p) => { const r = await (await model("clear")).enhance(p.audio.samples, p.audio.sampleRate, { targetLUFS: -16, maxGainDB: 40 }); const a = downsample(r.samples, r.sampleRate, 16000); return { audio: { ...a, duration: p.audio.duration }, spraak: toWav(a.samples, a.sampleRate) }; } },
   // Kijken
   { id: "gezichten", groep: "kijken", naam: "Gezichten vervagen", lev: "Desert Ant Face", in: ["beeld"], out: ["beeld"],
-    uitleg: "Zoekt gezichten in de foto en maakt ze onherkenbaar (grove blokken). De bewerkte foto gaat door naar de volgende kraal. Het model zoekt alleen wáár een gezicht zit; het herkent niet wie het is.",
+    uitleg: "Zoekt gezichten in de foto en maakt ze onherkenbaar (grove blokken). De bewerkte foto gaat door naar de volgende bij. Het model zoekt alleen wáár een gezicht zit; het herkent niet wie het is.",
     run: async (p) => {
       const g = await (await model("gezichten")).faces(p.beeld.pixels.canvas);
       if (!g.length) return { gezichten: 0 };
@@ -594,7 +594,7 @@ export const MODULES = [
     uitleg: "Waar de tekst over gaat, uit 36 onderwerpen. Een label erbij; de tekst zelf gaat ongewijzigd door.",
     run: async (p) => ({ onderwerpen: await (await model("gist")).classify(p.tekst, { topK: 5 }) }) },
   { id: "redact", groep: "begrijpen", naam: "Persoonsgegevens maskeren", lev: "Desert Ant Redact", in: ["tekst"], out: ["pgg", "tekst"],
-    uitleg: "Namen, adressen, nummers worden [PLACEHOLDERS]. Dezelfde naam krijgt steeds hetzelfde nummer. Namen uit je eigen namenlijst worden altijd gemaskeerd, ook als het model ze mist. De gemaskeerde tekst gaat door naar de volgende kraal.",
+    uitleg: "Namen, adressen, nummers worden [PLACEHOLDERS]. Dezelfde naam krijgt steeds hetzelfde nummer. Namen uit je eigen namenlijst worden altijd gemaskeerd, ook als het model ze mist. De gemaskeerde tekst gaat door naar de volgende bij.",
     run: async (p) => { const r = await (await model("redact")).redaction(p.tekst); const z = zelfdeNaamZelfdeNummer(r.items, r.redactedText);
       // de eigen namenlijst wint altijd: wat het model miste (of wat verhaspeld in de lijst staat) wordt alsnog gemaskeerd
       const e = maskeerNamenlijst(z.tekst, z.items.map((i) => ({ label: i.label, placeholder: i.placeholder, original: i.original })), leesNamenlijst(claudeInstelling.namenlijst));
@@ -603,7 +603,7 @@ export const MODULES = [
     uitleg: "Zoeken op labels in gewone taal: BSN, kenteken, zaaknummer. Komt." },
   // Schrijven (taalmodel)
   { id: "samenvatten", groep: "schrijven", naam: "Samenvatten", lev: "Qwen3 (open)", in: ["tekst"], out: ["tekst"],
-    uitleg: "Korte samenvatting in het Nederlands. De samenvatting gaat door als tekst; het origineel blijft bij deze kraal. Lange teksten gaan in delen.",
+    uitleg: "Korte samenvatting in het Nederlands. De samenvatting gaat door als tekst; het origineel blijft bij deze bij. Lange teksten gaan in delen.",
     run: async (p) => { const r = await schrijf(p.tekst, { opdracht: "Vat de tekst samen in hooguit 8 zinnen. Alleen wat erin staat.", deel: "Vat dit deel van een langere tekst samen in hooguit 4 zinnen. Alleen wat erin staat." }); return { tekst: r.tekst, origineel: p.tekst, delen: r.delen }; } },
   { id: "toxic", groep: "begrijpen", naam: "Haatdragende taal?", lev: "Desert Ant Toxic", in: ["tekst"], out: ["toon"],
     uitleg: "Signaleert haatdragende, beledigende of bedreigende taal, in 35 talen. Een label erbij; de tekst zelf gaat ongewijzigd door. Bedoeld als eerste zeef, niet als oordeel.",
@@ -638,14 +638,14 @@ export const MODULES = [
     uitleg: "Stel een vraag aan je document. Zoekt op betekenis, niet op letterlijke woorden, en geeft de passages die het best passen met hun plek in het stuk. Die passages gaan door als tekst.",
     run: async (p) => { if (!p.vraag) throw new Error(VRAAG_MIST); const { passages: r, model: zoekmodelNaam } = await zoek(p.tekst, p.vraag); return { passages: r, zoekmodel: zoekmodelNaam, tekst: r.map((x, i) => `[${i + 1}] passage ${x.nr} van ${x.van}\n${x.tekst}`).join("\n\n"), origineel: p.tekst }; } },
   { id: "antwoord", groep: "samen", naam: "Antwoord geven", lev: "Qwen3 (open)", in: ["tekst"], out: ["tekst"], vraag: true,
-    uitleg: "Beantwoordt je vraag met alleen de tekst die binnenkomt, en noemt de passage waar het staat. Zet deze kraal na Zoeken.",
+    uitleg: "Beantwoordt je vraag met alleen de tekst die binnenkomt, en noemt de passage waar het staat. Zet deze bij na Zoeken.",
     run: async (p) => { if (!p.vraag) throw new Error(VRAAG_MIST); const r = await schrijf(p.tekst, { opdracht: `Beantwoord deze vraag: "${p.vraag.replace(/"/g, "'").slice(0, 300)}". Gebruik alleen de tekst. Noem achter elk feit het nummer van de passage tussen blokhaken, bijvoorbeeld [1]. Staat het antwoord er niet in, schrijf dan: Dat staat niet in de gevonden passages.`, wijze: "begin", max: 500 }); return { tekst: r.tekst, origineel: p.tekst }; } },
   // Buiten het toestel
   { id: "claude", groep: "buiten", naam: "Verslag door Claude", lev: "Anthropic API · eigen sleutel", in: ["tekst"], out: ["tekst"], extern: true,
-    uitleg: "Stuurt de tekst naar Claude (Anthropic) en krijgt een verslag terug volgens jouw sjabloon, met de context die je meegeeft. Dit is de enige kraal die tekst het toestel uit stuurt: zet er Persoonsgegevens maskeren vóór. Je ziet eerst wat er verstuurd wordt.",
+    uitleg: "Stuurt de tekst naar Claude (Anthropic) en krijgt een verslag terug volgens jouw sjabloon, met de context die je meegeeft. Dit is de enige bij die tekst het toestel uit stuurt: zet er Persoonsgegevens maskeren vóór. Je ziet eerst wat er verstuurd wordt.",
     run: claudeVerslag },
   { id: "terugzetten", groep: "begrijpen", naam: "Namen terugzetten", lev: "lokaal, geen model", in: ["tekst"], out: ["tekst"],
-    uitleg: "Vervangt de plaatshouders ([SURNAME_1]) weer door de echte namen en nummers. De lijst is het toestel nooit uit geweest. Zet deze kraal na Verslag door Claude.",
+    uitleg: "Vervangt de plaatshouders ([SURNAME_1]) weer door de echte namen en nummers. De lijst is het toestel nooit uit geweest. Zet deze bij na Verslag door Claude.",
     run: async (p) => namenTerug(p) },
 ];
 export const byId = Object.fromEntries(MODULES.map((m) => [m.id, m]));

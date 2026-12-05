@@ -19,17 +19,19 @@ import { archiefInstelling, zetArchief, bewaarSessie, haalSessie, wisSessie, wis
 const ICOON = { lezen: "📄", luisteren: "🎙️", kijken: "📷", begrijpen: "🔍", schrijven: "✍️", vertalen: "🌐", spreken: "🔊", samen: "🤝", buiten: "☁️" };
 const kleur = Object.fromEntries(GROEPEN.map(([id, , c]) => [id, c]));
 
-let ketting = [];            // module-ids in volgorde: de hoofdtak
-// De raat: zijcellen die aftakken van een kraal of cel en ook uit meer bronnen kunnen putten (samenvoegen).
-// Elke zijcel is { id, van: ["h2", "z0", ...] }: hN is kraal N van de hoofdtak, zN zijcel N, "in" de invoer.
-// Een zijcel put alleen uit kralen of uit zijcellen die vóór hem staan, dus de volgorde is altijd uitvoerbaar.
-let zij = [];
-let aftak = null, koppel = null;   // keuze in de studio: aftakken van een kraal/cel, of een bron toevoegen aan zijcel `koppel`
+// De korf: elke werkbij zit in een vakje van een zeshoekig raster (oneven rijen schuiven een half vakje op).
+// Een vakje is { id, r, c, bron: ["in" | vakje, ...], auto }. De lijst staat altijd in uitvoeringsvolgorde: een bij
+// haalt alleen honing uit bijen die vóór hem staan. auto: de bron volgt de buren (links, anders erboven); kiest de
+// gebruiker zelf een bron (＋), dan blijft die staan, ook als de bij verhuist.
+let cellen = [];
+let koppel = null;     // het vakje dat er een bron bij krijgt (＋)
+let doelVak = null;    // gekozen leeg vakje { r, c }: de volgende bij uit de zwerm landt daar
+let laatst = null;     // de laatst geplaatste bij: zonder gekozen vakje komt de volgende rechts daarvan
 let invoer = { file: null, tekst: "", vraag: "" };
-let uitkomsten = [];         // per stap (eerst de hoofdtak, dan de zijcellen): { id, ok, samenvatting, pakket (de toegevoegde velden), ms }
+let uitkomsten = [];   // per vakje, in uitvoeringsvolgorde: { id, ok, samenvatting, pakket (de toegevoegde velden), ms }
 let bezig = false, recorder = null, chunks = [];
 
-// --- Voorraad ------------------------------------------------------------------------
+// --- Zwerm (de voorraad werkbijen) -----------------------------------------------------
 function tekenVoorraad() {
   const v = $("voorraad"); v.replaceChildren();
   for (const [gid, gnaam, c] of GROEPEN) {
@@ -39,57 +41,104 @@ function tekenVoorraad() {
       const k = document.createElement("div"); k.className = "kraal" + (m.komt ? " komt" : ""); k.draggable = true; k.dataset.id = m.id; k.title = m.uitleg;
       k.innerHTML = `<span class="bol">${ICOON[gid]}</span><span class="naam">${m.naam}</span><span class="lev">${m.lev}</span>${m.komt ? `<span class="chip">${tl("komt", "coming")}</span>` : ""}<span class="io">${m.in.map((s) => SLEUTELS[s]).join(" + ") || "–"} → ${m.out.map((s) => SLEUTELS[s]).join(", ") || tl("oordeel", "verdict")}</span>`;
       k.ondragstart = (e) => { e.dataTransfer.setData("text/plain", "add:" + m.id); e.dataTransfer.effectAllowed = "copy"; };
-      k.onclick = () => { if (aftak) { zij.push({ id: m.id, van: [aftak] }); aftak = null; uitkomsten = []; tekenKetting(); bewaarHash(); } else voegToe(m.id); };
+      k.onclick = () => { const p = doelVak ?? volgendVak(); zet(m.id, p.r, p.c); };
       sec.append(k);
     }
     v.append(sec);
   }
 }
 
-// --- Ketting -------------------------------------------------------------------------
-// Bij elke wijziging in de hoofdtak verhuizen de verwijzingen van de zijcellen mee (herijk).
-const kaartNa = (oud) => { const k = {}; ketting.forEach((x, n) => { k[oud.indexOf(x)] = n; }); return k; };
-function voegToe(id, index = ketting.length) { const oud = ketting.map((x, n) => ({ x, n })); ketting.splice(index, 0, id); const k = {}; oud.forEach(({ n }) => { k[n] = n >= index ? n + 1 : n; }); herijk(k); uitkomsten = []; tekenKetting(); bewaarHash(); }
-function verwijder(i) { ketting.splice(i, 1); const k = {}; for (let n = 0; n <= ketting.length; n++) k[n] = n < i ? n : n === i ? null : n - 1; herijk(k); uitkomsten = []; tekenKetting(); bewaarHash(); }
-function verplaats(van, naar) { if (naar < 0 || naar >= ketting.length) return; const volgorde = ketting.map((_, n) => n); const [x] = ketting.splice(van, 1); ketting.splice(naar, 0, x); const [o] = volgorde.splice(van, 1); volgorde.splice(naar, 0, o); const k = {}; volgorde.forEach((oudN, nieuwN) => { k[oudN] = nieuwN; }); herijk(k); uitkomsten = []; tekenKetting(); bewaarHash(); }
-
-/** Wat er op elk punt in de ketting beschikbaar is, en of elke kraal past. */
-function analyse() {
-  const start = new Set(invoer.tekst.trim() ? ["tekst"] : invoer.file ? [soort(invoer.file)] : []);
-  const beschikbaar = new Set(start); const past = [];
-  for (const id of ketting) { const m = byId[id]; past.push(m.in.every((s) => beschikbaar.has(s))); for (const s of m.out) beschikbaar.add(s); }
-  return { start, past, eind: beschikbaar };
+// --- Korf: plaatsen, verschuiven, bronnen ---------------------------------------------------
+const bijOp = (r, c) => cellen.find((x) => x.r === r && x.c === c);
+const leesvolgorde = (a, b) => a.r - b.r || a.c - b.c;
+/** Hangt a (via zijn bronnen) af van b? Dan mag b geen honing uit a halen. */
+function hangtAf(a, b) {
+  const gezien = new Set(), stapel = [a];
+  while (stapel.length) { const x = stapel.pop(); if (x === b) return true; if (gezien.has(x)) continue; gezien.add(x); for (const y of x.bron) if (y !== "in") stapel.push(y); }
+  return false;
 }
+/** De buren waar een bij honing uit haalt: eerst links, dan de twee vakjes erboven. */
+function buurBron(cel) {
+  const o = cel.r & 1, kandidaten = [bijOp(cel.r, cel.c - 1), bijOp(cel.r - 1, cel.c + o), bijOp(cel.r - 1, cel.c - 1 + o)];
+  for (const b of kandidaten) if (b && b !== cel && !hangtAf(b, cel)) return b;
+  return "in";
+}
+/** Uitvoeringsvolgorde: eerst wat geen bron in de korf heeft, verder in leesvolgorde. */
+function ordenen() {
+  const uit = [], klaar = new Set(), rest = [...cellen].sort(leesvolgorde);
+  while (rest.length) {
+    let i = rest.findIndex((x) => x.bron.every((b) => b === "in" || klaar.has(b))); if (i < 0) i = 0;
+    const [x] = rest.splice(i, 1); uit.push(x); klaar.add(x);
+  }
+  cellen = uit;
+}
+/** Rij en kolom weer vanaf 0 laten beginnen; een oneven verschuiving van de rijen zou het raster scheef trekken. */
+function normaliseer() {
+  if (!cellen.length) return;
+  let dr = Math.min(...cellen.map((x) => x.r)), dc = Math.min(...cellen.map((x) => x.c));
+  if (dr & 1) dr -= 1;
+  for (const x of cellen) { x.r -= dr; x.c -= dc; }
+}
+function wijzig() {
+  normaliseer();
+  for (const x of [...cellen].sort(leesvolgorde)) if (x.auto) x.bron = [buurBron(x)];
+  for (const x of cellen) { x.bron = x.bron.filter((b) => b === "in" || cellen.includes(b)); if (!x.bron.length) x.bron = [buurBron(x)]; }
+  ordenen(); uitkomsten = []; eindpakket = null; tekenKetting(); bewaarHash();
+}
+function volgendVak() {
+  if (!cellen.length) return { r: 0, c: 0 };
+  const basis = laatst && cellen.includes(laatst) ? laatst : [...cellen].sort(leesvolgorde).pop();
+  let c = basis.c + 1; while (bijOp(basis.r, c)) c++;
+  return { r: basis.r, c };
+}
+function zet(id, r, c) {
+  if (bijOp(r, c)) { const p = volgendVak(); r = p.r; c = p.c; }
+  const cel = { id, r, c, bron: [], auto: true }; cellen.push(cel); laatst = cel; doelVak = null; koppel = null; wijzig();
+}
+/** Een bij een vakje opschuiven; staat daar al een bij, dan ruilen ze van plek. */
+function verschuif(cel, dr, dc) {
+  let r = cel.r + dr, c = cel.c + dc;
+  if (r < 0) { for (const x of cellen) x.r += 2; r += 2; }   // twee rijen, zodat de verspringing van de rijen gelijk blijft
+  if (c < 0) { for (const x of cellen) x.c += 1; c += 1; }
+  verplaatsNaar(cel, r, c);
+}
+function verplaatsNaar(cel, r, c) {
+  const ander = bijOp(r, c);
+  if (ander === cel) return;
+  if (ander) { ander.r = cel.r; ander.c = cel.c; }
+  cel.r = r; cel.c = c; laatst = cel; wijzig();
+}
+function verwijder(cel) {
+  // Wie zelf gekozen honing uit deze bij haalde, krijgt nu de bron van deze bij.
+  for (const x of cellen) if (!x.auto && x.bron.includes(cel)) x.bron = [...new Set(x.bron.flatMap((b) => (b === cel ? cel.bron : [b])))];
+  cellen = cellen.filter((x) => x !== cel); if (koppel === cel) koppel = null; wijzig();
+}
+function voegBronToe(b) {
+  const cel = koppel; if (!cel) return;
+  if (b === cel || (b !== "in" && hangtAf(b, cel))) { setStatus(tl("Dat kan niet: dan stroomt de honing in een kring.", "That is not possible: the honey would flow in a circle.")); return tekenKetting(); }
+  // Al een bron? Dan gaat hij eraf (als er nog een overblijft). Anders komt hij erbij: de honing wordt samengevoegd.
+  if (cel.bron.includes(b)) { if (cel.bron.length > 1) cel.bron = cel.bron.filter((x) => x !== b); }
+  else cel.bron = b === "in" ? ["in", ...cel.bron] : [...cel.bron, b];
+  cel.auto = false; wijzig();
+}
+function terugNaarBuren(cel) { cel.auto = true; wijzig(); }
+
+// --- Stappen voor het draaien en het verslag ----------------------------------------------
+const alleIds = () => cellen.map((x) => x.id);
+const refVan = (b) => (b === "in" ? "in" : `c${cellen.indexOf(b)}`);
+function stappen() { return cellen.map((x, i) => ({ id: x.id, ref: `c${i}`, van: x.bron.map(refVan), zijcel: true, j: i })); }
+const stapIndex = (r) => (r === "in" ? -1 : Number(r.slice(1)));
+const refNaam = (r) => (r === "in" ? t("raat.invoer", "invoer") : `⬡${Number(r.slice(1)) + 1} ${byId[cellen[Number(r.slice(1))]?.id]?.naam ?? "?"}`);
+/** De bijen waar geen andere bij meer honing uit haalt: daar zit het resultaat. */
+const bladeren = () => cellen.map((x, i) => i).filter((i) => !cellen.some((y) => y.bron.includes(cellen[i])));
 function soort(file) {
   const n = file.name.toLowerCase(), t = file.type || "";
   if (t.startsWith("audio/") || t.startsWith("video/") || /\.(wav|mp3|m4a|aac|ogg|opus|flac|mp4|mov|webm|3gp)$/.test(n)) return "audio";
   if (t.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/.test(n)) return "beeld";
   return "tekst";
 }
-
-// --- Raat: alle stappen, hoofdtak en zijcellen -------------------------------------------
-const alleIds = () => [...ketting, ...zij.map((z) => z.id)];
-/** Alle stappen in uitvoeringsvolgorde: eerst de hoofdtak, dan de zijcellen. */
-function stappen() {
-  return [...ketting.map((id, i) => ({ id, ref: `h${i}`, van: [i ? `h${i - 1}` : "in"], zijcel: false })),
-          ...zij.map((z, j) => ({ id: z.id, ref: `z${j}`, van: z.van, zijcel: true, j }))];
-}
-const stapIndex = (r) => (r === "in" ? -1 : r[0] === "h" ? Number(r.slice(1)) : ketting.length + Number(r.slice(1)));
-const refNaam = (r) => (r === "in" ? t("raat.invoer", "invoer") : r[0] === "h" ? `${Number(r.slice(1)) + 1}. ${byId[ketting[Number(r.slice(1))]]?.naam ?? "?"}` : `⬡${Number(r.slice(1)) + 1} ${byId[zij[Number(r.slice(1))]?.id]?.naam ?? "?"}`);
-/** Na een wijziging in de hoofdtak: verwijzingen van zijcellen bijwerken. `kaart[oud] = nieuw` of null als de kraal weg is. */
-function herijk(kaart) {
-  const zet = (r) => { if (r[0] !== "h") return r; const n = kaart[Number(r.slice(1))]; return n == null ? null : `h${n}`; };
-  for (const z of zij) {
-    const oud = z.van; z.van = [...new Set(oud.map(zet).filter(Boolean))];
-    if (!z.van.length) { const h = oud.find((r) => r[0] === "h"); const i = h ? Number(h.slice(1)) - 1 : -1; let n = null; for (let k = i; k >= 0 && n == null; k--) n = kaart[k]; z.van = [n == null ? "in" : `h${n}`]; }
-  }
-}
-function verwijderZij(j) {
-  zij.splice(j, 1);
-  for (const z of zij) { z.van = z.van.flatMap((r) => (r[0] !== "z" ? [r] : Number(r.slice(1)) === j ? [] : [Number(r.slice(1)) > j ? `z${Number(r.slice(1)) - 1}` : r])); if (!z.van.length) z.van = [ketting.length ? `h${ketting.length - 1}` : "in"]; }
-  aftak = koppel = null; uitkomsten = []; tekenKetting(); bewaarHash();
-}
-/** Wat in elke stap beschikbaar is, voor de kleur (past of past niet). */
+const startSoorten = () => new Set(invoer.tekst.trim() ? ["tekst"] : invoer.file ? [soort(invoer.file)] : []);
+/** Wat elke bij binnenkrijgt, voor de kleur (past of past niet). */
 function analyseRaat(start) {
   const beschikbaar = new Map([["in", new Set(start)]]), past = [];
   for (const st of stappen()) {
@@ -98,100 +147,119 @@ function analyseRaat(start) {
   }
   return { past, beschikbaar };
 }
-/** Hash-deel voor links: kralen van de hoofdtak, en de zijcellen als id@bron+bron;... */
-const zijHash = () => (zij.length ? `&z=${zij.map((z) => `${z.id}@${z.van.join("+")}`).join(";")}` : "");
-function leesZij(tekst) {
-  const uit = [];
-  for (const deel of (tekst ?? "").split(";").filter(Boolean)) {
-    const [id, van] = deel.split("@"); if (!byId[id]) continue;   // URLSearchParams maakt van + een spatie
-    const refs = (van ?? "").split(/[+ ]/).filter((r) => r === "in" || (/^h\d+$/.test(r) && Number(r.slice(1)) < ketting.length) || (/^z\d+$/.test(r) && Number(r.slice(1)) < uit.length));
-    uit.push({ id, van: refs.length ? refs : ["in"] });
-  }
+
+// --- Bewaren en delen: de korf als tekst ----------------------------------------------------
+// In een link: per bij id.rij.kolom.bronnen, gescheiden door komma's; bronnen als in of cN (N = plek in de lijst),
+// met + ertussen; een h aan het eind betekent "zelf gekozen", anders volgt de bij zijn buren.
+const korfData = () => cellen.map((x) => ({ id: x.id, r: x.r, c: x.c, van: x.bron.map(refVan), auto: x.auto }));
+function uitData(lijst) {
+  const uit = (lijst ?? []).filter((x) => byId[x?.id]).map((x) => ({ id: x.id, r: Number(x.r) || 0, c: Number(x.c) || 0, van: x.van ?? ["in"], auto: x.auto !== false, bron: [] }));
+  uit.forEach((x, i) => { x.bron = x.van.map((v) => (v === "in" ? "in" : uit[Number(String(v).slice(1))])).filter((b, k, a) => b && (b === "in" || uit.indexOf(b) < i) && a.indexOf(b) === k); if (!x.bron.length) x.bron = ["in"]; delete x.van; });
+  // twee bijen op één plek (een met de hand gemaakte link): de tweede schuift op
+  for (const x of uit) while (uit.some((y) => y !== x && y.r === x.r && y.c === x.c && uit.indexOf(y) < uit.indexOf(x))) x.c++;
   return uit;
 }
-function tekenRaat(start) {
-  const box = $("raat"); if (!box) return; box.replaceChildren();
-  box.style.display = zij.length || aftak || koppel != null ? "" : "none";
-  const { past } = analyseRaat(start);
-  const hint = document.createElement("p"); hint.className = "raat-hint small";
-  hint.textContent = aftak ? t("raat.kiesKraal", `Kies een kraal uit de voorraad voor een zijcel na ${refNaam(aftak)}.`).replace("{na}", refNaam(aftak))
-    : koppel != null ? t("raat.kiesBron", `Tik op een kraal of een eerdere cel die ook in ⬡${koppel + 1} moet uitkomen.`).replace("{cel}", `⬡${koppel + 1}`)
-    : t("raat.uitleg", "Zijcellen leveren een tussenresultaat. Ze takken af van een kraal en kunnen uit meer bronnen putten.");
-  box.append(hint);
-  const rij = document.createElement("div"); rij.className = "cellen"; box.append(rij);
-  zij.forEach((z, j) => {
-    const m = byId[z.id], i = ketting.length + j, u = uitkomsten[i];
-    const c = document.createElement("div");
-    c.className = "cel" + (u ? (u.ok ? " klaar" : " mislukt") : "") + (past[i] ? "" : " past-niet") + (koppel === j ? " koppel" : "") + (aftak === `z${j}` ? " aftak" : "") + (gekozenKraal === i ? " gekozen" : "");
-    c.style.setProperty("--c", kleur[m.groep]); c.dataset.i = i;
-    c.innerHTML = `<span class="hex"><span>${ICOON[m.groep]}</span></span><span class="naam">⬡${j + 1} ${m.naam}</span><span class="van"></span><span class="sub"></span>
-      <span class="knoppen"><button data-k="t" title="">⑂</button><button data-k="b" title="">＋</button><button data-k="x" title="">✕</button></span>`;
-    c.querySelector(".van").textContent = `${t("raat.uit", "uit")}: ${z.van.map(refNaam).join(" + ")}`;
-    c.querySelector(".sub").textContent = u ? u.samenvatting : past[i] ? m.out.map((x) => SLEUTELS[x]).join(", ") || t("raat.oordeel", "oordeel") : `${t("raat.mist", "mist")} ${m.in.map((x) => SLEUTELS[x]).join("+")}`;
-    const [bt, bb, bx] = c.querySelectorAll("button");
-    bt.title = t("raat.aftakTitel", "Nieuwe zijcel die hieruit put"); bb.title = t("raat.bronTitel", "Nog een bron toevoegen (samenvoegen)"); bx.title = t("raat.weg", "weg");
-    c.onclick = (e) => {
-      const k = e.target.closest("button")?.dataset.k;
-      if (k === "x") return verwijderZij(j);
-      if (k === "t") { aftak = aftak === `z${j}` ? null : `z${j}`; koppel = null; return tekenKetting(); }
-      if (k === "b") { koppel = koppel === j ? null : j; aftak = null; return tekenKetting(); }
-      if (koppel != null && koppel > j) { voegBronToe(`z${j}`); return; }
-      toonUitkomst(i);
-    };
-    rij.append(c);
-  });
+const korfHash = () => korfData().map((x) => `${x.id}.${x.r}.${x.c}.${x.van.join("+")}${x.auto ? "" : ".h"}`).join(",");
+function leesKorfHash(tekst) {
+  return uitData((tekst ?? "").split(",").filter(Boolean).map((d) => { const [id, r, c, van, h] = d.split("."); return { id, r, c, van: (van ?? "in").split(/[+ ]/).filter((v) => v === "in" || /^c\d+$/.test(v)), auto: h !== "h" }; }));
 }
-function voegBronToe(r) {
-  const z = zij[koppel]; if (!z) return;
-  if (!z.van.includes(r)) z.van = z.van.filter((x) => x !== "in").concat(r);
-  koppel = null; uitkomsten = []; tekenKetting(); bewaarHash();
+/** Oude links en sessies (ketting en zijcellen) als korf: de ketting op de bovenste rij, elke zijcel onder zijn bron. */
+function uitKetting(ket = [], zij = []) {
+  const uit = ket.map((id, i) => ({ id, r: 0, c: i, van: [i ? `c${i - 1}` : "in"], auto: true }));
+  for (const z of zij) {
+    const van = (z.van ?? ["in"]).map((r) => (r === "in" ? "in" : r[0] === "h" ? `c${Number(r.slice(1))}` : `c${ket.length + Number(r.slice(1))}`));
+    const eerste = uit[Number((van.find((v) => v !== "in") ?? "c-1").slice(1))];
+    const c = eerste ? eerste.c : 0; let r = eerste ? eerste.r + 1 : 1; while (uit.some((x) => x.r === r && x.c === c)) r++;
+    uit.push({ id: z.id, r, c, van, auto: false });
+  }
+  return uitData(uit);
 }
+/** Zijcellen uit een oude link: id@bron+bron;... met hN (kraal N) en zN (zijcel N). */
+function leesOudeZij(tekst) {
+  return (tekst ?? "").split(";").filter(Boolean).map((d) => { const [id, van] = d.split("@"); return { id, van: (van ?? "in").split(/[+ ]/).filter((r) => /^(in|[hz]\d+)$/.test(r)) }; }).filter((z) => byId[z.id]);
+}
+/** Korf uit een bewaarde sessie of tussenstand: nieuw (korf) of oud (ketting en zijcellen). */
+const korfUit = (s) => (s.korf ? uitData(s.korf) : uitKetting((s.ketting ?? []).filter((k) => byId[k]), (s.zij ?? []).filter((z) => byId[z.id])));
 
+// --- De korf tekenen ------------------------------------------------------------------------
 function tekenKetting() {
-  const lane = $("ketting"); lane.replaceChildren();
-  const { start, past } = analyse();
-  const s = document.createElement("div"); s.className = "startkraal" + (start.size ? " on" : "");
+  const box = $("ketting"); box.replaceChildren();
+  const start = startSoorten(), { past } = analyseRaat(start);
+  // de invoer: waar de eerste honing vandaan komt
+  const s = document.createElement("div"); s.className = "startkraal" + (start.size ? " on" : "") + (koppel ? " kiesbaar" : "") + (koppel?.bron.includes("in") ? " isbron" : "");
   s.innerHTML = `<span class="bol">${start.has("audio") ? "🎙️" : start.has("beeld") ? "📷" : start.size ? "📄" : "＋"}</span><span class="naam">${start.size ? [...start].map((x) => SLEUTELS[x]).join(", ") : tl("invoer", "input")}</span>`;
-  lane.append(s);
-  ketting.forEach((id, i) => {
-    const m = byId[id], u = uitkomsten[i];
-    const link = document.createElement("div"); link.className = "schakel " + (past[i] ? "ok" : "fout"); link.title = past[i] ? tl("past", "fits") : `${tl("mist", "missing")}: ${m.in.filter((x) => !analyse().eind.has(x)).map((x) => SLEUTELS[x]).join(", ") || tl("iets eerder in de ketting", "something earlier in the chain")}`; lane.append(link);
-    const b = document.createElement("div"); b.className = "bead" + (m.komt ? " komt" : "") + (u ? (u.ok ? " klaar" : " mislukt") : "") + (past[i] ? "" : " past-niet"); b.style.setProperty("--c", kleur[m.groep]); b.dataset.i = i; b.draggable = true;
-    b.innerHTML = `<span class="bol">${ICOON[m.groep]}</span><span class="naam">${m.naam}</span><span class="sub">${u ? u.samenvatting : gebruik ? "" : m.komt ? tl("bestaat nog niet", "does not exist yet") : past[i] ? m.out.map((x) => SLEUTELS[x]).join(", ") || tl("oordeel", "verdict") : tl("mist ", "missing ") + m.in.map((x) => SLEUTELS[x]).join("+")}</span>
-      <span class="knoppen"><button title="${tl("naar links", "move left")}" data-k="l">‹</button><button title="${t("raat.aftakTitel", "Nieuwe zijcel die hieruit put")}" data-k="t">⑂</button><button title="${tl("naar rechts", "move right")}" data-k="r">›</button><button title="${tl("weg", "remove")}" data-k="x">✕</button></span>`;
-    if (aftak === `h${i}`) b.classList.add("aftak");
-    b.ondragstart = (e) => { e.dataTransfer.setData("text/plain", "move:" + i); e.dataTransfer.effectAllowed = "move"; };
-    b.onclick = (e) => { const k = e.target.dataset.k; if (k === "x") verwijder(i); else if (k === "l") verplaats(i, i - 1); else if (k === "r") verplaats(i, i + 1); else if (k === "t") { aftak = aftak === `h${i}` ? null : `h${i}`; koppel = null; tekenKetting(); } else if (koppel != null) voegBronToe(`h${i}`); else toonUitkomst(i); };
-    lane.append(b);
-  });
-  const eind = document.createElement("div"); eind.className = "eindkraal"; eind.innerHTML = `<span class="bol">🎁</span><span class="naam">${tl("uitkomst", "outcome")}</span>`; lane.append(eind);
-  tekenRaat(start);
+  s.onclick = () => { if (koppel) voegBronToe("in"); };
+  box.append(s);
+  const hint = document.createElement("p"); hint.className = "raat-hint small";
+  hint.textContent = koppel ? tl(`Tik op de invoer of een bij om die als bron van ⬡${cellen.indexOf(koppel) + 1} toe te voegen; tik op een bron om hem weg te halen. Tik nog eens op ＋ als je klaar bent.`, `Tap the input or a bee to add it as a source for ⬡${cellen.indexOf(koppel) + 1}; tap a source to take it away. Tap ＋ again when you are done.`)
+    : doelVak ? tl("Kies een bij uit de zwerm voor het gekozen vakje.", "Pick a bee from the swarm for the chosen cell.")
+    : cellen.length ? tl("Een bij haalt honing uit zijn buur links, anders erboven. Sleep bijen naar een ander vakje of gebruik de pijltjes; met ＋ kies je zelf een bron.", "A bee takes honey from its neighbour on the left, otherwise from above. Drag bees to another cell or use the arrows; with ＋ you choose a source yourself.") : "";
+  if (!gebruik && hint.textContent) box.append(hint);
+  const rijen = gebruik ? Math.max(1, ...cellen.map((x) => x.r + 1)) : Math.max(2, ...cellen.map((x) => x.r + 2));
+  const kolommen = gebruik ? Math.max(1, ...cellen.map((x) => x.c + 1)) : Math.max(4, ...cellen.map((x) => x.c + 2));
+  const raster = document.createElement("div"); raster.className = "korf"; box.append(raster);
+  for (let r = 0; r < rijen; r++) {
+    const rij = document.createElement("div"); rij.className = "korfrij" + (r & 1 ? " oneven" : ""); raster.append(rij);
+    for (let c = 0; c < kolommen; c++) {
+      const cel = bijOp(r, c), vak = document.createElement("div"); vak.dataset.r = r; vak.dataset.c = c;
+      if (!cel) {
+        vak.className = "vak leeg" + (doelVak?.r === r && doelVak?.c === c ? " doel" : "");
+        if (gebruik) vak.style.visibility = "hidden";
+        vak.innerHTML = `<span class="hex"><span>＋</span></span>`; vak.title = tl("Leeg vakje: sleep hier een bij heen, of tik en kies een bij uit de zwerm", "Empty cell: drag a bee here, or tap and pick a bee from the swarm");
+        vak.onclick = () => { doelVak = doelVak?.r === r && doelVak?.c === c ? null : { r, c }; koppel = null; tekenKetting(); };
+        rij.append(vak); continue;
+      }
+      const i = cellen.indexOf(cel), m = byId[cel.id], u = uitkomsten[i];
+      vak.className = "vak cel" + (m.komt ? " komt" : "") + (u ? (u.ok ? " klaar" : " mislukt") : "") + (past[i] ? "" : " past-niet") + (koppel === cel ? " koppel" : "") + (koppel && koppel !== cel ? " kiesbaar" : "") + (koppel?.bron.includes(cel) ? " isbron" : "") + (gekozenKraal === i ? " gekozen" : "");
+      vak.style.setProperty("--c", kleur[m.groep]); vak.dataset.i = i; vak.draggable = !gebruik;
+      vak.innerHTML = `<span class="hex"><span>${ICOON[m.groep]}</span></span><span class="naam">⬡${i + 1} ${m.naam}</span><span class="van"></span><span class="sub"></span>
+        <span class="knoppen"><button data-k="l">‹</button><button data-k="o">˄</button><button data-k="n">˅</button><button data-k="r">›</button><button data-k="b">＋</button>${cel.auto ? "" : `<button data-k="a">↺</button>`}<button data-k="x">✕</button></span>`;
+      vak.querySelector(".van").textContent = `${t("raat.uit", "uit")}: ${cel.bron.map((b) => refNaam(refVan(b))).join(" + ")}`;
+      vak.querySelector(".sub").textContent = u ? u.samenvatting : gebruik ? "" : m.komt ? tl("bestaat nog niet", "does not exist yet") : past[i] ? m.out.map((x) => SLEUTELS[x]).join(", ") || t("raat.oordeel", "oordeel") : `${t("raat.mist", "mist")} ${m.in.map((x) => SLEUTELS[x]).join("+")}`;
+      const titels = { l: tl("naar links", "move left"), o: tl("omhoog", "move up"), n: tl("omlaag", "move down"), r: tl("naar rechts", "move right"), b: t("raat.bronTitel", "Bronnen kiezen: honing samenvoegen of een bron weghalen"), a: tl("Bron weer van de buren", "Source from the neighbours again"), x: tl("weg", "remove") };
+      for (const b of vak.querySelectorAll("button")) b.title = titels[b.dataset.k];
+      vak.ondragstart = (e) => { e.dataTransfer.setData("text/plain", "move:" + i); e.dataTransfer.effectAllowed = "move"; };
+      vak.onclick = (e) => {
+        const k = e.target.closest("button")?.dataset.k;
+        if (k === "x") return verwijder(cel);
+        if (k === "l") return verschuif(cel, 0, -1);
+        if (k === "r") return verschuif(cel, 0, 1);
+        if (k === "o") return verschuif(cel, -1, 0);
+        if (k === "n") return verschuif(cel, 1, 0);
+        if (k === "a") return terugNaarBuren(cel);
+        if (k === "b") { koppel = koppel === cel ? null : cel; doelVak = null; return tekenKetting(); }
+        if (koppel && koppel !== cel) return voegBronToe(cel);
+        toonUitkomst(i);
+      };
+      rij.append(vak);
+    }
+  }
   $("vraag").style.display = alleIds().some((id) => byId[id].vraag) ? "" : "none";
   $("stem-rij").style.display = alleIds().some((id) => byId[id].stem) ? "" : "none";
   $("knip-rij").style.display = alleIds().some((id) => byId[id].knip) ? "" : "none";
   $("apple-noot").style.display = geheugen.apple && alleIds().filter((id) => !LICHT.has(id) && !byId[id].komt).length > 1 ? "" : "none";
-  // gebruikersscherm: alleen de invoer tonen die deze ketting nodig heeft
-  const nodig = gebruik ? byId[ketting[0]]?.in.find((x) => ["audio", "beeld", "tekst"].includes(x)) : null;
+  // gebruikersscherm: alleen de invoer tonen die deze korf nodig heeft
+  const nodig = gebruik ? invoerNodig() : null;
   $("rec").style.display = $("opname-rij").style.display = !nodig || nodig === "audio" ? "" : "none"; $("cam").style.display = !nodig || nodig === "beeld" ? "" : "none"; $("tekst").style.display = !nodig || nodig === "tekst" ? "" : "none";
   $("proef").href = link(true);
   $("claude-paneel").style.display = alleIds().some((id) => byId[id].extern) ? "" : "none";
-  $("go").disabled = !ketting.length || !start.size || bezig;
-  $("leeg").style.display = ketting.length ? "none" : "";
-  $("aantal").textContent = ketting.length ? `${ketting.length} ${ketting.length === 1 ? tl("kraal", "bead") : tl("kralen", "beads")}${zij.length ? ` · ${zij.length} ${zij.length === 1 ? t("raat.zijcel", "zijcel") : t("raat.zijcellen", "zijcellen")}` : ""}` : "";
+  $("go").disabled = !cellen.length || !start.size || bezig;
+  $("leeg").style.display = cellen.length ? "none" : "";
+  $("aantal").textContent = cellen.length ? `${cellen.length} ${cellen.length === 1 ? tl("bij", "bee") : tl("bijen", "bees")}` : "";
 }
+const invoerNodig = () => cellen.filter((x) => x.bron.includes("in")).flatMap((x) => byId[x.id].in).find((x) => ["audio", "beeld", "tekst"].includes(x));
 
-// Slepen op de ketting: positie uit de muis-x ten opzichte van de kralen.
+// Slepen in de korf: een bij uit de zwerm op een vakje zetten, of een bij naar een ander vakje verhuizen.
 const lane = $("ketting");
-lane.addEventListener("dragover", (e) => { e.preventDefault(); lane.classList.add("over"); });
-lane.addEventListener("dragleave", () => lane.classList.remove("over"));
+lane.addEventListener("dragover", (e) => { if (e.target.closest(".vak")) { e.preventDefault(); lane.querySelectorAll(".vak.over").forEach((v) => v.classList.remove("over")); e.target.closest(".vak").classList.add("over"); } });
+lane.addEventListener("dragleave", (e) => e.target.closest?.(".vak")?.classList.remove("over"));
 lane.addEventListener("drop", (e) => {
-  e.preventDefault(); lane.classList.remove("over");
+  const vak = e.target.closest(".vak"); if (!vak) return;
+  e.preventDefault(); vak.classList.remove("over");
   const d = e.dataTransfer.getData("text/plain"); if (!d) return;
-  const beads = [...lane.querySelectorAll(".bead")];
-  let index = beads.findIndex((b) => e.clientX < b.getBoundingClientRect().left + b.offsetWidth / 2); if (index < 0) index = beads.length;
-  const [soortD, waarde] = d.split(":");
-  if (soortD === "add") voegToe(waarde, index);
-  else if (soortD === "move") { const van = Number(waarde); verplaats(van, index > van ? index - 1 : index); }
+  const r = Number(vak.dataset.r), c = Number(vak.dataset.c), [soortD, waarde] = d.split(":");
+  if (soortD === "add") zet(waarde, r, c);
+  else if (soortD === "move" && cellen[Number(waarde)]) verplaatsNaar(cellen[Number(waarde)], r, c);
 });
 
 // --- Verhalen (recepten) --------------------------------------------------------------
@@ -199,33 +267,33 @@ function tekenVerhalen() {
   const v = $("verhalen"); v.replaceChildren();
   for (const r of RECEPTEN) {
     const b = document.createElement("button"); b.className = "verhaal"; b.textContent = r.naam; b.title = r.kralen.map((k) => byId[k].naam).join(" → ");
-    b.onclick = () => { ketting = [...r.kralen]; zij = []; aftak = koppel = null; uitkomsten = []; tekenKetting(); bewaarHash(r.id); $("invoer-hint").textContent = tl(`Dit verhaal begint met ${SLEUTELS[r.invoer]}.`, `This story starts with ${SLEUTELS[r.invoer]}.`); };
+    b.onclick = () => { cellen = uitKetting(r.kralen); koppel = doelVak = null; laatst = cellen[cellen.length - 1] ?? null; uitkomsten = []; eindpakket = null; tekenKetting(); bewaarHash(r.id); $("invoer-hint").textContent = tl(`Dit verhaal begint met ${SLEUTELS[r.invoer]}.`, `This story starts with ${SLEUTELS[r.invoer]}.`); };
     v.append(b);
   }
 }
-const receptVan = () => (zij.length ? null : RECEPTEN.find((r) => r.kralen.join() === ketting.join()));
-function bewaarHash(recept) { history.replaceState(null, "", `#k=${ketting.join(",")}${zijHash()}${recept ? `&r=${recept}` : ""}`); }
-/** Het gebruikersscherm: dezelfde ketting, zonder studio. Alleen invoer, start en resultaat, onder elkaar. */
+const receptVan = () => (cellen.every((x, i) => x.r === 0 && x.c === i && x.auto) ? RECEPTEN.find((r) => r.kralen.join() === alleIds().join()) : null);
+function bewaarHash(recept) { history.replaceState(null, "", `#korf=${korfHash()}${recept ? `&r=${recept}` : ""}`); }
+/** Het gebruikersscherm: dezelfde korf, zonder studio. Alleen invoer, start en resultaat, onder elkaar. */
 let gebruik = false;
-const link = (u) => `${location.origin}${location.pathname}#k=${ketting.join(",")}${zijHash()}${u ? "&u=1" : ""}`;
+const link = (u) => `${location.origin}${location.pathname}#korf=${korfHash()}${u ? "&u=1" : ""}`;
 function zetModus() {
   gebruik = new URLSearchParams(location.hash.slice(1)).has("u");
   document.body.classList.toggle("gebruik", gebruik);
-  $("stappen").open = !gebruik; $("go").textContent = gebruik ? "Start" : tl("Rijg en ga", "String and go");
+  $("stappen").open = !gebruik; $("go").textContent = gebruik ? "Start" : tl("Aan het werk", "Get to work");
   if (!gebruik) return;
-  const extern = alleIds().some((id) => byId[id].extern), titel = receptVan()?.naam ?? tl("Ketting", "Chain");
+  const extern = alleIds().some((id) => byId[id].extern), titel = receptVan()?.naam ?? tl("Korf", "Hive");
   $("gebruik-titel").textContent = titel; document.title = titel;
   $("gebruik-uitleg").textContent = extern ? tl("Alles gebeurt op dit toestel, op één stap na: Verslag door Claude stuurt de tekst naar Anthropic. Je ziet eerst wat er verstuurd wordt.", "Everything happens on this device, except one step: Report by Claude sends the text to Anthropic. You see first what will be sent.") : tl("Alles gebeurt op dit toestel. Je opname, foto of tekst gaat niet naar een server.", "Everything happens on this device. Your recording, photo or text does not go to a server.");
   $("naar-studio").href = link(false);
-  const nodig = byId[ketting[0]]?.in.find((x) => ["audio", "beeld", "tekst"].includes(x));
+  const nodig = invoerNodig();
   setStatus({ audio: tl("Neem op of kies een geluidsbestand, en tik dan op Start.", "Record or choose an audio file, then tap Start."), beeld: tl("Maak een foto of kies een afbeelding, en tik dan op Start.", "Take a photo or choose an image, then tap Start."), tekst: tl("Typ of plak je tekst, of kies een bestand, en tik dan op Start.", "Type or paste your text, or choose a file, then tap Start.") }[nodig] ?? tl("Kies de invoer en tik op Start.", "Choose the input and tap Start."));
 }
 function laadHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   const r = RECEPTEN.find((x) => x.id === h.get("r"));
-  if (h.get("k")) ketting = h.get("k").split(",").filter((id) => byId[id]);
-  else if (r) ketting = [...r.kralen];
-  zij = h.get("k") ? leesZij(h.get("z")) : []; aftak = koppel = null;
+  // korf= is de korf; k= en z= zijn links uit de tijd van de ketting (hoofdtak en zijcellen)
+  cellen = h.get("korf") ? leesKorfHash(h.get("korf")) : h.get("k") ? uitKetting(h.get("k").split(",").filter((id) => byId[id]), leesOudeZij(h.get("z"))) : r ? uitKetting(r.kralen) : [];
+  koppel = doelVak = null; laatst = cellen[cellen.length - 1] ?? null;
   if (r) $("invoer-hint").textContent = tl(`Dit verhaal begint met ${SLEUTELS[r.invoer]}.`, `This story starts with ${SLEUTELS[r.invoer]}.`);
 }
 
@@ -260,7 +328,7 @@ $("claude-sjabloon-file").onchange = async (e) => { const f = e.target.files[0];
 $("claude-sjabloon-voorbeeld").onclick = () => { $("claude-sjabloon").value = VOORBEELD_SJABLOON; zetClaude("sjabloon", VOORBEELD_SJABLOON); };
 claudeInstelling.bevestig = ({ tekst, model, gemaskeerd, aantalPgg }) => new Promise((klaar) => {
   const d = $("claude-dialoog"), woorden = tekst.split(/\s+/).filter(Boolean).length;
-  $("claude-dialoog-info").innerHTML = tl(`${woorden} woorden naar <b>${model.naam}</b> (${model.bewaring}). `, `${woorden} words to <b>${model.naam}</b> (${model.bewaring}). `) + (gemaskeerd ? tl(`Er zijn ${aantalPgg} persoonsgegevens gemaskeerd; kijk of er nog namen of nummers in staan die niet weg mogen.`, `${aantalPgg} personal data items were masked; check whether any names or numbers remain that must not leave.`) : tl(`<b class="waarschuwing">Let op: deze tekst is niet gemaskeerd.</b> Zet <i>Persoonsgegevens maskeren</i> vóór deze kraal als er namen in staan.`, `<b class="waarschuwing">Note: this text is not masked.</b> Put <i>Mask personal data</i> before this bead if it contains names.`)) + (claudeInstelling.context.trim() ? tl(" De projectcontext en het sjabloon gaan ook mee.", " The project context and the template are sent too.") : tl(" Het sjabloon gaat ook mee.", " The template is sent too."));
+  $("claude-dialoog-info").innerHTML = tl(`${woorden} woorden naar <b>${model.naam}</b> (${model.bewaring}). `, `${woorden} words to <b>${model.naam}</b> (${model.bewaring}). `) + (gemaskeerd ? tl(`Er zijn ${aantalPgg} persoonsgegevens gemaskeerd; kijk of er nog namen of nummers in staan die niet weg mogen.`, `${aantalPgg} personal data items were masked; check whether any names or numbers remain that must not leave.`) : tl(`<b class="waarschuwing">Let op: deze tekst is niet gemaskeerd.</b> Zet <i>Persoonsgegevens maskeren</i> vóór deze bij als er namen in staan.`, `<b class="waarschuwing">Note: this text is not masked.</b> Put <i>Mask personal data</i> before this bee if it contains names.`)) + (claudeInstelling.context.trim() ? tl(" De projectcontext en het sjabloon gaan ook mee.", " The project context and the template are sent too.") : tl(" Het sjabloon gaat ook mee.", " The template is sent too."));
   $("claude-dialoog-tekst").textContent = tekst;
   const sluit = (ja) => { d.close(); $("claude-stuur").onclick = $("claude-stop").onclick = d.oncancel = null; klaar(ja); };
   $("claude-stuur").onclick = () => sluit(true); $("claude-stop").onclick = () => sluit(false); d.oncancel = () => sluit(false);
@@ -326,7 +394,7 @@ $("go").onclick = () => draai(0);
 function toonVerder(i, m) {
   bezig = false; $("progress").classList.remove("on"); setProgress(0); tekenKetting(); tekenLogboek();
   const a = $("verder");
-  a.href = `${location.pathname}${location.search}#k=${ketting.join(",")}${zijHash()}${gebruik ? "&u=1" : ""}`;
+  a.href = `${location.pathname}${location.search}#korf=${korfHash()}${gebruik ? "&u=1" : ""}`;
   a.textContent = tl(`Ga verder met stap ${i + 1} van ${stappen().length}: ${m.naam} →`, `Continue with step ${i + 1} of ${stappen().length}: ${m.naam} →`);
   $("verder-rij").style.display = ""; $("go").disabled = true;
   setStatus(tl(`Stap ${i} is klaar. Tik op de knop: de volgende stap loopt in een nieuw tabblad, omdat een iPhone anders te weinig geheugen heeft.`, `Step ${i} is done. Tap the button: the next step runs in a new tab, because otherwise an iPhone runs out of memory.`));
@@ -334,7 +402,7 @@ function toonVerder(i, m) {
   // Na de tik neemt het nieuwe tabblad het over; dit tabblad laat zijn modellen los door naar een lege melding te gaan.
   a.onclick = () => { spoor("getikt: nieuw tabblad geopend"); setTimeout(() => location.replace(`${BASE}verder.html`), 600); };
 }
-/** Rijgt de ketting. Met vanaf > 0 blijven de eerdere stappen staan en gaat het verder met wat die opleverden. */
+/** Laat de korf werken. Met vanaf > 0 blijven de eerdere stappen staan en gaat het verder met wat die opleverden. */
 async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
   if (bezig) return;
   if (alleIds().some((id) => byId[id].extern) && !claudeInstelling.sleutel) { $("claude-paneel").open = true; $("claude-sleutel").focus(); setStatus(tl("Voer eerst je eigen Anthropic API-sleutel in; hij blijft op dit toestel.", "First enter your own Anthropic API key; it stays on this device.")); return; }
@@ -345,7 +413,7 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
   bezig = true; uitkomsten = eerder; eindpakket = null; gekozenKraal = null; tekenKetting(); tekenLogboek(); $("go").disabled = true; $("progress").classList.add("on");
   const t0 = performance.now(); performance.clearResourceTimings();
   if (vervolg) spoorVervolg(`verder ${reden === "tabblad" ? "in een nieuw tabblad" : "na herladen"}, bij stap ${vanaf + 1}`);
-  else await spoorStart(`${VERSION} · ketting ${ketting.join(",")}${vanaf ? ` vanaf stap ${vanaf + 1}` : ""} · zuinig ${geheugen.zuinig ? "aan" : "uit"} · invoer ${invoer.file ? `${soort(invoer.file)} ${grootte(invoer.file.size)} ${invoer.file.type}` : "getypte tekst"}`);
+  else await spoorStart(`${VERSION} · korf ${alleIds().join(",")}${vanaf ? ` vanaf stap ${vanaf + 1}` : ""} · zuinig ${geheugen.zuinig ? "aan" : "uit"} · invoer ${invoer.file ? `${soort(invoer.file)} ${grootte(invoer.file.size)} ${invoer.file.type}` : "getypte tekst"}`);
   const alle = stappen();
   // Per stap het pakket ná die stap (snap), zodat zijcellen kunnen aftakken en samenvoegen. Een stap begint met
   // een kopie van zijn bron, of met de samengevoegde pakketten van al zijn bronnen.
@@ -382,8 +450,8 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
     }
   }
   catch (e) { setStatus(tl(`Invoer mislukt: ${e.message}`, `Input failed: ${e.message}`)); spoorKlaar(`invoer mislukt: ${e.message}`); bezig = false; tekenKetting(); return; }
-  spoor(`invoer gelezen${pakket.audio ? `: ${fmt(pakket.audio.duration)} audio op ${pakket.audio.sampleRate} Hz` : ""}${zij.length ? ` · ${zij.length} zijcellen` : ""}`);
-  const kaal = (i) => document.querySelectorAll(".bead")[i] ?? document.querySelector(`.cel[data-i="${i}"]`);
+  spoor(`invoer gelezen${pakket.audio ? `: ${fmt(pakket.audio.duration)} audio op ${pakket.audio.sampleRate} Hz` : ""}${cellen.length ? ` · ${cellen.length} bijen` : ""}`);
+  const kaal = (i) => document.querySelector(`.cel[data-i="${i}"]`);
   for (let i = vanaf; i < alle.length; i++) {
     const st = alle[i], m = byId[st.id]; const tb = performance.now();
     // iPhone en iPad: één model per tabblad. Op een iPhone (iOS 26.5) viel de pagina weg bij het laden van elk
@@ -394,7 +462,7 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
     if (geheugen.zuinig && geheugen.apple && !LICHT.has(m.id) && !m.komt) {
       if (vuil) {
         try {
-          await bewaarVervolg({ ketting, zij, invoer, uitkomsten, vanaf: i, reden: "tabblad" });
+          await bewaarVervolg({ korf: korfData(), ketting: alleIds(), invoer, uitkomsten, vanaf: i, reden: "tabblad" });
           spoorPauze(`wacht op een tik: verder in een nieuw tabblad bij stap ${i + 1} (${m.id})`);
           toonVerder(i, m); return;
         } catch (e) { spoor(`tussenstand bewaren mislukt: ${e.message ?? e}; verder in dit tabblad`); }
@@ -402,13 +470,13 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
       vuil = true;
     }
     kaal(i)?.classList.add("bezig");
-    // Een zijcel die mislukt, laat de rest doorgaan; alleen een kraal van de hoofdtak stopt de ketting (en de zijcellen die eruit putten).
+    // Een bij die mislukt, laat de rest doorgaan; alleen de bijen die honing uit haar halen, slaan over.
     const brontekort = st.van.find((r) => r !== "in" && !uitkomsten[stapIndex(r)]?.ok);
     if (brontekort) { uitkomsten[i] = { id: m.id, ok: false, samenvatting: `${t("raat.bronMislukt", "bron niet klaar")}: ${refNaam(brontekort)}`, pakket: {} }; tekenKetting(); tekenLogboek(i); if (!st.zijcel) break; continue; }
-    if (m.komt) { uitkomsten[i] = { id: m.id, ok: false, samenvatting: tl("bestaat nog niet — de ketting stopt hier", "does not exist yet — the chain stops here"), pakket: {} }; tekenKetting(); tekenLogboek(i); setStatus(tl(`"${m.naam}" bestaat nog niet; tot hier gerijgd.`, `"${m.naam}" does not exist yet; strung up to here.`)); if (!st.zijcel) break; continue; }
+    if (m.komt) { uitkomsten[i] = { id: m.id, ok: false, samenvatting: tl("bestaat nog niet", "does not exist yet"), pakket: {} }; tekenKetting(); tekenLogboek(i); setStatus(tl(`"${m.naam}" bestaat nog niet; deze bij slaat over.`, `"${m.naam}" does not exist yet; this bee is skipped.`)); if (!st.zijcel) break; continue; }
     const p = bronVoor(st);
     const mist = m.in.filter((x) => p[x] == null);
-    if (mist.length) { uitkomsten[i] = { id: m.id, ok: false, samenvatting: `${tl("mist", "missing")} ${mist.map((x) => SLEUTELS[x]).join(", ")}`, pakket: {} }; tekenKetting(); tekenLogboek(i); setStatus(tl(`"${m.naam}" mist ${mist.map((x) => SLEUTELS[x]).join(", ")}; ${st.zijcel ? "deze cel blijft leeg" : "de ketting stopt hier"}.`, `"${m.naam}" is missing ${mist.map((x) => SLEUTELS[x]).join(", ")}; ${st.zijcel ? "this cell stays empty" : "the chain stops here"}.`)); if (!st.zijcel) break; continue; }
+    if (mist.length) { uitkomsten[i] = { id: m.id, ok: false, samenvatting: `${tl("mist", "missing")} ${mist.map((x) => SLEUTELS[x]).join(", ")}`, pakket: {} }; tekenKetting(); tekenLogboek(i); setStatus(tl(`"${m.naam}" mist ${mist.map((x) => SLEUTELS[x]).join(", ")}; ${st.zijcel ? "deze cel blijft leeg" : "dit vakje blijft leeg"}.`, `"${m.naam}" is missing ${mist.map((x) => SLEUTELS[x]).join(", ")}; ${st.zijcel ? "this cell stays empty" : "this cell stays empty"}.`)); if (!st.zijcel) break; continue; }
     try {
       setStatus(`${i + 1}/${alle.length} ${st.zijcel ? `⬡${st.j + 1} ` : ""}${m.naam}…`); setProgress(0); spoor(`stap ${i + 1} ${m.id}${st.zijcel ? ` (zijcel uit ${st.van.join("+")})` : ""}: begin`);
       const kreeg = m.in.map((k) => beschrijf(k, p)).join(" + ") + (p.samengevoegd ? ` · ${t("raat.samengevoegd", "samengevoegd uit")} ${st.van.map(refNaam).join(" + ")}` : ""), tekstVoor = p.tekst;
@@ -428,7 +496,7 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
       if (verouderd(e)) {
         let net = false; try { net = Date.now() - Number(sessionStorage.getItem("antbench.herstel") || 0) < 60_000; } catch {}
         if (!net) {
-          try { sessionStorage.setItem("antbench.herstel", String(Date.now())); spoor("nieuwe versie op de server: pagina herladen en verder bij deze stap"); setStatus(tl("Er staat een nieuwe versie klaar; de pagina herlaadt en gaat verder…", "A new version is ready; the page reloads and continues…")); await bewaarVervolg({ ketting, zij, invoer, uitkomsten: uitkomsten.slice(0, i), vanaf: i, reden: "versie" }); location.reload(); await new Promise(() => {}); }
+          try { sessionStorage.setItem("antbench.herstel", String(Date.now())); spoor("nieuwe versie op de server: pagina herladen en verder bij deze stap"); setStatus(tl("Er staat een nieuwe versie klaar; de pagina herlaadt en gaat verder…", "A new version is ready; the page reloads and continues…")); await bewaarVervolg({ korf: korfData(), ketting: alleIds(), invoer, uitkomsten: uitkomsten.slice(0, i), vanaf: i, reden: "versie" }); location.reload(); await new Promise(() => {}); }
           catch (x) { spoor(`herstellen mislukt: ${x.message ?? x}`); }
         }
         uitkomsten[i] = { id: m.id, ok: false, samenvatting: tl("mislukt: de pagina is van een vorige versie", "failed: the page is from an earlier version"), pakket: {} }; tekenKetting(); tekenLogboek(i); setStatus(VEROUDERD_TEKST); break;
@@ -436,11 +504,13 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
       uitkomsten[i] = { id: m.id, ok: false, samenvatting: tl(`mislukt: ${e.message ?? e}`, `failed: ${e.message ?? e}`), pakket: {} }; tekenKetting(); tekenLogboek(i); setStatus(tl(`${m.naam} mislukt: ${e.message ?? e}`, `${m.naam} failed: ${e.message ?? e}`)); if (!st.zijcel) break;
     }
   }
-  pakket = snap.get(ketting.length ? `h${ketting.length - 1}` : "in") ?? pakket;
+  // Het eindpakket: dat van de laatste bij waar niemand meer honing uit haalt en die gelukt is.
+  const eindBij = bladeren().filter((i) => uitkomsten[i]?.ok).pop() ?? uitkomsten.map((u, i) => (u?.ok ? i : -1)).filter((i) => i >= 0).pop();
+  pakket = (eindBij != null ? snap.get(`c${eindBij}`) : null) ?? pakket;
   await new Promise((r) => setTimeout(r, 50));
   const net = netSummary(t0), geslaagd = uitkomsten.filter((u) => u?.ok).length, totaal = stappen().length;
   if (geslaagd === totaal && gebruik) setStatus(tl(`Klaar in ${((performance.now() - t0) / 1000).toFixed(0)} s.${net.text.includes("api.anthropic.com") ? " De tekst is naar Anthropic gestuurd voor het verslag." : ""}`, `Done in ${((performance.now() - t0) / 1000).toFixed(0)} s.${net.text.includes("api.anthropic.com") ? " The text was sent to Anthropic for the report." : ""}`));
-  else if (geslaagd === totaal) setStatus(tl(`Ketting klaar in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${net.text}${navigator.onLine ? "" : " · offline"}`, `Chain done in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${net.text}${navigator.onLine ? "" : " · offline"}`));
+  else if (geslaagd === totaal) setStatus(tl(`Korf klaar in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${net.text}${navigator.onLine ? "" : " · offline"}`, `Hive done in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${net.text}${navigator.onLine ? "" : " · offline"}`));
   $("progress").classList.remove("on"); setProgress(0);
   spoorKlaar(`einde: ${geslaagd} van ${totaal} stappen gelukt`);
   bezig = false; tekenKetting();
@@ -448,7 +518,7 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
   if (gebruik) $("eindresultaat").scrollIntoView({ block: "start", behavior: "smooth" });
   window.__pakket = pakket;
   if (archiefInstelling.aan && geslaagd) {
-    try { const c = claudeInstelling; await bewaarSessie({ zij, titel: `${receptVan()?.naam ?? ketting.map((k) => byId[k].naam).join(" → ")}${zij.length ? ` + ${zij.length} ⬡` : ""} · ${invoer.file ? basisnaam() : invoer.tekst.trim().slice(0, 40).replace(/\s+\S*$/, "").replace(/[.,;:!?]+$/, "") + "…"}`, ketting, invoer, uitkomsten, eindpakket: pakket, versie: VERSION, claude: alleIds().some((id) => byId[id].extern) ? { model: c.model, context: c.context, woordenlijst: c.woordenlijst, sjabloon: c.sjabloon } : null }); tekenArchief(); }
+    try { const c = claudeInstelling; await bewaarSessie({ korf: korfData(), titel: `${receptVan()?.naam ?? alleIds().map((k) => byId[k].naam).join(" · ")} · ${invoer.file ? basisnaam() : invoer.tekst.trim().slice(0, 40).replace(/\s+\S*$/, "").replace(/[.,;:!?]+$/, "") + "…"}`, ketting: alleIds(), invoer, uitkomsten, eindpakket: pakket, versie: VERSION, claude: alleIds().some((id) => byId[id].extern) ? { model: c.model, context: c.context, woordenlijst: c.woordenlijst, sjabloon: c.sjabloon } : null }); tekenArchief(); }
     catch (e) { console.error("archief", e); setStatus(tl(`${$("status").textContent} Bewaren in het archief lukte niet: ${e.message ?? e}`, `${$("status").textContent} Saving to the archive failed: ${e.message ?? e}`)); }
   }
 }
@@ -500,7 +570,7 @@ const KORT = 320;
 /** Het logboek: per kraal een kaart met wat hij kreeg, wat hij opleverde en wat er doorgaat. Verschijnt tijdens het rijgen. */
 function tekenLogboek(nieuwste = null) {
   const box = $("uitkomst"); box.replaceChildren();
-  if (!uitkomsten.some(Boolean)) { box.textContent = bezig ? tl("Bezig…", "Working…") : tl("Nog niets gerijgd.", "Nothing strung yet."); $("acties").style.display = "none"; return; }
+  if (!uitkomsten.some(Boolean)) { box.textContent = bezig ? tl("Bezig…", "Working…") : tl("Nog geen honing.", "No honey yet."); $("acties").style.display = "none"; return; }
   uitkomsten.forEach((u, i) => { if (u) box.append(kaart(i)); });
   if (eindpakket && !bezig) {
     const e = document.createElement("div"); e.className = "stap eind";
@@ -509,32 +579,31 @@ function tekenLogboek(nieuwste = null) {
     const p = document.createElement("div"); p.className = "door"; p.textContent = [eindpakket.tekst != null ? tl(`tekst (${telWoorden(eindpakket.tekst)} woorden)`, `text (${telWoorden(eindpakket.tekst)} words)`) : null, ...l, eindpakket.spraak ? SLEUTELS.spraak : null].filter(Boolean).join(" · ") || tl("niets", "nothing"); e.append(p); box.append(e);
   }
   $("acties").style.display = uitkomsten.some((u) => u?.ok) ? "" : "none";
-  const ie = ketting.findIndex((id) => byId[id].extern);
+  const ie = alleIds().findIndex((id) => byId[id].extern);
   $("opnieuw-claude").style.display = !bezig && ie > 0 && uitkomsten.slice(0, ie).length === ie && uitkomsten.slice(0, ie).every((u) => u?.ok) ? "" : "none";
   $("opnieuw-claude").onclick = () => draai(ie);
   tekenEind();
   if (nieuwste != null && !gebruik) box.children[nieuwste]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
-/** Gebruikersscherm: alleen wat de ketting uiteindelijk opleverde. */
+/** Gebruikersscherm: alleen wat de korf uiteindelijk opleverde. */
 function tekenEind() {
   const box = $("eindresultaat"); if (!gebruik) return;
   box.replaceChildren(); box.className = "alleen-gebruik";
-  const mis = uitkomsten.slice(0, ketting.length).find((u) => u && !u.ok);
+  const mis = uitkomsten.find((u) => u && !u.ok);
   if (mis) { const p = document.createElement("p"); p.className = "let-op"; p.textContent = tl(`Gestopt bij ${byId[mis.id].naam}: ${mis.samenvatting}`, `Stopped at ${byId[mis.id].naam}: ${mis.samenvatting}`); box.append(p); }
   if (bezig || !eindpakket) { if (!mis) { box.textContent = bezig ? tl("Bezig…", "Working…") : tl("Nog niets gemaakt.", "Nothing made yet."); box.classList.add("small"); } return; }
-  const i = uitkomsten.slice(0, ketting.length).map((u, j) => (u?.ok ? j : -1)).filter((j) => j >= 0).pop(); if (i == null) return;
+  const klaar = bladeren().filter((j) => uitkomsten[j]?.ok), i = klaar.pop(); if (i == null) return;
   const u = uitkomsten[i], m = byId[u.id], tk = u.pakket.beoordeling ?? (m.out.includes("tekst") ? u.pakket.tekst : null);
   if (tk != null && !u.pakket.passages) { const p = document.createElement("div"); p.className = "tekstblok eind"; p.innerHTML = md(tk); box.append(p); }
   else { const oud = gekozenKraal; gekozenKraal = i; box.append(kaart(i)); gekozenKraal = oud; }
-  // Tussenresultaten: de zijcellen waar geen andere cel meer uit put.
-  const gebruikt = new Set(zij.flatMap((z) => z.van));
-  zij.forEach((z, j) => { const n = ketting.length + j; if (!gebruikt.has(`z${j}`) && uitkomsten[n]?.ok) { const oud = gekozenKraal; gekozenKraal = n; box.append(kaart(n)); gekozenKraal = oud; } });
+  // Andere eindjes van de korf: bijen waar geen andere bij meer honing uit haalt.
+  for (const n of klaar) { const oud = gekozenKraal; gekozenKraal = n; box.append(kaart(n)); gekozenKraal = oud; }
 }
 function kaart(i) {
   const u = uitkomsten[i], m = byId[u.id], d = u.pakket, open = gekozenKraal === i;
   const k = document.createElement("div"); k.className = "stap" + (u.ok ? "" : " mislukt") + (open ? " gekozen" : ""); k.style.setProperty("--c", kleur[m.groep]); k.dataset.i = i;
   const kop = document.createElement("div"); kop.className = "kop";
-  const zj = i - ketting.length;
+  const zj = i;
   kop.innerHTML = `<span class="nr${zj >= 0 ? " hexnr" : ""}">${zj >= 0 ? `⬡${zj + 1}` : i + 1}</span><b>${ICOON[m.groep]} ${m.naam}</b><span class="tijd">${u.ms ? `${(u.ms / 1000).toFixed(1)} s` : ""}</span>`;
   if (zj >= 0) k.classList.add("zijkaart");
   kop.onclick = () => toonUitkomst(open ? null : i); k.append(kop);
@@ -573,11 +642,11 @@ function kaart(i) {
   }
   if (d.spraak) { u.spraakUrl ??= URL.createObjectURL(d.spraak); const a = document.createElement("audio"); a.controls = true; a.src = u.spraakUrl; voeg(tl("Spraak", "Speech"), a); }
   if (d.claude) { const w = document.createElement("div"); w.className = "kreeg"; w.textContent = tl(`${d.claude.model} · ${d.claude.tin.toLocaleString("nl")} tokens in, ${d.claude.tuit.toLocaleString("nl")} uit · ongeveer $${d.claude.dollar.toFixed(d.claude.dollar < 0.1 ? 3 : 2)} · ${d.claude.bewaring} door Anthropic${d.claude.afgekapt ? " · het antwoord is afgekapt" : ""}`, `${d.claude.model} · ${d.claude.tin.toLocaleString("en")} tokens in, ${d.claude.tuit.toLocaleString("en")} out · about $${d.claude.dollar.toFixed(d.claude.dollar < 0.1 ? 3 : 2)} · ${d.claude.bewaring} by Anthropic${d.claude.afgekapt ? " · the answer was cut off" : ""}`); k.append(w); }
-  if (d.claude && PLAATSHOUDER.test(d.tekst ?? "")) { const w = document.createElement("div"); w.className = "kreeg"; w.textContent = tl("De namen staan hier nog als plaatshouder, zo kwam het verslag terug. De kraal Namen terugzetten vult ze in: bewaar het verslag vanaf die kaart.", "The names are still placeholders here; that is how the report came back. The Restore names bead fills them in: save the report from that card."); k.append(w); }
+  if (d.claude && PLAATSHOUDER.test(d.tekst ?? "")) { const w = document.createElement("div"); w.className = "kreeg"; w.textContent = tl("De namen staan hier nog als plaatshouder, zo kwam het verslag terug. De bij Namen terugzetten vult ze in: bewaar het verslag vanaf die kaart.", "The names are still placeholders here; that is how the report came back. The Restore names bee fills them in: save the report from that card."); k.append(w); }
   if (d.teruggezet != null) { const w = document.createElement("div"); w.className = "kreeg"; w.textContent = tl(`${d.teruggezet} plaatshouders weer ingevuld, op dit toestel.${d.nietTerug ? ` ${d.nietTerug} plaatshouders staan er nog: die kwamen niet uit de maskering.` : ""}`, `${d.teruggezet} placeholders filled in again, on this device.${d.nietTerug ? ` ${d.nietTerug} placeholders remain: they did not come from the masking.` : ""}`); k.append(w); }
   if (d.uitgesneden || d.weggelaten) { const w = document.createElement("div"); w.className = "kreeg"; w.textContent = [d.uitgesneden ? tl("Alleen het tekstblok gelezen; wat eromheen stond is weggelaten.", "Only the text block was read; what was around it has been left out.") : "", d.weggelaten ? tl(`${d.weggelaten} losse tekens aan de rand weggelaten.`, `${d.weggelaten} stray characters at the edge left out.`) : ""].filter(Boolean).join(" "); k.append(w); }
   if (open && d.ruw && (d.uitgesneden || d.weggelaten)) { const det = document.createElement("details"); det.innerHTML = tl(`<summary>Wat de OCR op de hele foto las</summary>`, `<summary>What OCR read on the whole photo</summary>`); const p = document.createElement("div"); p.className = "tekstblok"; p.innerHTML = md(d.ruw); det.append(p); voeg("", det); }
-  if (open && d.origineel) { const det = document.createElement("details"); det.innerHTML = tl(`<summary>Wat deze kraal binnenkreeg</summary>`, `<summary>What this bead received</summary>`); const p = document.createElement("div"); p.className = "tekstblok"; p.innerHTML = md(d.origineel); det.append(p); voeg("", det); }
+  if (open && d.origineel) { const det = document.createElement("details"); det.innerHTML = tl(`<summary>Welke honing deze bij kreeg</summary>`, `<summary>What honey this bee received</summary>`); const p = document.createElement("div"); p.className = "tekstblok"; p.innerHTML = md(d.origineel); det.append(p); voeg("", det); }
   if (open && i > 0 && !bezig) { const b = document.createElement("button"); b.className = "meer"; b.textContent = tl("Opnieuw vanaf deze stap", "Again from this step"); b.title = tl("De stappen hiervoor blijven staan; handig na het aanpassen van het sjabloon of de context", "The steps before this one stay; handy after changing the template or the context"); b.onclick = (e) => { e.stopPropagation(); draai(i); }; voeg("", b); }
   if (u.door) { const p = document.createElement("div"); p.className = "door" + (u.nieuw ? " nieuw" : ""); p.textContent = tl(`Geeft door: ${u.door}${u.labels?.length ? ` · labels: ${u.labels.join(", ")}` : ""}`, `Passes on: ${u.door}${u.labels?.length ? ` · labels: ${u.labels.join(", ")}` : ""}`); k.append(p); }
   return k;
@@ -586,21 +655,21 @@ function kaart(i) {
 function toonUitkomst(i) {
   if (i != null && !uitkomsten[i]) return;
   gekozenKraal = i;
-  document.querySelectorAll(".bead").forEach((b, j) => b.classList.toggle("gekozen", j === i));
+  document.querySelectorAll(".cel[data-i]").forEach((b) => b.classList.toggle("gekozen", Number(b.dataset.i) === i));
   document.querySelectorAll(".cel").forEach((c) => c.classList.toggle("gekozen", Number(c.dataset.i) === i));
   tekenLogboek(i);
 }
 
 const basisnaam = () => (invoer.file?.name ?? "tekst").replace(/\.[^.]+$/, "");
-/** Verslag van de hele ketting als lichte markdown; vult optioneel een ZIP met de losse delen. */
+/** Verslag van de hele korf als lichte markdown; vult optioneel een ZIP met de losse delen. */
 function verslagMd(zip = null, kort = false) {
   const basis = basisnaam();
   // Eerlijk over wat het toestel verlaat: een kraal uit "Buiten het toestel" is een eigen keuze en gaat wél naar internet.
   const buiten = alleIds().filter((k) => byId[k].extern).map((k) => byId[k].naam);
-  const waar = buiten.length ? tl(`op dit toestel, behalve ${buiten.length} zelf gekozen ${buiten.length === 1 ? "kraal die" : "kralen die"} tekst naar internet ${buiten.length === 1 ? "stuurt" : "sturen"}: ${buiten.join(", ")}`, `on this device, except ${buiten.length} self-chosen ${buiten.length === 1 ? "bead that sends" : "beads that send"} text to the internet: ${buiten.join(", ")}`) : tl("alles op dit toestel", "everything on this device");
-  const verslag = [`# ${tl("Ketting", "Chain")} — ${basis}`, "", `${new Date().toLocaleString(LOC)} · ${VERSION} · ${waar}`, "", tl(`Kralen: ${ketting.map((k) => byId[k].naam).join(" → ")}`, `Beads: ${ketting.map((k) => byId[k].naam).join(" → ")}`), ...zij.map((z, j) => tl(`Zijcel ⬡${j + 1}: ${byId[z.id].naam}, uit ${z.van.map(refNaam).join(" + ")}`, `Side cell ⬡${j + 1}: ${byId[z.id].naam}, from ${z.van.map(refNaam).join(" + ")}`)), ""];
+  const waar = buiten.length ? tl(`op dit toestel, behalve ${buiten.length} zelf gekozen ${buiten.length === 1 ? "bij die" : "bijen die"} tekst naar internet ${buiten.length === 1 ? "stuurt" : "sturen"}: ${buiten.join(", ")}`, `on this device, except ${buiten.length} self-chosen ${buiten.length === 1 ? "bee that sends" : "bees that send"} text to the internet: ${buiten.join(", ")}`) : tl("alles op dit toestel", "everything on this device");
+  const verslag = [`# ${tl("Korf", "Hive")} — ${basis}`, "", `${new Date().toLocaleString(LOC)} · ${VERSION} · ${waar}`, "", ...cellen.map((x, j) => tl(`⬡${j + 1} ${byId[x.id].naam}, uit ${x.bron.map((b) => refNaam(refVan(b))).join(" + ")}`, `⬡${j + 1} ${byId[x.id].naam}, from ${x.bron.map((b) => refNaam(refVan(b))).join(" + ")}`)), ""];
   uitkomsten.forEach((u, i) => {
-    if (!u) return; const m = byId[u.id], d = u.pakket, nr = i < ketting.length ? String(i + 1).padStart(2, "0") : `z${i - ketting.length + 1}`;
+    if (!u) return; const m = byId[u.id], d = u.pakket, nr = String(i + 1).padStart(2, "0");
     verslag.push(`## ${nr} ${m.naam} — ${u.samenvatting}`, "");
     if (u.kreeg) verslag.push(tl(`Kreeg: ${u.kreeg}`, `Received: ${u.kreeg}`), "");
     if (d.tekst != null && m.out.includes("tekst")) { zip?.file(`${nr}-${m.id}.md`, d.tekst); verslag.push(kort && d.tekst.length > 1500 ? d.tekst.slice(0, 1500) + "…" : d.tekst, ""); }
@@ -627,25 +696,44 @@ $("bewaar-kraal").onclick = () => {
   const later = uitkomsten.findIndex((x, j) => j > i && x?.ok && x.id === "terugzetten");
   bewaar($("fmt").value, md, `${basisnaam()}__${m.id}`, herkomst(i)).then(() => { if (PLAATSHOUDER.test(tekst) && later >= 0) setStatus(tl("Opgeslagen met plaatshouders. Voor de versie met namen: tik op de kaart Namen terugzetten en bewaar opnieuw.", "Saved with placeholders. For the version with names: tap the Restore names card and save again.")); }).catch((e) => setStatus(tl(`Opslaan mislukt: ${e.message}`, `Saving failed: ${e.message}`)));
 };
-$("bewaar-verslag").onclick = () => bewaar($("fmt").value, verslagMd(), `${basisnaam()}__ketting`, herkomst(uitkomsten.length - 1)).catch((e) => setStatus(tl(`Opslaan mislukt: ${e.message}`, `Saving failed: ${e.message}`)));
+$("bewaar-verslag").onclick = () => bewaar($("fmt").value, verslagMd(), `${basisnaam()}__korf`, herkomst(uitkomsten.length - 1)).catch((e) => setStatus(tl(`Opslaan mislukt: ${e.message}`, `Saving failed: ${e.message}`)));
 
 $("download").onclick = async () => {
   const zip = new JSZip(), basis = basisnaam();
   zip.file("verslag.md", verslagMd(zip, true));
-  const blob = await zip.generateAsync({ type: "blob" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${basis}__ketting.zip`; a.click();
+  const blob = await zip.generateAsync({ type: "blob" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${basis}__korf.zip`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 };
-const deel = async (url, wat) => { if (navigator.share) await navigator.share({ title: receptVan()?.naam ?? tl("Ketting", "Chain"), url }).catch(() => {}); else { await navigator.clipboard.writeText(url); setStatus(tl(`${wat} gekopieerd.`, `${wat} copied.`)); } };
+const deel = async (url, wat) => { if (navigator.share) await navigator.share({ title: receptVan()?.naam ?? tl("Korf", "Hive"), url }).catch(() => {}); else { await navigator.clipboard.writeText(url); setStatus(tl(`${wat} gekopieerd.`, `${wat} copied.`)); } };
 $("deel").onclick = () => deel(link(true), tl("Gebruikerslink", "User link"));
 $("deel-studio").onclick = () => deel(link(false), tl("Studiolink", "Studio link"));
-$("wis").onclick = () => { ketting = []; zij = []; aftak = koppel = null; uitkomsten = []; eindpakket = null; tekenKetting(); tekenLogboek(); bewaarHash(); };
+// Een korf als bestand: alleen de bijen, hun plek en hun bronnen. Geen invoer en geen uitkomsten.
+$("korf-bewaar").onclick = () => {
+  if (!cellen.length) return setStatus(tl("De korf is nog leeg.", "The hive is still empty."));
+  const naam = receptVan()?.naam ?? alleIds().map((k) => byId[k].naam).join(" · ");
+  const json = JSON.stringify({ soort: "hummingbees-korf", versie: 1, naam, korf: korfData() }, null, 2);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+  a.download = `${(receptVan()?.id ?? "korf").replace(/[^\w-]+/g, "-")}.korf.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("korf-open").onclick = () => $("korf-bestand").click();
+$("korf-bestand").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d?.soort !== "hummingbees-korf" || !Array.isArray(d.korf)) throw new Error(tl("dit is geen korfbestand", "this is not a hive file"));
+    const nieuw = uitData(d.korf); if (!nieuw.length) throw new Error(tl("er staan geen bekende bijen in", "it holds no known bees"));
+    cellen = nieuw; koppel = doelVak = null; laatst = cellen[cellen.length - 1] ?? null;
+    wijzig(); tekenLogboek(); setStatus(tl(`Korf geopend: ${cellen.length} bijen.`, `Hive opened: ${cellen.length} bees.`));
+  } catch (x) { setStatus(tl(`Openen mislukt: ${x.message}`, `Opening failed: ${x.message}`)); }
+};
+$("wis").onclick = () => { cellen = []; koppel = doelVak = laatst = null; uitkomsten = []; eindpakket = null; tekenKetting(); tekenLogboek(); bewaarHash(); };
 
 // --- Spoor: liet de pagina het de vorige keer afweten? ------------------------------------------
 (async () => {
   // Eerst: herlaadde de pagina zelf om geheugen vrij te maken? Dan de tussenstand terugzetten en verdergaan.
   const verder = await haalVervolg().catch(() => null);
   if (verder) {
-    ketting = verder.ketting.filter((k) => byId[k]); zij = (verder.zij ?? []).filter((z) => byId[z.id]); invoer = { file: verder.invoer.file ?? null, tekst: verder.invoer.tekst ?? "", vraag: verder.invoer.vraag ?? "" };
+    cellen = korfUit(verder); koppel = doelVak = null; invoer = { file: verder.invoer.file ?? null, tekst: verder.invoer.tekst ?? "", vraag: verder.invoer.vraag ?? "" };
     $("tekst").value = invoer.tekst; $("vraag").value = invoer.vraag;
     if (invoer.file) $("invoer-info").textContent = `${invoer.file.name} · ${grootte(invoer.file.size)} · ${SLEUTELS[soort(invoer.file)]}`;
     uitkomsten = verder.uitkomsten.map((u) => u && { ...u }); eindpakket = null; zetModus(); tekenKetting(); tekenLogboek();
@@ -687,17 +775,17 @@ async function tekenArchief() {
   }
   const e = await ruimte(); if (e) $("archief-ruimte").textContent = tl(`Opslag van deze site: ${grootte(e.gebruikt)} gebruikt${e.blijvend ? "" : "; de browser mag dit bij ruimtegebrek wissen, dus bewaar wat belangrijk is ook als ZIP"}.`, `Storage for this site: ${grootte(e.gebruikt)} used${e.blijvend ? "" : "; the browser may clear this when space runs low, so also keep what matters as a ZIP"}.`);
 }
-/** Een bewaarde sessie terugzetten: ketting, invoer, alle stappen en het resultaat. */
+/** Een bewaarde sessie terugzetten: korf, invoer, alle stappen en het resultaat. */
 async function openSessie(id) {
   if (bezig) return; const s = await haalSessie(id); if (!s) return;
-  ketting = s.ketting.filter((k) => byId[k]); zij = (s.zij ?? []).filter((z) => byId[z.id]); aftak = koppel = null; invoer = { file: s.invoer.file ?? null, tekst: s.invoer.tekst ?? "", vraag: s.invoer.vraag ?? "" };
+  cellen = korfUit(s); koppel = doelVak = null; invoer = { file: s.invoer.file ?? null, tekst: s.invoer.tekst ?? "", vraag: s.invoer.vraag ?? "" };
   $("tekst").value = invoer.tekst; $("vraag").value = invoer.vraag;
   const a = $("preview-audio"), img = $("preview-beeld"); a.style.display = img.style.display = "none";
   if (invoer.file && soort(invoer.file) === "audio") { a.src = URL.createObjectURL(invoer.file); a.style.display = ""; }
   if (invoer.file && soort(invoer.file) === "beeld") { img.src = URL.createObjectURL(invoer.file); img.style.display = ""; }
   $("invoer-info").textContent = tl(`sessie van ${dag(s.datum)}${invoer.file ? ` · ${invoer.file.name}` : s.invoer.nietBewaard ? " · opname niet bewaard" : ""}`, `session of ${dag(s.datum)}${invoer.file ? ` · ${invoer.file.name}` : s.invoer.nietBewaard ? " · recording not kept" : ""}`);
   uitkomsten = s.uitkomsten.map((u) => u && { ...u }); eindpakket = s.eindpakket; gekozenKraal = null;
-  history.replaceState(null, "", `#k=${ketting.join(",")}${zijHash()}${gebruik ? "&u=1" : ""}`); zetModus();
+  history.replaceState(null, "", `#korf=${korfHash()}${gebruik ? "&u=1" : ""}`); zetModus();
   tekenKetting(); tekenLogboek();
   setStatus(tl(`Sessie van ${dag(s.datum)} teruggehaald${s.versie && s.versie !== VERSION ? ` (gemaakt met ${s.versie})` : ""}.`, `Session of ${dag(s.datum)} restored${s.versie && s.versie !== VERSION ? ` (made with ${s.versie})` : ""}.`));
   (gebruik ? $("eindresultaat") : $("uitkomst")).scrollIntoView({ block: "start", behavior: "smooth" });
@@ -725,5 +813,5 @@ tekenVoorraad(); tekenVerhalen(); laadHash(); zetModus(); tekenKetting(); tekenL
 window.addEventListener("hashchange", () => { uitkomsten = []; eindpakket = null; laadHash(); zetModus(); tekenKetting(); tekenLogboek(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register(`${BASE}sw.js`).catch(() => {});
 
-// Taal wisselen: de kralen krijgen hun namen bij het laden, dus herladen (de ketting staat in de adresbalk).
+// Taal wisselen: de kralen krijgen hun namen bij het laden, dus herladen (de korf staat in de adresbalk).
 addEventListener("taal", () => { if (!bezig) location.reload(); });
