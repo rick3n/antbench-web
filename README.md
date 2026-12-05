@@ -5,7 +5,7 @@ Wat je invoert (een opname, een foto, een tekst) wordt op het toestel zelf verwe
 de server levert alleen de bestanden van de app. Bedoeld om te laten zien wat een
 ambtenaar met kleine, lokale modellen kan, zonder dat een document de deur uitgaat.
 
-Proberen: **https://dev.3n.nl/antbench/** (demo-site, tijdelijk tot 1 december 2026).
+Proberen: **https://hummingbees.eu/** (een proef, zonder garantie; zie de [privacyverklaring](https://hummingbees.eu/privacy/)).
 
 ![AntBench: losse modellen per tabblad](docs/img/antbench.png)
 
@@ -17,9 +17,9 @@ zoeken, schrijven, voorlezen). Zie [Bronnen en dank](#bronnen-en-dank).
 
 | Ingang | Waar | Voor wie |
 |---|---|---|
-| **AntBench** | [`/antbench/`](https://dev.3n.nl/antbench/) | Eén model tegelijk proberen: wat doet Voz met mijn opname, wat ziet Eye in mijn foto |
-| **Menukaart** | [`/antbench/werkbank/`](https://dev.3n.nl/antbench/werkbank/) | Twaalf klussen uit het werk van een ambtenaar, elk met een knop naar een kant-en-klare ketting |
-| **Ketting** | [`/antbench/ketting/`](https://dev.3n.nl/antbench/ketting/) | Zelf modellen achter elkaar rijgen tot een klus |
+| **AntBench** | [`/`](https://hummingbees.eu/) | Eén model tegelijk proberen: wat doet Voz met mijn opname, wat ziet Eye in mijn foto |
+| **Menukaart** | [`/werkbank/`](https://hummingbees.eu/werkbank/) | Twaalf klussen uit het werk van een ambtenaar, elk met een knop naar een kant-en-klare ketting |
+| **Ketting** | [`/ketting/`](https://hummingbees.eu/ketting/) | Zelf modellen achter elkaar rijgen tot een klus |
 
 ![De menukaart met twaalf klussen](docs/img/menukaart.png)
 
@@ -298,8 +298,8 @@ De Desert Ant-modellen draaien op WebAssembly met LiteRT.js (Voz op ONNX Runtime
 Web). Elk model laadt pas bij de eerste klik; de gewichten komen met een
 SHA-256-controle van Hugging Face. Voz is traag zonder WebGPU.
 
-De app is gewone HTML en JavaScript, gebouwd met Vite, in drie pagina's:
-`index.html` (AntBench), `werkbank/` (menukaart) en `ketting/`. De kralen staan
+De app is gewone HTML en JavaScript, gebouwd met Vite, in vier pagina's:
+`index.html` (AntBench), `werkbank/` (menukaart), `ketting/` en `privacy/`. De kralen staan
 in `src/ketting/modules.js`: één regel per kraal met wat hij nodig heeft (`in`),
 wat hij toevoegt (`out`) en de functie die het werk doet. Een kraal toevoegen is
 daar een regel bij zetten.
@@ -307,11 +307,11 @@ daar een regel bij zetten.
     npm ci
     npm run dev          # of: npm run build  → dist/
 
-Voor de uitrol op dev.3n.nl bouwt Nix de app (`buildNpmPackage`).
+Voor de uitrol op hummingbees.eu bouwt Nix de app (`buildNpmPackage`).
 
 ## Bronnen en dank
 
-- [Desert Ant Labs](https://desertant.com): Voz, Who, Ear, Clear, Uhm, Eye, Moderator, Face, Tongue, Gist, Redact, Toxic, Emo, Shapes (SDK 5.0.0).
+- [Desert Ant Labs](https://desertant.com): Voz, Who, Ear, Clear, Uhm, Eye, Moderator, Face, Tongue, Gist, Redact, Toxic, Emo, Shapes (SDK 6.0.1).
 - [Tesseract](https://github.com/naptha/tesseract.js) (OCR), [Opus-MT](https://huggingface.co/Helsinki-NLP) via [Transformers.js](https://github.com/huggingface/transformers.js) (vertalen), [Qwen3](https://huggingface.co/Qwen) via [WebLLM](https://github.com/mlc-ai/web-llm) (schrijven), [Piper](https://github.com/rhasspy/piper) (voorlezen), [EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2) en [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) (zoeken).
 - Michiel Buisman (AI Usecase Explorer, AIbaarAI): de ideeën achter *Willen/mogen/kunnen*, *Checklist* en *Zoeken met bronvermelding*.
 
@@ -366,6 +366,7 @@ een gebruiker direct te zien welke versie die draaide.
 | 0.17.0 | iPhone en iPad: elke stap met een model loopt in een eigen tabblad. Na zo'n stap verschijnt een knop *Ga verder*; met één tik gaat de ketting door in een nieuw tabblad, dat een eigen proces en dus eigen geheugen krijgt. Herladen en wachten (0.16.1 t/m 0.16.6) zijn vervallen: de pagina viel daar zelfs weg terwijl hij stil stond te wachten |
 | 0.17.1 | iPhone: het nieuwe tabblad kon de opname niet lezen (*The object can not be found here*). Bestanden gaan nu als ruwe bytes de browseropslag in in plaats van als bestand-verwijzing; dat geldt ook voor het archief |
 | 0.17.2 | iPhone en iPad: een m4a was in de bestandskiezer grijs en niet te kiezen. De beperking op bestandssoort is daar weggehaald; elders staan de gangbare geluidssoorten nu bij naam |
+| 0.18.0 | Verhuisd naar hummingbees.eu, in de wortel in plaats van onder `/antbench/`. Privacyverklaring op `/privacy/`. Desert Ant-pakketten naar 6.0.1 |
 
 Verandert `package-lock.json`, zet dan `npmDepsHash` in `default.nix` opnieuw
 (`nix run nixpkgs#prefetch-npm-deps -- package-lock.json`).
