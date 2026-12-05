@@ -3,24 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f2a44">
-  <title>AntBench</title>
+  <meta name="theme-color" content="#1E2340">
+  <title>Hummingbees · AntBench</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
+  <header class="merk">
+    <a class="merk-logo" href="/"><img src="/logo.svg" alt="" width="66" height="35"><span>hummingbees</span></a>
+    <button id="taal" class="taal" type="button" aria-label="English">EN</button>
+  </header>
+  <p class="deels-vertaald" data-taal="en" hidden>The English version is in progress: some parts are still in Dutch.</p>
   <header>
     <h1>AntBench</h1>
-    <p class="sub">Desert Ant Labs on-device modellen · in de browser, niets verlaat dit toestel <span id="net" class="net">● online</span></p>
-    <p class="sub"><a href="ketting/">Ketting: rijg kralen tot een klus →</a> · <a href="werkbank/">De twaalf klussen →</a></p>
+    <p class="sub"><span data-i18n="ab.sub">Desert Ant Labs on-device modellen · in de browser, niets verlaat dit toestel</span> <span id="net" class="net">● online</span></p>
+    <p class="sub"><a href="ketting/" data-i18n="ab.naarKetting">Ketting: rijg kralen tot een klus →</a> · <a href="werkbank/" data-i18n="ab.naarWerkbank">De twaalf klussen →</a></p>
     <nav id="tabs">
-      <button data-tab="tekst" class="on">Tekst</button>
-      <button data-tab="audio">Audio</button>
-      <button data-tab="beeld">Beeld</button>
-      <button data-tab="tekenen">Tekenen</button>
-      <button data-tab="project">Project</button>
-      <button data-tab="vergadering">Vergadering</button>
+      <button data-tab="tekst" class="on" data-i18n="tab.tekst">Tekst</button>
+      <button data-tab="audio" data-i18n="tab.audio">Audio</button>
+      <button data-tab="beeld" data-i18n="tab.beeld">Beeld</button>
+      <button data-tab="tekenen" data-i18n="tab.tekenen">Tekenen</button>
+      <button data-tab="project" data-i18n="tab.project">Project</button>
+      <button data-tab="vergadering" data-i18n="tab.vergadering">Vergadering</button>
     </nav>
   </header>
 
@@ -156,8 +162,9 @@
     <p id="vt-verdict" class="small"></p>
   </details>
   <p class="small"><span id="rt"></span> · Desert Ant SDK 6.0.1 · LiteRT.js / ONNX Runtime Web</p>
-  <p class="small">Broncode: <a href="https://github.com/rick3n/antbench-web">github.com/rick3n/antbench-web</a> (MIT). Een proef, zonder garantie. <a href="/privacy/">Privacy</a>.</p>
+  <p class="small"><span data-i18n="voet.bron">Broncode:</span> <a href="https://github.com/rick3n/antbench-web">github.com/rick3n/antbench-web</a> (MIT). <span data-i18n="voet.proef">Een proef, zonder garantie.</span> <a href="/privacy/" data-i18n="voet.privacy">Privacy</a>.</p>
 
+  <script type="module" src="/src/merk.js"></script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

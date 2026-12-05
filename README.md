@@ -367,6 +367,7 @@ een gebruiker direct te zien welke versie die draaide.
 | 0.17.1 | iPhone: het nieuwe tabblad kon de opname niet lezen (*The object can not be found here*). Bestanden gaan nu als ruwe bytes de browseropslag in in plaats van als bestand-verwijzing; dat geldt ook voor het archief |
 | 0.17.2 | iPhone en iPad: een m4a was in de bestandskiezer grijs en niet te kiezen. De beperking op bestandssoort is daar weggehaald; elders staan de gangbare geluidssoorten nu bij naam |
 | 0.18.0 | Verhuisd naar hummingbees.eu, in de wortel in plaats van onder `/antbench/`. Privacyverklaring op `/privacy/`. Desert Ant-pakketten naar 6.0.1 |
+| 0.19.0 | Huisstijl Hummingbees (logo-richting A, honing en inkt, Fredoka uit de eigen bundel) op alle pagina's. Taalknop NL/EN (`src/i18n.js`): koppen, tabbladen en voetteksten in het Engels, privacyverklaring helemaal. De rest volgt |
 
 Verandert `package-lock.json`, zet dan `npmDepsHash` in `default.nix` opnieuw
 (`nix run nixpkgs#prefetch-npm-deps -- package-lock.json`).
