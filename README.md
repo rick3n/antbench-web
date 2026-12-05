@@ -369,6 +369,7 @@ een gebruiker direct te zien welke versie die draaide.
 | 0.18.0 | Verhuisd naar hummingbees.eu, in de wortel in plaats van onder `/antbench/`. Privacyverklaring op `/privacy/`. Desert Ant-pakketten naar 6.0.1 |
 | 0.19.0 | Huisstijl Hummingbees (logo-richting A, honing en inkt, Fredoka uit de eigen bundel) op alle pagina's. Taalknop NL/EN (`src/i18n.js`): koppen, tabbladen en voetteksten in het Engels, privacyverklaring helemaal. De rest volgt |
 | 0.20.0 | De raat: zijcellen. Met ⑂ op een kraal of cel tak je af naar een zijcel die een tussenresultaat oplevert; met ＋ laat je een cel uit meer bronnen putten (samenvoegen, verschillende teksten komen onder elkaar met een kop per bron). Zijcellen lopen na de hoofdtak, één voor één; een mislukte zijcel stopt de rest niet. Zit in de link (`&z=`), het archief en de tussenstand op iPhone |
+| 0.21.0 | Engelse versie: alle kralen, verhalen, het ketting-scherm, de menukaart en de AntBench-tabbladen in het Engels (taalknop rechtsboven, of `?lang=en`). Wisselen herlaadt de pagina; de ketting blijft staan. Kralen die schrijven (Samenvatten, B1, Checklist, Antwoord geven) antwoorden nog in het Nederlands. |
 
 Verandert `package-lock.json`, zet dan `npmDepsHash` in `default.nix` opnieuw
 (`nix run nixpkgs#prefetch-npm-deps -- package-lock.json`).

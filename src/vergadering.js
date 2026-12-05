@@ -7,6 +7,7 @@ import { $, run, setStatus, setProgress, showResult, table, VERSION } from "./ui
 import { model, decodeAudio, downsample, toWav, fmt } from "./engine.js";
 import { integratedLufs } from "./loudness.js";
 import { bewaar } from "./export.js";
+import { tl, w, taal } from "./i18n.js";
 
 let file = null, recorder = null, chunks = [];
 
@@ -65,19 +66,19 @@ async function notulen(blob, naam) {
   tick("Notulen samenstellen");
   const turns = speakerTurns(voz.words, who.turns);
   const props = [
-    ["Bestand", naam], ["Duur", fmt(orig.duration)], ["Sprekers", String(who.speakerCount)],
-    ["Gesproken taal", `${ear.language ?? "onbekend"}${ear.isReliable ? "" : " (onzeker)"}`],
-    ["Taal van de tekst", tongue ? `${tongue.language} (${tongue.reliability ?? ""})` : "–"],
-    ["Onderwerpen", gist.map((t) => `${t.name} ${Math.round(t.score * 100)}%`).join(", ") || "–"],
-    ["Woorden", String(voz.words.length)], ["Persoonsgegevens", redact ? (redact.items.length ? `${redact.items.length} (${[...new Set(redact.items.map((i) => i.label))].join(", ")})` : "geen gevonden") : "–"],
-    ["Clear vooraf", useClear ? "aan (ter vergelijking)" : "uit"],
-    [useClear ? "Loudness opname → na Clear" : "Loudness opname", useClear ? `${lufsIn == null ? "–" : lufsIn.toFixed(1)} → ${lufsOut == null ? "–" : lufsOut.toFixed(1)} LUFS (doel −16)` : `${lufsIn == null ? "–" : lufsIn.toFixed(1)} LUFS`],
-    ...(useClear ? [["True peak na Clear", clear.measuredTruePeakDBFS == null ? "–" : `${clear.measuredTruePeakDBFS.toFixed(1)} dBTP`]] : []),
-    ["Verwerking", `Voz ${voz.processingTime.toFixed(0)} s (${voz.realtimeFactor.toFixed(1)}× realtime), ${VERSION}, lokaal in de browser`],
+    [w("Bestand"), naam], [w("Duur"), fmt(orig.duration)], [w("Sprekers"), String(who.speakerCount)],
+    [w("Gesproken taal"), tl(`${ear.language ?? "onbekend"}${ear.isReliable ? "" : " (onzeker)"}`, `${ear.language ?? "unknown"}${ear.isReliable ? "" : " (uncertain)"}`)],
+    [w("Taal van de tekst"), tongue ? `${tongue.language} (${tongue.reliability ?? ""})` : "–"],
+    [w("Onderwerpen"), gist.map((t) => `${t.name} ${Math.round(t.score * 100)}%`).join(", ") || "–"],
+    [w("Woorden"), String(voz.words.length)], [w("Persoonsgegevens"), redact ? (redact.items.length ? `${redact.items.length} (${[...new Set(redact.items.map((i) => i.label))].join(", ")})` : w("geen gevonden")) : "–"],
+    [w("Clear vooraf"), useClear ? w("aan (ter vergelijking)") : w("uit")],
+    [w(useClear ? "Loudness opname → na Clear" : "Loudness opname"), useClear ? `${lufsIn == null ? "–" : lufsIn.toFixed(1)} → ${lufsOut == null ? "–" : lufsOut.toFixed(1)} ${w("LUFS (doel −16)")}` : `${lufsIn == null ? "–" : lufsIn.toFixed(1)} LUFS`],
+    ...(useClear ? [[w("True peak na Clear"), clear.measuredTruePeakDBFS == null ? "–" : `${clear.measuredTruePeakDBFS.toFixed(1)} dBTP`]] : []),
+    [w("Verwerking"), tl(`Voz ${voz.processingTime.toFixed(0)} s (${voz.realtimeFactor.toFixed(1)}× realtime), ${VERSION}, lokaal in de browser`, `Voz ${voz.processingTime.toFixed(0)} s (${voz.realtimeFactor.toFixed(1)}× real time), ${VERSION}, local in the browser`)],
   ];
-  const md = [`# Notulen — ${naam.replace(/\.[^.]+$/, "")}`, "", `*${new Date().toLocaleString("nl-NL")} · ${VERSION}, Desert Ant SDK 4.3.0, alle modellen op dit toestel*`, "",
-    "| | |", "|---|---|", ...props.map(([k, v]) => `| ${k} | ${v} |`), "", "## Transcript", ""];
-  for (const t of turns) md.push(`**Spreker ${t.speaker + 1}** · ${fmt(t.start)}–${fmt(t.end)}`, "", t.text, "");
+  const md = [`# ${w("Notulen")} — ${naam.replace(/\.[^.]+$/, "")}`, "", tl(`*${new Date().toLocaleString("nl-NL")} · ${VERSION}, Desert Ant SDK 4.3.0, alle modellen op dit toestel*`, `*${new Date().toLocaleString("en-GB")} · ${VERSION}, Desert Ant SDK 6.0.1, all models on this device*`), "",
+    "| | |", "|---|---|", ...props.map(([k, v]) => `| ${k} | ${v} |`), "", `## ${w("Transcript")}`, ""];
+  for (const t of turns) md.push(`**${w("Spreker")} ${t.speaker + 1}** · ${fmt(t.start)}–${fmt(t.end)}`, "", t.text, "");
   const mdText = md.join("\n");
   const mdRedacted = redact ? redactTurns(mdText, redact.items) : null;
   return { props, turns, mdText, mdRedacted, srt: toSrt(turns), wav, text };
@@ -132,7 +133,7 @@ function speakerTurns(words, turns) {
 
 function toSrt(turns) {
   const ts = (s) => { const d = new Date(s * 1000); return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}:${String(d.getUTCSeconds()).padStart(2, "0")},${String(d.getUTCMilliseconds()).padStart(3, "0")}`; };
-  return turns.map((t, i) => `${i + 1}\n${ts(t.start)} --> ${ts(t.end)}\n[Spreker ${t.speaker + 1}] ${t.text}\n`).join("\n");
+  return turns.map((t, i) => `${i + 1}\n${ts(t.start)} --> ${ts(t.end)}\n[${w("Spreker")} ${t.speaker + 1}] ${t.text}\n`).join("\n");
 }
 
 /** Geredigeerde versie: elk gevonden origineel door zijn placeholder vervangen. */
@@ -142,8 +143,8 @@ function redactTurns(text, items) {
   return out;
 }
 
-window.addEventListener("unhandledrejection", (e) => setStatus(`Onverwachte fout: ${e.reason?.message ?? e.reason}`));
-window.addEventListener("error", (e) => setStatus(`Onverwachte fout: ${e.message}`));
+window.addEventListener("unhandledrejection", (e) => setStatus(tl(`Onverwachte fout: ${e.reason?.message ?? e.reason}`, `Unexpected error: ${e.reason?.message ?? e.reason}`)));
+window.addEventListener("error", (e) => setStatus(tl(`Onverwachte fout: ${e.message}`, `Unexpected error: ${e.message}`)));
 
 // --- UI ---------------------------------------------------------------------------
 
@@ -160,27 +161,27 @@ $("verg-rec").onclick = async () => {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     chunks = []; recorder = new MediaRecorder(stream);
     recorder.ondataavailable = (e) => chunks.push(e.data);
-    recorder.onstop = () => { stream.getTracks().forEach((t) => t.stop()); btn.textContent = "● Opnemen"; btn.classList.remove("rec");
-      const b = new Blob(chunks, { type: recorder.mimeType }); setFile(new File([b], `opname-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.webm`, { type: b.type }), "opname"); };
-    recorder.start(); btn.textContent = "■ Stop"; btn.classList.add("rec"); setStatus("Opnemen…");
-  } catch (e) { setStatus(`Microfoon niet beschikbaar: ${e.message}`); }
+    recorder.onstop = () => { stream.getTracks().forEach((t) => t.stop()); btn.textContent = w("● Opnemen"); btn.classList.remove("rec");
+      const b = new Blob(chunks, { type: recorder.mimeType }); setFile(new File([b], `opname-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.webm`, { type: b.type }), w("opname")); };
+    recorder.start(); btn.textContent = "■ Stop"; btn.classList.add("rec"); setStatus(tl("Opnemen…", "Recording…"));
+  } catch (e) { setStatus(tl(`Microfoon niet beschikbaar: ${e.message}`, `Microphone not available: ${e.message}`)); }
 };
 
-$("verg-go").onclick = () => run("Vergadering → notulen", async () => {
+$("verg-go").onclick = () => run(w("Vergadering → notulen"), async () => {
   const r = await notulen(file, file.name);
   const base = file.name.replace(/\.[^.]+$/, "");
   const node = document.createDocumentFragment();
   node.append(table(r.props), document.createElement("hr"));
   for (const t of r.turns) {
     const p = document.createElement("p"); const b = document.createElement("b");
-    b.textContent = `Spreker ${t.speaker + 1} · ${fmt(t.start)}  `; p.append(b, t.text); node.append(p);
+    b.textContent = `${w("Spreker")} ${t.speaker + 1} · ${fmt(t.start)}  `; p.append(b, t.text); node.append(p);
   }
-  if (!r.turns.length) node.append("(geen spraak gevonden)");
+  if (!r.turns.length) node.append(tl("(geen spraak gevonden)", "(no speech found)"));
   // De WAV gaat niet in de ZIP: JSZip houdt de hele inhoud in het geheugen. Een losse
   // Blob mag Chrome naar schijf zetten; een eigen downloadknop ernaast.
   if (r.wav) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(r.wav); a.download = `${base}__clear.wav`;
-    const b = document.createElement("button"); b.textContent = `Schone audio (.wav, ${(r.wav.size / 1e6).toFixed(0)} MB)`; a.append(b);
+    const b = document.createElement("button"); b.textContent = tl(`Schone audio (.wav, ${(r.wav.size / 1e6).toFixed(0)} MB)`, `Clean audio (.wav, ${(r.wav.size / 1e6).toFixed(0)} MB)`); a.append(b);
     const p = document.createElement("p"); p.className = "row"; p.append(a); node.prepend(p);
   }
   const zip = new JSZip();
@@ -194,5 +195,5 @@ let laatste = null;
 $("verg-bewaar").onclick = () => {
   if (!laatste) return;
   const ger = $("verg-geredigeerd").checked && laatste.r.mdRedacted;
-  bewaar($("verg-fmt").value, ger ? laatste.r.mdRedacted : laatste.r.mdText, `${laatste.base}__notulen${ger ? "-geredigeerd" : ""}`).catch((e) => setStatus(`Opslaan mislukt: ${e.message}`));
+  bewaar($("verg-fmt").value, ger ? laatste.r.mdRedacted : laatste.r.mdText, `${laatste.base}__notulen${ger ? "-geredigeerd" : ""}`).catch((e) => setStatus(tl(`Opslaan mislukt: ${e.message}`, `Saving failed: ${e.message}`)));
 };

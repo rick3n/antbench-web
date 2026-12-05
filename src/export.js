@@ -2,6 +2,7 @@
 // Invoer is onze eigen lichte markdown: "# titel", "## kop", "| k | v |"-tabellen,
 // "**vet**" (o.a. sprekerregels) en [PLACEHOLDER_1]-markeringen van Redact.
 import { VERSION } from "./ui.js";
+import { tl, w, taal } from "./i18n.js";
 
 /** Lichte markdown → blokken: {type:"h1"|"h2"|"p"|"table"|"empty", text|rows}. */
 export function parse(md) {
@@ -47,7 +48,7 @@ function download(blob, naam) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }
 
-const LOKAAL = "gemaakt op dit toestel, niets is naar een server gestuurd";
+const LOKAAL = tl("gemaakt op dit toestel, niets is naar een server gestuurd", "made on this device, nothing was sent to a server");
 export function alsMd(md, basis) { download(new Blob([md], { type: "text/markdown" }), `${basis}.md`); }
 
 export async function alsDocx(md, basis, herkomst = LOKAAL) {

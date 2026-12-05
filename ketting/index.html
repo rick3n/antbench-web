@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1E2340">
-  <title>Hummingbees · Ketting</title>
+  <title data-i18n="k.paginatitel">Hummingbees · Ketting</title>
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
 </head>
 <body>
@@ -12,72 +12,72 @@
     <a class="merk-logo" href="/"><img src="/logo.svg" alt="" width="66" height="35"><span>hummingbees</span></a>
     <button id="taal" class="taal" type="button" aria-label="English">EN</button>
   </header>
-  <p class="deels-vertaald" data-taal="en" hidden>The English version is in progress: some parts are still in Dutch.</p>
+  <p class="deels-vertaald" data-taal="en" hidden>The beads that write (Summarise, Rewrite to B1, Checklist, Give an answer) still answer in Dutch, and Read a scan is trained on Dutch.</p>
   <div id="gebruik-kop" class="alleen-gebruik"><h1 id="gebruik-titel">Ketting</h1><p class="sub" id="gebruik-uitleg"></p></div>
   <h1 class="alleen-studio" data-i18n="k.titel">Ketting</h1>
-  <p class="sub alleen-studio">Rijg kralen tot een klus. De tekst loopt als rode draad door de ketting: sommige kralen maken er een nieuwe tekst van (samenvatten, vertalen, maskeren), andere plakken er alleen een label op (taal, onderwerp) en laten de tekst ongemoeid. Alles op dit toestel, niets gaat naar een server, behalve als je zelf een kraal uit <em>Buiten het toestel</em> rijgt. <span id="net" class="net">● online</span></p>
+  <p class="sub alleen-studio"><span data-i18n="k.intro">Rijg kralen tot een klus. De tekst loopt als rode draad door de ketting: sommige kralen maken er een nieuwe tekst van (samenvatten, vertalen, maskeren), andere plakken er alleen een label op (taal, onderwerp) en laten de tekst ongemoeid. Alles op dit toestel, niets gaat naar een server, behalve als je zelf een kraal uit <em>Buiten het toestel</em> rijgt.</span> <span id="net" class="net">● online</span></p>
   <p class="sub alleen-studio"><a href="../werkbank/" data-i18n="k.naarWerkbank">De twaalf klussen</a> · <a href="../" data-i18n="k.naarAntbench">AntBench (losse modellen)</a></p>
 
-  <div id="verhalen" class="alleen-studio" title="Kant-en-klare kettingen: klik en de kralen liggen klaar"></div>
+  <div id="verhalen" class="alleen-studio" title="Kant-en-klare kettingen: klik en de kralen liggen klaar" data-i18n-attr="title:k.verhalenTitel"></div>
 
   <div id="spoor" style="display:none">
-    <b>De vorige keer viel de pagina weg tijdens het rijgen.</b>
-    <p>Laatste wat gelukt is: <span id="spoor-laatste"></span>. Op een iPhone of iPad komt dat meestal door te weinig geheugen. Hieronder staat waar het stopte; er staat geen tekst of naam uit je invoer in. Stuur het door, dan kan het verholpen worden.</p>
-    <div class="row"><button id="spoor-deel" class="primary">Deel dit spoor</button><button id="spoor-kopie">Kopieer</button><button id="spoor-sluit">Sluit</button></div>
-    <details><summary>Bekijk het spoor</summary><pre id="spoor-tekst"></pre></details>
+    <b data-i18n="k.spoorKop">De vorige keer viel de pagina weg tijdens het rijgen.</b>
+    <p><span data-i18n="k.spoorLaatste">Laatste wat gelukt is:</span> <span id="spoor-laatste"></span>. <span data-i18n="k.spoorUitleg">Op een iPhone of iPad komt dat meestal door te weinig geheugen. Hieronder staat waar het stopte; er staat geen tekst of naam uit je invoer in. Stuur het door, dan kan het verholpen worden.</span></p>
+    <div class="row"><button id="spoor-deel" class="primary" data-i18n="k.spoorDeel">Deel dit spoor</button><button id="spoor-kopie" data-i18n="k.kopieer">Kopieer</button><button id="spoor-sluit" data-i18n="k.sluit">Sluit</button></div>
+    <details><summary data-i18n="k.spoorBekijk">Bekijk het spoor</summary><pre id="spoor-tekst"></pre></details>
   </div>
 
   <div class="werkplaats">
     <aside class="alleen-studio">
-      <h2 style="font-size:1rem;margin:.2rem 0 .5rem">Voorraad <small class="small">sleep of tik</small></h2>
+      <h2 style="font-size:1rem;margin:.2rem 0 .5rem"><span data-i18n="k.voorraad">Voorraad</span> <small class="small" data-i18n="k.sleepTik">sleep of tik</small></h2>
       <div id="voorraad"></div>
     </aside>
 
     <div class="rechts">
       <section>
-        <h2><span class="alleen-studio">Ketting</span><span class="alleen-gebruik">Stappen</span> <small id="aantal"></small></h2>
+        <h2><span class="alleen-studio" data-i18n="k.titel">Ketting</span><span class="alleen-gebruik" data-i18n="k.stappen">Stappen</span> <small id="aantal"></small></h2>
         <div id="ketting"></div>
         <div id="raat" style="display:none"></div>
-        <p id="leeg">Sleep kralen uit de voorraad hierheen, of kies een verhaal hierboven.</p>
-        <div class="row alleen-studio"><button id="wis">Leeg</button><button id="deel" title="Link naar het eenvoudige scherm: alleen invoer, start en resultaat">Deel voor gebruikers</button><button id="deel-studio" title="Link naar deze studio, om de ketting aan te passen">Deel studiolink</button><a id="proef" class="small" href="#">Bekijk als gebruiker</a></div>
+        <p id="leeg" data-i18n="k.leeg">Sleep kralen uit de voorraad hierheen, of kies een verhaal hierboven.</p>
+        <div class="row alleen-studio"><button id="wis" data-i18n="k.wis">Leeg</button><button id="deel" title="Link naar het eenvoudige scherm: alleen invoer, start en resultaat" data-i18n="k.deel" data-i18n-attr="title:k.deelTitel">Deel voor gebruikers</button><button id="deel-studio" title="Link naar deze studio, om de ketting aan te passen" data-i18n="k.deelStudio" data-i18n-attr="title:k.deelStudioTitel">Deel studiolink</button><a id="proef" class="small" href="#" data-i18n="k.proef">Bekijk als gebruiker</a></div>
       </section>
 
       <section>
-        <h2>Invoer <small id="invoer-hint" class="alleen-studio"></small></h2>
+        <h2><span data-i18n="k.invoer">Invoer</span> <small id="invoer-hint" class="alleen-studio"></small></h2>
         <div class="row">
-          <button id="pick">Bestand…</button>
+          <button id="pick" data-i18n="k.bestand">Bestand…</button>
           <input id="file" type="file" accept="audio/*,video/*,image/*,.txt,.md,.html,.docx">
-          <button id="rec">● Opnemen</button>
-          <button id="cam">Foto</button>
+          <button id="rec" data-i18n="k.opnemen">● Opnemen</button>
+          <button id="cam" data-i18n="k.foto">Foto</button>
           <input id="camfile" type="file" accept="image/*" capture="environment">
           <span id="invoer-info" class="small"></span>
         </div>
-        <div id="opname-rij" class="row"><label class="small" title="Dichtbij: afgesteld op één spreker vlak bij de microfoon. Zaal of tafel: zonder ruisonderdrukking en automatisch volume, zodat ook sprekers verderop hoorbaar blijven; er komt wel meer zaalgeluid mee.">Opnemen van <select id="opname-soort"><option value="dichtbij">dichtbij (één spreker)</option><option value="zaal">zaal of vergadertafel</option></select></label></div>
-        <textarea id="tekst" placeholder="…of typ of plak hier tekst"></textarea>
-        <input id="vraag" type="text" placeholder="Vraag aan het document, bijvoorbeeld: wanneer moet de aanvraag binnen zijn?" style="display:none">
-        <p id="apple-noot" class="let-op" style="display:none">Op een iPhone of iPad heeft de browser weinig geheugen. Daarom loopt elke stap met een model in een eigen tabblad: na zo'n stap verschijnt een knop <i>Ga verder</i>, en met één tik gaat de ketting door in een nieuw tabblad. Het oude tabblad kun je daarna sluiten.</p>
-        <div id="knip-rij" class="row" style="display:none"><label class="small" title="Hoe zeker het model moet zijn voordat het een stopwoordje wegknipt.">Stopwoordjes knippen <select id="knip-stand"></select></label></div>
-        <div id="stem-rij" class="row" style="display:none"><label class="small">Voorleesstem <select id="stem"></select></label></div>
+        <div id="opname-rij" class="row"><label class="small" title="Dichtbij: afgesteld op één spreker vlak bij de microfoon. Zaal of tafel: zonder ruisonderdrukking en automatisch volume, zodat ook sprekers verderop hoorbaar blijven; er komt wel meer zaalgeluid mee." data-i18n-attr="title:k.opnameTitel"><span data-i18n="k.opnameVan">Opnemen van</span> <select id="opname-soort"><option value="dichtbij" data-i18n="k.dichtbij">dichtbij (één spreker)</option><option value="zaal" data-i18n="k.zaal">zaal of vergadertafel</option></select></label></div>
+        <textarea id="tekst" placeholder="…of typ of plak hier tekst" data-i18n-attr="placeholder:k.tekstPh"></textarea>
+        <input id="vraag" type="text" placeholder="Vraag aan het document, bijvoorbeeld: wanneer moet de aanvraag binnen zijn?" data-i18n-attr="placeholder:k.vraagPh" style="display:none">
+        <p id="apple-noot" class="let-op" style="display:none" data-i18n="k.appleNoot">Op een iPhone of iPad heeft de browser weinig geheugen. Daarom loopt elke stap met een model in een eigen tabblad: na zo'n stap verschijnt een knop <i>Ga verder</i>, en met één tik gaat de ketting door in een nieuw tabblad. Het oude tabblad kun je daarna sluiten.</p>
+        <div id="knip-rij" class="row" style="display:none"><label class="small" title="Hoe zeker het model moet zijn voordat het een stopwoordje wegknipt." data-i18n-attr="title:k.knipTitel"><span data-i18n="k.knip">Stopwoordjes knippen</span> <select id="knip-stand"></select></label></div>
+        <div id="stem-rij" class="row" style="display:none"><label class="small"><span data-i18n="k.stem">Voorleesstem</span> <select id="stem"></select></label></div>
         <details id="claude-paneel" style="display:none">
-          <summary class="paneelkop">☁️ Verslag door Claude <small id="claude-kort"></small></summary>
-          <p class="small" style="margin:.3rem 0">Deze kraal stuurt tekst naar Anthropic; de rest van de ketting blijft op dit toestel.</p>
+          <summary class="paneelkop">☁️ <span data-i18n="k.claudeKop">Verslag door Claude</span> <small id="claude-kort"></small></summary>
+          <p class="small" style="margin:.3rem 0" data-i18n="k.claudeUitleg">Deze kraal stuurt tekst naar Anthropic; de rest van de ketting blijft op dit toestel.</p>
           <div class="row">
-            <label class="small">Eigen API-sleutel <input id="claude-sleutel" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
-            <button id="claude-wis" title="Sleutel van dit toestel verwijderen">Wis sleutel</button>
+            <label class="small"><span data-i18n="k.sleutel">Eigen API-sleutel</span> <input id="claude-sleutel" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
+            <button id="claude-wis" title="Sleutel van dit toestel verwijderen" data-i18n="k.wisSleutel" data-i18n-attr="title:k.wisSleutelTitel">Wis sleutel</button>
             <label class="small">Model <select id="claude-model"></select></label>
           </div>
           <div id="claude-info" class="small"></div>
-          <label class="small veld">Context van het project <span>blijft op dit toestel en gaat bij elk verslag mee</span>
-            <textarea id="claude-context" placeholder="Bijvoorbeeld: project Renovatie Kerkstraat, fase 2. Opdrachtgever is de gemeente. Vorige keer besloten: start in maart. Afkortingen: DO = definitief ontwerp."></textarea></label>
-          <label class="small veld">Woordenlijst <span>vaktermen en afkortingen, gaat mee naar Claude; zet hier geen namen van personen</span>
-            <textarea id="claude-woordenlijst" placeholder="Bijvoorbeeld: serverruimte, stuurgroep, back-up, PvA = plan van aanpak"></textarea></label>
-          <label class="small veld">Namenlijst <span>blijft op dit toestel en gaat niet naar Claude; deze namen worden altijd gemaskeerd</span>
-            <textarea id="claude-namenlijst" placeholder="Eén persoon per regel, varianten met | ertussen, rol na =&#10;De Vries | De Ves = voorzitter&#10;Bakker"></textarea></label>
-          <label class="small veld">Sjabloon voor het verslag <span>Claude volgt deze opbouw</span>
+          <label class="small veld"><span data-i18n="k.context">Context van het project</span> <span data-i18n="k.contextUitleg">blijft op dit toestel en gaat bij elk verslag mee</span>
+            <textarea id="claude-context" placeholder="Bijvoorbeeld: project Renovatie Kerkstraat, fase 2. Opdrachtgever is de gemeente. Vorige keer besloten: start in maart. Afkortingen: DO = definitief ontwerp." data-i18n-attr="placeholder:k.contextPh"></textarea></label>
+          <label class="small veld"><span data-i18n="k.woorden">Woordenlijst</span> <span data-i18n="k.woordenUitleg">vaktermen en afkortingen, gaat mee naar Claude; zet hier geen namen van personen</span>
+            <textarea id="claude-woordenlijst" placeholder="Bijvoorbeeld: serverruimte, stuurgroep, back-up, PvA = plan van aanpak" data-i18n-attr="placeholder:k.woordenPh"></textarea></label>
+          <label class="small veld"><span data-i18n="k.namen">Namenlijst</span> <span data-i18n="k.namenUitleg">blijft op dit toestel en gaat niet naar Claude; deze namen worden altijd gemaskeerd</span>
+            <textarea id="claude-namenlijst" placeholder="Eén persoon per regel, varianten met | ertussen, rol na =&#10;De Vries | De Ves = voorzitter&#10;Bakker" data-i18n-attr="placeholder:k.namenPh"></textarea></label>
+          <label class="small veld"><span data-i18n="k.sjabloon">Sjabloon voor het verslag</span> <span data-i18n="k.sjabloonUitleg">Claude volgt deze opbouw</span>
             <textarea id="claude-sjabloon"></textarea></label>
           <div class="row">
-            <button id="claude-sjabloon-bestand">Sjabloon uit bestand…</button><input id="claude-sjabloon-file" type="file" accept=".txt,.md,.html,.docx" style="display:none">
-            <button id="claude-sjabloon-voorbeeld">Voorbeeld terugzetten</button>
+            <button id="claude-sjabloon-bestand" data-i18n="k.sjabloonBestand">Sjabloon uit bestand…</button><input id="claude-sjabloon-file" type="file" accept=".txt,.md,.html,.docx" style="display:none">
+            <button id="claude-sjabloon-voorbeeld" data-i18n="k.sjabloonVoorbeeld">Voorbeeld terugzetten</button>
           </div>
         </details>
         <audio id="preview-audio" controls style="display:none"></audio>
@@ -85,41 +85,41 @@
         <div class="row">
           <button id="go" class="primary" disabled>Rijg en ga</button>
           <div id="verder-rij" style="display:none"><a id="verder" class="knop" target="_blank" rel="noopener" href="#"></a></div>
-          <label class="small alleen-studio">Taalmodel <select id="llm"><option value="klein">klein</option><option value="normaal">normaal</option></select></label>
+          <label class="small alleen-studio"><span data-i18n="k.taalmodel">Taalmodel</span> <select id="llm"><option value="klein" data-i18n="k.klein">klein</option><option value="normaal" data-i18n="k.normaal">normaal</option></select></label>
           <span id="llm-info" class="small alleen-studio"></span>
-          <label class="small alleen-studio" title="Geeft elk model vrij zodra zijn stap klaar is. Staat vanzelf aan op iPhone en iPad, waar een tabblad weinig geheugen krijgt. Kost wat tijd als een model twee keer nodig is."><input type="checkbox" id="zuinig"> Zuinig met geheugen</label>
+          <label class="small alleen-studio" title="Geeft elk model vrij zodra zijn stap klaar is. Staat vanzelf aan op iPhone en iPad, waar een tabblad weinig geheugen krijgt. Kost wat tijd als een model twee keer nodig is." data-i18n-attr="title:k.zuinigTitel"><input type="checkbox" id="zuinig"> <span data-i18n="k.zuinig">Zuinig met geheugen</span></label>
         </div>
         <progress id="progress" max="1" value="0"></progress>
-        <div id="status">Kies een verhaal of sleep kralen; elk model laadt bij eerste gebruik en blijft daarna in de modelcache.</div>
+        <div id="status" data-i18n="k.status">Kies een verhaal of sleep kralen; elk model laadt bij eerste gebruik en blijft daarna in de modelcache.</div>
       </section>
 
       <section>
-        <h2><span class="alleen-studio">Uitkomst</span><span class="alleen-gebruik">Resultaat</span> <small class="alleen-studio">elke kraal laat zien wat hij kreeg en wat hij doorgeeft</small></h2>
-        <div id="eindresultaat" class="alleen-gebruik small">Nog niets gemaakt.</div>
-        <details id="stappen" open><summary>Bekijk wat elke stap deed</summary>
-        <div id="uitkomst" class="small">Nog niets gerijgd.</div>
+        <h2><span class="alleen-studio" data-i18n="k.uitkomst">Uitkomst</span><span class="alleen-gebruik" data-i18n="k.resultaat">Resultaat</span> <small class="alleen-studio" data-i18n="k.uitkomstUitleg">elke kraal laat zien wat hij kreeg en wat hij doorgeeft</small></h2>
+        <div id="eindresultaat" class="alleen-gebruik small" data-i18n="k.nogNiets">Nog niets gemaakt.</div>
+        <details id="stappen" open><summary data-i18n="k.bekijkStappen">Bekijk wat elke stap deed</summary>
+        <div id="uitkomst" class="small" data-i18n="k.nogNietsGerijgd">Nog niets gerijgd.</div>
         </details>
         <div class="row" id="acties" style="display:none">
-          <label class="small">Opslaan als <select id="fmt"><option value="docx">Word (.docx)</option><option value="pdf">PDF</option><option value="md">Markdown (.md)</option></select></label>
-          <button id="bewaar-kraal"><span class="alleen-studio">Deze kraal</span><span class="alleen-gebruik">Opslaan</span></button>
-          <button id="opnieuw-claude" style="display:none" title="De eerdere stappen blijven staan; er wordt niet opnieuw getranscribeerd. Handig na het aanpassen van sjabloon of context.">Verslag opnieuw maken</button>
-          <button id="bewaar-verslag" class="alleen-studio">Hele verslag</button>
-          <button id="download" class="alleen-studio">Alles als ZIP</button>
+          <label class="small"><span data-i18n="k.opslaanAls">Opslaan als</span> <select id="fmt"><option value="docx">Word (.docx)</option><option value="pdf">PDF</option><option value="md">Markdown (.md)</option></select></label>
+          <button id="bewaar-kraal"><span class="alleen-studio" data-i18n="k.dezeKraal">Deze kraal</span><span class="alleen-gebruik" data-i18n="k.opslaan">Opslaan</span></button>
+          <button id="opnieuw-claude" style="display:none" title="De eerdere stappen blijven staan; er wordt niet opnieuw getranscribeerd. Handig na het aanpassen van sjabloon of context." data-i18n="k.opnieuwClaude" data-i18n-attr="title:k.opnieuwClaudeTitel">Verslag opnieuw maken</button>
+          <button id="bewaar-verslag" class="alleen-studio" data-i18n="k.heleVerslag">Hele verslag</button>
+          <button id="download" class="alleen-studio" data-i18n="k.allesZip">Alles als ZIP</button>
         </div>
       </section>
       <section>
         <details id="archief">
-          <summary><b>Archief</b> <small id="archief-aantal"></small></summary>
-          <p class="small">Elke run wordt bewaard op dit toestel, met invoer, alle stappen en het resultaat. Er gaat niets naar een server. Let op: de opname en de echte namen staan hier onversleuteld.</p>
+          <summary><b data-i18n="k.archief">Archief</b> <small id="archief-aantal"></small></summary>
+          <p class="small" data-i18n="k.archiefUitleg">Elke run wordt bewaard op dit toestel, met invoer, alle stappen en het resultaat. Er gaat niets naar een server. Let op: de opname en de echte namen staan hier onversleuteld.</p>
           <div id="archief-lijst" class="small"></div>
           <div class="row archief-inst">
-            <label class="small"><input type="checkbox" id="archief-aan"> Sessies bewaren</label>
-            <label class="small"><input type="checkbox" id="archief-audio"> Ook de opname bewaren</label>
-            <label class="small">Bewaren voor <select id="archief-dagen"><option value="7">7 dagen</option><option value="30">30 dagen</option><option value="90">90 dagen</option><option value="0">altijd</option></select></label>
+            <label class="small"><input type="checkbox" id="archief-aan"> <span data-i18n="k.archiefAan">Sessies bewaren</span></label>
+            <label class="small"><input type="checkbox" id="archief-audio"> <span data-i18n="k.archiefAudio">Ook de opname bewaren</span></label>
+            <label class="small"><span data-i18n="k.bewarenVoor">Bewaren voor</span> <select id="archief-dagen"><option value="7" data-i18n="k.d7">7 dagen</option><option value="30" data-i18n="k.d30">30 dagen</option><option value="90" data-i18n="k.d90">90 dagen</option><option value="0" data-i18n="k.altijd">altijd</option></select></label>
           </div>
           <div class="row">
-            <button id="archief-import">Sessie uit ZIP…</button><input id="archief-file" type="file" accept=".zip,application/zip">
-            <button id="archief-wis">Alles wissen</button>
+            <button id="archief-import" data-i18n="k.archiefImport">Sessie uit ZIP…</button><input id="archief-file" type="file" accept=".zip,application/zip">
+            <button id="archief-wis" data-i18n="k.archiefWis">Alles wissen</button>
           </div>
           <p id="archief-ruimte" class="small"></p>
         </details>
@@ -128,15 +128,15 @@
   </div>
 
   <dialog id="claude-dialoog">
-    <h2>Dit gaat naar Anthropic</h2>
+    <h2 data-i18n="k.dialoogKop">Dit gaat naar Anthropic</h2>
     <p id="claude-dialoog-info"></p>
     <pre id="claude-dialoog-tekst"></pre>
-    <div class="row"><button id="claude-stop">Niet versturen</button><button id="claude-stuur" class="primary">Versturen</button></div>
+    <div class="row"><button id="claude-stop" data-i18n="k.nietVersturen">Niet versturen</button><button id="claude-stuur" class="primary" data-i18n="k.versturen">Versturen</button></div>
   </dialog>
 
   <footer>
-    <p><span id="rt"></span> <a id="naar-studio" class="alleen-gebruik" href="#">Deze ketting aanpassen in de studio</a></p>
-    <p class="alleen-studio">Kralen van <a href="https://desertant.com">Desert Ant Labs</a> (Voz, Who, Ear, Clear, Eye, Moderator, Tongue, Gist, Redact) en open modellen: <a href="https://github.com/naptha/tesseract.js">Tesseract</a> (OCR), <a href="https://huggingface.co/Xenova/opus-mt-nl-en">Opus-MT</a> via Transformers.js (vertalen), <a href="https://github.com/mlc-ai/web-llm">Qwen3 via WebLLM</a> (schrijven), <a href="https://github.com/rhasspy/piper">Piper</a> (voorlezen), <a href="https://huggingface.co/google/embeddinggemma-2">EmbeddingGemma 2</a> (zoeken op betekenis). De kraal <em>Verslag door Claude</em> gebruikt de API van <a href="https://www.anthropic.com">Anthropic</a> met je eigen sleutel. De kralen <em>willen/mogen/kunnen</em>, <em>checklist</em> en <em>zoeken met bronvermelding</em> zijn naar ideeën van Michiel Buisman (AI Usecase Explorer, AIbaarAI). Broncode: <a href="https://github.com/rick3n/antbench-web">github.com/rick3n/antbench-web</a>. Een proef, zonder garantie.</p>
+    <p><span id="rt"></span> <a id="naar-studio" class="alleen-gebruik" href="#" data-i18n="k.naarStudio">Deze ketting aanpassen in de studio</a></p>
+    <p class="alleen-studio" data-i18n="k.credits">Kralen van <a href="https://desertant.com">Desert Ant Labs</a> (Voz, Who, Ear, Clear, Eye, Moderator, Tongue, Gist, Redact) en open modellen: <a href="https://github.com/naptha/tesseract.js">Tesseract</a> (OCR), <a href="https://huggingface.co/Xenova/opus-mt-nl-en">Opus-MT</a> via Transformers.js (vertalen), <a href="https://github.com/mlc-ai/web-llm">Qwen3 via WebLLM</a> (schrijven), <a href="https://github.com/rhasspy/piper">Piper</a> (voorlezen), <a href="https://huggingface.co/google/embeddinggemma-2">EmbeddingGemma 2</a> (zoeken op betekenis). De kraal <em>Verslag door Claude</em> gebruikt de API van <a href="https://www.anthropic.com">Anthropic</a> met je eigen sleutel. De kralen <em>willen/mogen/kunnen</em>, <em>checklist</em> en <em>zoeken met bronvermelding</em> zijn naar ideeën van Michiel Buisman (AI Usecase Explorer, AIbaarAI). Broncode: <a href="https://github.com/rick3n/antbench-web">github.com/rick3n/antbench-web</a>. Een proef, zonder garantie.</p>
     <p><a href="/privacy/" data-i18n="voet.privacy">Privacy</a></p>
   </footer>
 

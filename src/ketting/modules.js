@@ -8,6 +8,8 @@
 // al aanwezig is, anders rood. Kralen met status "komt" bestaan nog niet.
 import { BASE, setProgress, setStatus } from "../ui.js";
 import { spoor } from "../spoor.js";
+import { taal, tl } from "../i18n.js";
+import { KRALEN_EN, LEV_EN, GROEPEN_EN, SLEUTELS_EN, RECEPTEN_EN, KNIPSTANDEN_EN, STEMMEN_EN, BEWARING_EN } from "./modules-en.js";
 import { metTijden, leesNamenlijst, maskeerNamenlijst } from "./transcript.js";
 import { model, actions, geheugen, vozApart, decodeAudio, downsample, toWav, imageToPixels, voorOcr, fileToText, fmt, vervaagGezichten, TOXIC_NL } from "../engine.js";
 
@@ -90,7 +92,7 @@ export function kiesLlm(maat) { llmInstelling.maat = maat; try { localStorage.se
 // Zo klinkt het als de GPU het model kwijtraakt (telefoons onder geheugendruk, tabblad op de achtergrond).
 const GPU_WEG = /mapAsync|unmapped|device.*lost|lost.*device|GPUDevice|out of memory|OutOfMemory/i;
 async function taalmodel() {
-  if (!navigator.gpu) throw new Error("Het taalmodel heeft WebGPU nodig (Chrome op Android/desktop, Safari 26+).");
+  if (!navigator.gpu) throw new Error(tl("Het taalmodel heeft WebGPU nodig (Chrome op Android/desktop, Safari 26+).", "The language model needs WebGPU (Chrome on Android/desktop, Safari 26+)."));
   // De gewone bestanden rekenen met 16-bit getallen op de GPU. Kan de GPU dat niet (shader-f16), dan de 32-bit-uitvoering: zelfde model, iets groter.
   const adapter = await navigator.gpu.requestAdapter().catch(() => null);
   const id = adapter && !adapter.features.has("shader-f16") ? LLM_KEUZE[llmInstelling.maat].replace("q4f16", "q4f32") : LLM_KEUZE[llmInstelling.maat];
@@ -103,9 +105,9 @@ async function taalmodel() {
     if (GPU_WEG.test(String(e?.message ?? e))) {
       // Past al bij het laden niet in het grafisch geheugen.
       if (llmInstelling.maat !== "klein") { kiesLlm("klein"); setStatus("Het normale taalmodel past niet in het grafisch geheugen van dit toestel; overgeschakeld naar klein (Qwen3-0.6B)…"); return taalmodel(); }
-      throw new Error("Het taalmodel past niet in het grafisch geheugen van dit toestel. Sluit andere tabbladen en apps, of probeer het op een laptop.");
+      throw new Error(tl("Het taalmodel past niet in het grafisch geheugen van dit toestel. Sluit andere tabbladen en apps, of probeer het op een laptop.", "The language model does not fit in this device's graphics memory. Close other tabs and apps, or try it on a laptop."));
     }
-    throw new Error(/GPU/i.test(e.message) ? "Geen bruikbare WebGPU in deze browser; het taalmodel werkt op Chrome (Android/desktop) en Safari 26+." : e.message);
+    throw new Error(/GPU/i.test(e.message) ? tl("Geen bruikbare WebGPU in deze browser; het taalmodel werkt op Chrome (Android/desktop) en Safari 26+.", "No usable WebGPU in this browser; the language model works in Chrome (Android/desktop) and Safari 26+.") : e.message);
   }
   llmId = id; return llm;
 }
@@ -128,7 +130,7 @@ async function vraag(systeem, gebruiker, maxTokens = 700, poging = 0) {
       return vraag(systeem, gebruiker, maxTokens, poging + 1);
     }
     if (poging === 0) { setStatus("De GPU liet het taalmodel vallen; opnieuw laden…"); return vraag(systeem, gebruiker, maxTokens, 1); }
-    throw new Error("De GPU van dit toestel laat het taalmodel steeds vallen (te weinig grafisch geheugen). Sluit andere tabbladen en apps, of probeer het op een laptop.");
+    throw new Error(tl("De GPU van dit toestel laat het taalmodel steeds vallen (te weinig grafisch geheugen). Sluit andere tabbladen en apps, of probeer het op een laptop.", "This device's GPU keeps dropping the language model (not enough graphics memory). Close other tabs and apps, or try it on a laptop."));
   }
 }
 const NL = "Je bent een nauwkeurige assistent van een Nederlandse overheidsorganisatie. Antwoord in het Nederlands. Verzin niets dat niet in de tekst staat.";
@@ -164,7 +166,7 @@ async function schrijfStuk(opdracht, tekst, maxTokens) {
     const schoon = ruw.replace(/<\/?tekst>/g, "").replace(/^\s*(resultaat|antwoord|hier is[^\n:]*)\s*:\s*/i, "").trim();
     if (!isEcho(schoon, opdracht)) return schoon;
   }
-  throw new Error("het taalmodel gaf de opdracht terug in plaats van een antwoord; probeer het opnieuw of kies een korter stuk tekst");
+  throw new Error(tl("het taalmodel gaf de opdracht terug in plaats van een antwoord; probeer het opnieuw of kies een korter stuk tekst", "the language model returned the instruction instead of an answer; try again or choose a shorter piece of text"));
 }
 /**
  * Opdracht op een hele tekst.
@@ -174,7 +176,7 @@ async function schrijfStuk(opdracht, tekst, maxTokens) {
  */
 async function schrijf(tekst, { opdracht, deel = opdracht, wijze = "samen", max = 700, stuk = STUK }) {
   const delen = stukken(tekst.trim(), stuk);
-  if (!delen.length) throw new Error("er is geen tekst om mee te werken");
+  if (!delen.length) throw new Error(tl("er is geen tekst om mee te werken", "there is no text to work with"));
   if (delen.length === 1) return { tekst: await schrijfStuk(opdracht, delen[0], max), delen: 1 };
   if (wijze === "begin") return { tekst: await schrijfStuk(opdracht, delen[0], max), delen: 1, afgekapt: delen.length };
   const uit = [];
@@ -271,7 +273,7 @@ export function passagesVan(tekst, max = 500) {
 /** De passages die het best bij de vraag passen, met hun plek in het document. */
 async function zoek(tekst, vraag, top = 4) {
   const passages = passagesVan(tekst);
-  if (!passages.length) throw new Error("er is geen tekst om in te zoeken");
+  if (!passages.length) throw new Error(tl("er is geen tekst om in te zoeken", "there is no text to search in"));
   const m = await zoekmodel();
   setStatus(`Zoeken in ${passages.length} passages…`);
   // De vectoren van het document blijven bewaard: een tweede vraag aan hetzelfde stuk kost alleen de vraag.
@@ -281,7 +283,7 @@ async function zoek(tekst, vraag, top = 4) {
   return { model: m.naam, passages: d.map((v, i) => ({ nr: i + 1, van: passages.length, score: v.reduce((som, x, j) => som + x * q[j], 0), tekst: passages[i] }))
     .sort((a, b) => b.score - a.score).slice(0, top) };
 }
-const VRAAG_MIST = "typ eerst een vraag in het veld Vraag bij de invoer";
+const VRAAG_MIST = tl("typ eerst een vraag in het veld Vraag bij de invoer", "first type a question in the Question field at the input");
 
 // --- Verslag door Claude (Anthropic API, rechtstreeks vanuit de browser) --------------
 // De enige kraal die tekst het toestel uit stuurt. De gebruiker voert een eigen API-sleutel in;
@@ -324,11 +326,11 @@ export function zetClaude(k, v) { claudeInstelling[k] = v; try { v ? localStorag
 
 async function claudeVerslag(p) {
   const c = claudeInstelling, m = CLAUDE_MODELLEN[c.model];
-  if (!c.sleutel) throw new Error("voer eerst je eigen Anthropic API-sleutel in bij de invoer (hij blijft op dit toestel)");
+  if (!c.sleutel) throw new Error(tl("voer eerst je eigen Anthropic API-sleutel in bij de invoer (hij blijft op dit toestel)", "first enter your own Anthropic API key at the input (it stays on this device)"));
   // Tijden erbij, zodat het verslag kan zeggen waar je moet terugluisteren. Dit werkt op de (gemaskeerde) tekst zelf.
   const verstuur = metTijden(p.tekst, p.woorden);
   const akkoord = await c.bevestig?.({ tekst: verstuur, model: m, gemaskeerd: !!p.pgg, aantalPgg: p.pgg?.length ?? 0 });
-  if (akkoord === false) throw new Error("niet verstuurd: je hebt het versturen afgebroken");
+  if (akkoord === false) throw new Error(tl("niet verstuurd: je hebt het versturen afgebroken", "not sent: you cancelled sending"));
   setStatus(`Verslag laten maken door ${m.naam}…`); setProgress(0.3);
   const systeem = "Je schrijft een verslag van een overleg voor een Nederlandse organisatie, op basis van een transcript. "
     + "Volg de opbouw van het sjabloon; laat een onderdeel weg als het transcript er niets over zegt. Schrijf in helder Nederlands. "
@@ -357,17 +359,17 @@ async function claudeVerslag(p) {
       // deze modellen denken altijd na; max_tokens telt dat denken mee, vandaar de ruimte
       body: JSON.stringify({ model: c.model, max_tokens: 16000, system: systeem, messages: [{ role: "user", content: delen.join("\n\n") }] }),
     });
-  } catch (e) { throw new Error(`geen verbinding met api.anthropic.com (${e.message}); ben je online?`); }
+  } catch (e) { throw new Error(tl(`geen verbinding met api.anthropic.com (${e.message}); ben je online?`, `no connection to api.anthropic.com (${e.message}); are you online?`)); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     const b = j.error?.message ?? `HTTP ${r.status}`;
-    if (r.status === 401 && /CORS/i.test(b)) throw new Error("deze API-organisatie staat aanroepen vanuit de browser niet toe (zero data retention of Compliance API staat aan); gebruik een sleutel van een andere organisatie");
-    if (r.status === 401) throw new Error("de API-sleutel wordt niet geaccepteerd; controleer hem of maak een nieuwe in de Claude Console");
-    if (r.status === 429) throw new Error(`te veel aanvragen of tegoed op: ${b}`);
-    throw new Error(`Anthropic meldt: ${b}`);
+    if (r.status === 401 && /CORS/i.test(b)) throw new Error(tl("deze API-organisatie staat aanroepen vanuit de browser niet toe (zero data retention of Compliance API staat aan); gebruik een sleutel van een andere organisatie", "this API organisation does not allow calls from the browser (zero data retention or the Compliance API is on); use a key from another organisation"));
+    if (r.status === 401) throw new Error(tl("de API-sleutel wordt niet geaccepteerd; controleer hem of maak een nieuwe in de Claude Console", "the API key is not accepted; check it or create a new one in the Claude Console"));
+    if (r.status === 429) throw new Error(tl(`te veel aanvragen of tegoed op: ${b}`, `too many requests or out of credit: ${b}`));
+    throw new Error(tl(`Anthropic meldt: ${b}`, `Anthropic says: ${b}`));
   }
   const tekst = (j.content ?? []).filter((x) => x.type === "text").map((x) => x.text).join("\n").trim();
-  if (!tekst) throw new Error(j.stop_reason === "max_tokens" ? "het antwoord was te lang en is afgekapt voordat er tekst kwam" : "Claude gaf geen tekst terug");
+  if (!tekst) throw new Error(j.stop_reason === "max_tokens" ? tl("het antwoord was te lang en is afgekapt voordat er tekst kwam", "the answer was too long and was cut off before any text came") : tl("Claude gaf geen tekst terug", "Claude returned no text"));
   const tin = j.usage?.input_tokens ?? 0, tuit = j.usage?.output_tokens ?? 0;
   return { tekst, origineel: p.tekst, claude: { model: m.naam, tin, tuit, dollar: (tin * m.in + tuit * m.uit) / 1e6, bewaring: m.bewaring, afgekapt: j.stop_reason === "max_tokens" } };
 }
@@ -406,7 +408,7 @@ export function zelfdeNaamZelfdeNummer(items, tekst) {
 }
 /** Plaatshouders ([SURNAME_1]) weer vervangen door wat er stond; de lijst is het toestel nooit uit geweest. */
 function namenTerug(p) {
-  if (!p.pgg) throw new Error("er is niets om terug te zetten: zet eerst Persoonsgegevens maskeren in de ketting");
+  if (!p.pgg) throw new Error(tl("er is niets om terug te zetten: zet eerst Persoonsgegevens maskeren in de ketting", "there is nothing to restore: put Mask personal data in the chain first"));
   // Maskeren vond niets (geen namen in de tekst): dan valt er niets terug te zetten en gaat de tekst ongewijzigd door.
   let tekst = p.tekst, n = 0;
   for (const x of p.pgg) { if (!x.placeholder || x.original == null) continue; const delen = tekst.split(x.placeholder); n += delen.length - 1; tekst = delen.join(schoonOrigineel(x.original)); }
@@ -522,9 +524,9 @@ const nlStemmen = () => new Promise((ok) => {
 export function ontgrendelToestelstem() { try { if (stemInstelling.stem === "toestel" && "speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch {} }
 /** Leest voor met de stem van het toestel, zin voor zin (lange stukken breekt de browser anders af). */
 export async function toestelstem(tekst) {
-  if (!("speechSynthesis" in window)) throw new Error("deze browser heeft geen eigen voorleesstem; kies Nathalie");
+  if (!("speechSynthesis" in window)) throw new Error(tl("deze browser heeft geen eigen voorleesstem; kies Nathalie", "this browser has no voice of its own; choose Nathalie"));
   const stemmen = await nlStemmen();
-  if (!stemmen.length) throw new Error("dit toestel heeft geen Nederlandse voorleesstem; kies Nathalie, of voeg een Nederlandse stem toe in de instellingen van het toestel");
+  if (!stemmen.length) throw new Error(tl("dit toestel heeft geen Nederlandse voorleesstem; kies Nathalie, of voeg een Nederlandse stem toe in de instellingen van het toestel", "this device has no Dutch voice; choose Nathalie, or add a Dutch voice in the device settings"));
   const zinnen = tekst.replace(/[*#_`>|]/g, "").slice(0, 6000).match(/[^.!?\n]+[.!?]*\s*/g)?.map((z) => z.trim()).filter(Boolean) ?? [];
   speechSynthesis.cancel();
   for (const z of zinnen) { const u = new SpeechSynthesisUtterance(z); u.voice = stemmen[0]; u.lang = stemmen[0].lang; speechSynthesis.speak(u); }
@@ -666,6 +668,16 @@ export const RECEPTEN = [
   { id: "zonder-eh", naam: "Opname zonder eh's", kralen: ["knip", "voz"], invoer: "audio" },
 ];
 
+// --- Engels: namen en uitleg over de Nederlandse heen leggen ----------------------------
+// De taal ligt vast zodra de pagina laadt; wisselen herlaadt de pagina (zie ketting/main.js).
+if (taal === "en") {
+  for (const m of MODULES) { const e = KRALEN_EN[m.id]; if (e) [m.naam, m.uitleg] = e; m.lev = LEV_EN[m.lev] ?? m.lev; }
+  for (const g of GROEPEN) g[1] = GROEPEN_EN[g[0]] ?? g[1];
+  for (const r of RECEPTEN) r.naam = RECEPTEN_EN[r.id] ?? r.naam;
+  Object.assign(SLEUTELS, SLEUTELS_EN); Object.assign(KNIPSTANDEN, KNIPSTANDEN_EN); Object.assign(STEMMEN, STEMMEN_EN);
+  for (const c of Object.values(CLAUDE_MODELLEN)) c.bewaring = BEWARING_EN[c.bewaring] ?? c.bewaring;
+}
+
 // --- Invoer → startpakket ----------------------------------------------------------
 export async function startpakket({ file, tekst, vraag }) {
   const p = await leesInvoer({ file, tekst });
@@ -674,7 +686,7 @@ export async function startpakket({ file, tekst, vraag }) {
 }
 async function leesInvoer({ file, tekst }) {
   if (tekst?.trim()) return { tekst: tekst.trim(), bron: "tekst" };
-  if (!file) throw new Error("Geen invoer.");
+  if (!file) throw new Error(tl("Geen invoer.", "No input."));
   const n = file.name.toLowerCase(), t = file.type || "";
   if (t.startsWith("audio/") || t.startsWith("video/") || /\.(wav|mp3|m4a|aac|ogg|opus|flac|mp4|mov|webm|3gp)$/.test(n)) return { audio: await decodeAudio(file), bron: file.name };
   if (t.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/.test(n)) return { beeld: { blob: file, pixels: await imageToPixels(file) }, bron: file.name };
