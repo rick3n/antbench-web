@@ -218,3 +218,21 @@ body.gebruik .vak.cel .naam { grid-area: naam; } body.gebruik .vak.cel .sub { gr
 .vak.cel .knoppen { flex-wrap: wrap; justify-content: center; max-width: 8rem; }
 .vak.cel .knoppen button { min-width: 1.75rem; min-height: 1.75rem; padding: 0 .3rem; }
 body.gebruik .vak.cel.past-niet .hex { background: var(--inkt, #1E2340); }
+
+/* korf als kaart: een venster waarin het rooster schuift en zoomt */
+#ketting .korfkaart { position: relative; align-self: stretch; height: 26rem; overflow: hidden; touch-action: none; cursor: grab; border-radius: .6rem;
+  background: color-mix(in srgb, var(--was, #FCE3A8) 18%, transparent); user-select: none; }
+#ketting .korfkaart.schuift { cursor: grabbing; }
+#ketting .korfkaart .korf { position: absolute; left: 0; top: 0; transform-origin: 0 0; gap: .2rem; padding: 0; will-change: transform; }
+.vak { height: 8.4rem; box-sizing: border-box; position: relative; }
+.vak.cel { min-height: 0; }
+.vak.leeg { min-height: 0; }
+.vak.cel .knoppen { display: none; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); z-index: 3; margin-top: -.6rem; padding: .2rem; border-radius: .5rem; background: Canvas; box-shadow: 0 2px 8px #0003; width: max-content; }
+.vak.cel.actief { z-index: 4; background: #8883; }
+.vak.cel.actief .knoppen { display: flex; }
+.vak.cel .van, .vak.cel .sub { max-height: 2.4em; overflow: hidden; }
+.kaartknoppen { position: absolute; right: .5rem; top: .5rem; display: flex; gap: .25rem; z-index: 5; }
+.kaartknoppen button { min-width: 2rem; min-height: 2rem; padding: 0 .4rem; border-radius: .5rem; background: Canvas; }
+body.gebruik #ketting .korfkaart { height: auto; overflow: visible; background: none; cursor: default; touch-action: auto; }
+body.gebruik #ketting .korfkaart .korf { position: static; transform: none !important; }
+body.gebruik .vak { height: auto; }

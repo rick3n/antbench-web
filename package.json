@@ -29,7 +29,7 @@
     "@huggingface/transformers": "^4.3.2",
     "@litertjs/core": "2.6.0",
     "@mintplex-labs/piper-tts-web": "^1.0.5",
-    "@mlc-ai/web-llm": "^0.2.88",
+    "@mlc-ai/web-llm": "^0.2.89",
     "@tesseract.js-data/nld": "^1.0.0",
     "docx": "^9.15.3",
     "jspdf": "^3.0.4",
