@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f2a44">
+  <title>Privacy · Hummingbees</title>
+  <link rel="icon" href="/icon-192.png">
+  <style>
+    :root { color-scheme: light dark; --accent: #1f2a44; --line: #8884; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.6;
+           max-width: 46rem; margin-inline: auto; padding: 1rem 1rem 3rem; }
+    h1 { margin: .5rem 0 0; font-size: 1.7rem; }
+    h2 { margin: 2rem 0 .4rem; font-size: 1.2rem; }
+    h3 { margin: 1.4rem 0 .3rem; font-size: 1.02rem; }
+    .sub { margin: 0 0 1rem; opacity: .75; }
+    .kort { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: .6rem; padding: .4rem 1rem; }
+    table { border-collapse: collapse; width: 100%; font-size: .92rem; margin: .6rem 0; }
+    th, td { text-align: left; vertical-align: top; padding: .4rem .5rem; border-bottom: 1px solid var(--line); }
+    th { font-weight: 600; }
+    footer { margin-top: 2rem; font-size: .85rem; opacity: .75; }
+    a { color: inherit; }
+    @media (max-width: 34rem) { table, thead, tbody, tr, th, td { display: block; } thead { display: none; }
+      td { border: 0; padding: .1rem 0; } tr { border-bottom: 1px solid var(--line); padding: .4rem 0; }
+      td::before { content: attr(data-k) ": "; opacity: .65; } }
+  </style>
+</head>
+<body>
+  <h1>Privacyverklaring</h1>
+  <p class="sub">Hummingbees (AntBench) · laatst bijgewerkt op 5 december 2026</p>
+
+  <div class="kort">
+    <ul>
+      <li>AntBench draait in je browser. Wat je inspreekt, typt of uploadt, komt niet op onze server.</li>
+      <li>Onze server ziet alleen dat je een pagina of een bestand ophaalt: je IP-adres, het tijdstip en het pad. Dat bewaren we 14 dagen.</li>
+      <li>Sommige modellen haalt je browser bij andere partijen op. Die zien dan je IP-adres, maar niet wat je invoert.</li>
+      <li>Een adres dat aanvalsgedrag vertoont, bewaren we tot een jaar voor beveiligingsonderzoek. Gewoon gebruik valt daar niet onder.</li>
+      <li>We gebruiken geen cookies, geen volgcodes en geen statistiekdiensten. We verkopen niets en delen niets voor reclame of profielen.</li>
+    </ul>
+  </div>
+
+  <h2>Wat AntBench met je invoer doet</h2>
+  <p>Alle verwerking gebeurt op je eigen toestel. De AI-modellen worden eenmalig naar je browser gedownload en draaien daar. Geluid, tekst en beelden die je in AntBench gebruikt, verlaten je toestel niet en bereiken onze server niet.</p>
+  <p>Instellingen, het archief van je kettingen en de gedownloade modellen blijven in je browser staan. Je verwijdert ze door de sitegegevens van hummingbees.eu in je browser te wissen.</p>
+
+  <h3>De uitzondering: een verslag door Claude</h3>
+  <p>AntBench kan een verslag laten maken door Claude, een AI-dienst van Anthropic. Dat gebeurt alleen als je die kraal zelf kiest en er je eigen API-sleutel invult.</p>
+  <ul>
+    <li>De tekst voor het verslag gaat dan rechtstreeks van je browser naar Anthropic. Onze server zit daar niet tussen en ziet die tekst niet.</li>
+    <li>Je sleutel blijft in je browser staan en gaat alleen naar Anthropic.</li>
+    <li>Wat Anthropic met die tekst doet en hoe lang het die bewaart, staat in de voorwaarden van Anthropic.</li>
+  </ul>
+  <p>Gebruik je deze kraal niet, dan gaat er niets naar Anthropic.</p>
+
+  <h2>Wat onze server vastlegt</h2>
+  <p>De server legt twee dingen vast, elk met een eigen doel en termijn. De grondslag is steeds ons gerechtvaardigd belang: de dienst veilig en werkend houden.</p>
+  <table>
+    <thead><tr><th>Wat</th><th>Welke gegevens</th><th>Waarvoor</th><th>Hoe lang</th></tr></thead>
+    <tbody>
+      <tr><td data-k="Wat">Weblogboek</td><td data-k="Gegevens">IP-adres, tijdstip, opgevraagd pad, antwoordcode, browsertype</td><td data-k="Waarvoor">Storingen vinden en misbruik herkennen</td><td data-k="Hoe lang">14 dagen</td></tr>
+      <tr><td data-k="Wat">Beveiligingsonderzoek</td><td data-k="Gegevens">IP-adres en tijdstip van verzoeken die op een aanval wijzen</td><td data-k="Waarvoor">Aanvallen tegenhouden en onderzoeken hoe aanvallers reageren op een blokkade</td><td data-k="Hoe lang">Tot een jaar</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Beveiligingsonderzoek</h3>
+  <p>De server houdt een blokkeerlijst bij van adressen waarvan aanvallen zijn gezien, en herkent verzoeken naar paden van software die hier niet draait. Zulke verzoeken komen van scanners en aanvallers, niet van iemand die AntBench gebruikt.</p>
+  <p>Alleen van die adressen bewaren we het IP-adres en het tijdstip langer. Staat je adres onterecht op de lijst, dan laadt deze site niet: je krijgt geen verbinding en ook geen foutmelding. Dat kan gebeuren als een ander apparaat op hetzelfde netwerk besmet is. Meld het ons dan; we halen het adres eraf.</p>
+
+  <h2>Wat andere partijen zien</h2>
+  <p>Niet elk model staat op onze server. Je browser haalt sommige bestanden rechtstreeks bij een andere partij op, en die ziet dan je IP-adres en welk bestand je ophaalt. Je invoer ziet geen van hen.</p>
+  <table>
+    <thead><tr><th>Partij</th><th>Wanneer</th><th>Wat zij zien</th></tr></thead>
+    <tbody>
+      <tr><td data-k="Partij">Hugging Face</td><td data-k="Wanneer">Bij het eerste gebruik van de meeste modellen</td><td data-k="Wat zij zien">IP-adres, welk modelbestand</td></tr>
+      <tr><td data-k="Partij">GitHub, jsDelivr en cdnjs (Cloudflare)</td><td data-k="Wanneer">Bij het eerste gebruik van de schrijf- en voorleesmodellen</td><td data-k="Wat zij zien">IP-adres, welk bestand</td></tr>
+      <tr><td data-k="Partij">Desert Ant Labs</td><td data-k="Wanneer">Telkens als een model van Desert Ant Labs laadt</td><td data-k="Wat zij zien">IP-adres, een willekeurige installatiecode die in je browser wordt bewaard, welk model en welke versie, en dat het op deze site draait. Dat is hun licentietelling</td></tr>
+      <tr><td data-k="Partij">Anthropic</td><td data-k="Wanneer">Alleen als je zelf de kraal <em>Verslag door Claude</em> gebruikt</td><td data-k="Wat zij zien">De tekst voor het verslag, je eigen API-sleutel en je IP-adres</td></tr>
+    </tbody>
+  </table>
+  <p>Eenmaal gedownloade modellen bewaart je browser, zodat ze daarna zonder netwerk werken.</p>
+
+  <h2>Met wie we gegevens delen</h2>
+  <p>We verkopen geen gegevens en geven ze niet door voor reclame, profielen of onderzoek van anderen.</p>
+  <p>Twee partijen kunnen de gegevens van onze server wel onder ogen krijgen:</p>
+  <ul>
+    <li><strong>Contabo</strong>, het bedrijf waar de server staat, in Duitsland. Contabo verwerkt de gegevens alleen in onze opdracht.</li>
+    <li><strong>Een overheidsinstantie</strong>, als de wet ons daartoe verplicht.</li>
+  </ul>
+
+  <h2>Proefversie, zonder garantie</h2>
+  <p>AntBench is een proef. Je krijgt het zoals het is: het kan fouten bevatten, veranderen of zonder aankondiging stoppen. Reken er niet op voor iets wat belangrijk is, en controleer zelf wat de modellen opleveren.</p>
+  <p>Voor schade door het gebruik van AntBench aanvaardt de maker geen aansprakelijkheid, voor zover de wet dat toelaat.</p>
+  <p>Hummingbees is een privé-activiteit van Rick Hamelink. Het staat los van de werkgever van Rick Hamelink: die is er niet bij betrokken en er niet verantwoordelijk voor.</p>
+
+  <h2>Je rechten en contact</h2>
+  <p>Voor vragen over deze verklaring of over je gegevens: Rick Hamelink, <a href="mailto:rick@3n.nl">rick@3n.nl</a>.</p>
+  <p>Je kunt ons vragen welke gegevens we van je IP-adres hebben, ze te laten verwijderen, of bezwaar maken tegen het gebruik ervan. Omdat we je alleen aan een IP-adres kunnen herkennen, vragen we je dat adres en het tijdvak te noemen.</p>
+  <p>Ben je het niet eens met hoe we ermee omgaan, dan kun je een klacht indienen bij de <a href="https://autoriteitpersoonsgegevens.nl">Autoriteit Persoonsgegevens</a>.</p>
+
+  <h2>Wijzigingen</h2>
+  <p>Verandert er iets aan wat we vastleggen of hoe lang, dan passen we deze verklaring aan voordat de wijziging ingaat. Bovenaan staat de datum van de laatste versie.</p>
+
+  <footer><p><a href="/">AntBench</a> · <a href="/werkbank/">Menukaart</a> · <a href="/ketting/">Ketting</a> · <a href="https://github.com/rick3n/antbench-web">Broncode</a></p></footer>
+</body>
+</html>
