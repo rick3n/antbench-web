@@ -47,11 +47,11 @@ function uitpakken(v) {
 const omvang = (v) => { if (v == null) return 0; if (v instanceof Blob) return v.size; if (typeof v === "string") return v.length * 2; if (typeof v !== "object") return 8; return (Array.isArray(v) ? v : Object.values(v)).reduce((s, x) => s + omvang(x), 0); };
 
 /** Bewaart één sessie; geeft het bewaarde record terug. */
-export async function bewaarSessie({ titel, ketting, invoer, uitkomsten, eindpakket, claude, versie }) {
+export async function bewaarSessie({ titel, ketting, zij = [], invoer, uitkomsten, eindpakket, claude, versie }) {
   const f = invoer.file, isAudio = f && (/^(audio|video)\//.test(f.type) || /\.(wav|mp3|m4a|aac|ogg|opus|flac|mp4|mov|webm|3gp)$/i.test(f.name));
   const houd = f && (!isAudio || archiefInstelling.audio);
   const s = {
-    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, datum: Date.now(), titel, ketting: [...ketting], versie,
+    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, datum: Date.now(), titel, ketting: [...ketting], zij: zij.map((z) => ({ id: z.id, van: [...z.van] })), versie,
     invoer: { tekst: invoer.tekst ?? "", vraag: invoer.vraag ?? "", naam: f?.name ?? null, type: f?.type ?? null, file: houd ? f : null, nietBewaard: !!f && !houd },
     uitkomsten: uitkomsten.map((u) => (u ? afslanken({ id: u.id, ok: u.ok, samenvatting: u.samenvatting, pakket: u.pakket, ms: u.ms, kreeg: u.kreeg, door: u.door, nieuw: u.nieuw, labels: u.labels }) : null)),
     eindpakket: afslanken(eindpakket ?? {}), claude: claude ?? null,
@@ -69,9 +69,9 @@ export const wisAlles = () => tx("readwrite", (st) => st.clear());
 export async function lijst() { return ((await tx("readonly", (st) => st.getAll())) ?? []).filter((s) => s.id !== VERVOLG).sort((a, b) => b.datum - a.datum); }
 // --- Vervolg: de tussenstand van een lopende ketting, voor als de pagina herlaadt om geheugen vrij te maken ---
 const VERVOLG = "__vervolg";
-export async function bewaarVervolg({ ketting, invoer, uitkomsten, vanaf, reden = "geheugen" }) {
+export async function bewaarVervolg({ ketting, zij = [], invoer, uitkomsten, vanaf, reden = "geheugen" }) {
   const f = invoer.file;
-  const klaar = await inpakken({ id: VERVOLG, datum: Date.now(), ketting: [...ketting], vanaf, reden,
+  const klaar = await inpakken({ id: VERVOLG, datum: Date.now(), ketting: [...ketting], zij: zij.map((z) => ({ id: z.id, van: [...z.van] })), vanaf, reden,
     invoer: { tekst: invoer.tekst ?? "", vraag: invoer.vraag ?? "", naam: f?.name ?? null, type: f?.type ?? null, file: f ?? null },
     uitkomsten: uitkomsten.map((u) => (u ? afslanken({ id: u.id, ok: u.ok, samenvatting: u.samenvatting, pakket: u.pakket, ms: u.ms, kreeg: u.kreeg, door: u.door, nieuw: u.nieuw, labels: u.labels }) : null)) });
   await tx("readwrite", (st) => st.put(klaar));

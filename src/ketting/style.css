@@ -67,6 +67,27 @@ mark { color: #b3261e; background: #b3261e22; font-weight: 600; border-radius: .
 .schakel { flex: none; width: 1.6rem; height: .3rem; border-radius: .2rem; background: var(--ok); position: relative; }
 .schakel.fout { background: var(--fout); }
 .schakel::after { content: "›"; position: absolute; right: -.35rem; top: -.75rem; font-size: 1rem; opacity: .6; }
+/* raat: zijcellen */
+#raat { margin-top: .6rem; padding: .6rem; border-radius: .8rem; background: color-mix(in srgb, var(--was, #FCE3A8) 35%, transparent); }
+.raat-hint { margin: 0 0 .5rem; }
+.cellen { display: flex; flex-wrap: wrap; gap: .6rem; }
+.cel { width: 8.4rem; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .15rem; padding: .35rem .25rem; border-radius: .7rem; cursor: pointer; position: relative; }
+.cel:hover, .cel.gekozen { background: #8882; }
+.cel .hex { width: 3.4rem; height: 3.9rem; display: grid; place-items: center; font-size: 1.4rem; background: var(--inkt, #1E2340);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.cel .hex > span { width: calc(100% - 6px); height: calc(100% - 7px); display: grid; place-items: center; background: var(--c);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.cel .naam { font-size: .8rem; font-weight: 600; line-height: 1.15; }
+.cel .van, .cel .sub { font-size: .68rem; opacity: .75; line-height: 1.15; }
+.cel.klaar .hex > span { background: var(--honing, #F6B73C); }
+.cel.mislukt .hex { background: var(--fout); }
+.cel.past-niet .hex { background: var(--fout); }
+.cel.koppel, .cel.aftak, .bead.aftak { outline: 3px dashed var(--honing, #F6B73C); outline-offset: 2px; }
+.cel .knoppen { display: flex; gap: .15rem; margin-top: .15rem; }
+.cel .knoppen button { padding: 0 .45rem; font-size: .75rem; line-height: 1.5; border-radius: .4rem; min-width: 2rem; min-height: 2rem; }
+body.gebruik .cel .knoppen { display: none; }
+.stap.zijkaart { border-style: dashed; }
+.nr.hexnr { font-size: .75rem; }
 #leeg { text-align: center; opacity: .6; font-size: .9rem; padding: .4rem 0 0; }
 
 /* invoer en uitkomst */
