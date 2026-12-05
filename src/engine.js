@@ -4,6 +4,7 @@
 import JSZip from "jszip";
 import { BASE, setProgress, setStatus } from "./ui.js";
 import { spoor } from "./spoor.js";
+import { tl, w, taal } from "./i18n.js";
 
 const litert = () => ({ litertWasmDir: `${BASE}litert/`, onProgress: setProgress });
 
@@ -70,12 +71,12 @@ export function vozApart(audio) {
     const klaar = (f, v) => { w.terminate(); spoor("voz apart: worker beëindigd"); f(v); };
     w.onmessage = ({ data: d }) => {
       if (d.t === "info") spoor(`voz apart: ${d.m}`);
-      else if (d.t === "laden") { setStatus("voz: model laden…"); setProgress(d.f); mijlpaal("model laden", d.f); }
+      else if (d.t === "laden") { setStatus(tl("voz: model laden…", "voz: loading model…")); setProgress(d.f); mijlpaal("model laden", d.f); }
       else if (d.t === "voortgang") { setStatus("Transcriberen…"); setProgress(d.f); mijlpaal("transcriberen", d.f); }
       else if (d.t === "klaar") { if (heel) audio.samples = d.samples; klaar(ok, { text: d.text, words: d.words }); }
       else if (d.t === "fout") { spoor(`voz apart: fout: ${d.m}`); if (heel && d.samples) audio.samples = d.samples; klaar(fout, new Error(d.m)); }
     };
-    w.onerror = (e) => { spoor(`voz apart: worker-fout: ${e.message}`); klaar(fout, new Error(`transcriberen in de achtergrond mislukte: ${e.message || "onbekende fout"}`)) };
+    w.onerror = (e) => { spoor(`voz apart: worker-fout: ${e.message}`); klaar(fout, new Error(tl(`transcriberen in de achtergrond mislukte: ${e.message || "onbekende fout"}`, `transcribing in the background failed: ${e.message || "unknown error"}`))) };
     w.postMessage({ samples, sampleRate: audio.sampleRate, wasmDir: new URL(`${BASE}ort/`, location.href).href }, [samples.buffer]);
   });
 }
@@ -84,7 +85,7 @@ export const geladen = () => Object.keys(loaded);
 /** Alle geladen modellen vrijgeven; geeft de namen terug. */
 export async function geefAllesVrij() { const namen = Object.keys(loaded); for (const n of namen) await geefVrij(n); return namen; }
 export async function model(name) {
-  if (!loaded[name]) { setStatus(`${name}: model laden (eerste keer)…`); spoor(`model ${name}: laden`); loaded[name] = await loaders[name](); spoor(`model ${name}: geladen`); }
+  if (!loaded[name]) { setStatus(tl(`${name}: model laden (eerste keer)…`, `${name}: loading model (first time)…`)); spoor(`model ${name}: laden`); loaded[name] = await loaders[name](); spoor(`model ${name}: geladen`); }
   return loaded[name];
 }
 
@@ -120,7 +121,7 @@ export async function fileToText(file) {
 export async function docxToText(buf) {
   const zip = await JSZip.loadAsync(buf);
   const xml = await zip.file("word/document.xml")?.async("string");
-  if (!xml) throw new Error("geen word/document.xml; is dit wel een .docx?");
+  if (!xml) throw new Error(tl("geen word/document.xml; is dit wel een .docx?", "no word/document.xml; is this really a .docx?"));
   const doc = new DOMParser().parseFromString(xml, "application/xml");
   const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
   const out = [];
@@ -200,6 +201,7 @@ export async function imageToPixels(blob, max = 1600) {
 
 /** Namen van de Toxic-koppen in gewoon Nederlands. */
 export const TOXIC_NL = { HATEFUL: "haatdragend", ABUSIVE: "beledigend", THREAT: "bedreigend", RACE: "afkomst of huidskleur", RELIGION: "religie", NATIONAL_ETHNIC_ORIGIN: "nationaliteit of etniciteit", SEXUAL_ORIENTATION: "seksuele gerichtheid", GENDER: "gender", DISABILITY: "beperking", AGE: "leeftijd", OTHER: "andere groep" };
+if (taal === "en") for (const k in TOXIC_NL) TOXIC_NL[k] = w(TOXIC_NL[k]);
 
 /**
  * Gezichten onherkenbaar maken: elk gevonden vlak wordt grof geblokt (niet vervaagd; blokken zijn
@@ -261,20 +263,20 @@ export async function voorOcr(blob, max = 2600) {
 export const moderation = { threshold: 0.5, policy: "standard" };
 
 export const actions = {
-  redact: async ({ text }) => { const r = await (await model("redact")).redaction(text); return { summary: `${r.items.length} items gemaskeerd`, redactedText: r.redactedText, items: r.items.map((i) => ({ label: i.label, placeholder: i.placeholder, confidence: i.confidence })) }; },
+  redact: async ({ text }) => { const r = await (await model("redact")).redaction(text); return { summary: tl(`${r.items.length} items gemaskeerd`, `${r.items.length} items masked`), redactedText: r.redactedText, items: r.items.map((i) => ({ label: i.label, placeholder: i.placeholder, confidence: i.confidence })) }; },
   tongue: async ({ text }) => { const d = (await model("tongue")).detect(text); return { summary: `taal ${d.language}`, language: d.language, reliability: d.reliability }; },
   emo:    async ({ text }) => { const s = await (await model("emo")).suggestions(text, { limit: 5 }); return { summary: s.map((x) => x.emoji).join(" "), emoji: s.map((x) => x.emoji) }; },
   gist:   async ({ text }) => { const t = await (await model("gist")).classify(text, { topK: 5 }); return { summary: t.map((x) => x.name).join(", "), topics: t.map((x) => ({ name: x.name, score: x.score })) }; },
   voz:    async ({ audio }) => { const r = await (await model("voz")).transcribe(audio); return { summary: `${r.words.length} woorden, ${fmt(r.duration)}`, text: r.text, words: r.words }; },
   who:    async ({ audio }) => { const d = await (await model("who")).diarize(audio); return { summary: `${d.speakerCount} sprekers, ${d.turns.length} beurten`, speakerCount: d.speakerCount, turns: d.turns }; },
-  ear:    async ({ audio }) => { const d = await (await model("ear")).identify(audio.samples, audio.sampleRate); return { summary: `gesproken taal ${d.language ?? "?"}`, language: d.language, isReliable: d.isReliable }; },
+  ear:    async ({ audio }) => { const d = await (await model("ear")).identify(audio.samples, audio.sampleRate); return { summary: tl(`gesproken taal ${d.language ?? "?"}`, `spoken language ${d.language ?? "?"}`), language: d.language, isReliable: d.isReliable }; },
   clear:  async ({ audio }) => { const r = await (await model("clear")).enhance(audio.samples, audio.sampleRate); return { summary: `opgeschoond, ${fmt(r.durationSec)}`, wav: toWav(r.samples, r.sampleRate), lufs: r.measuredLUFS }; },
   eye:    async ({ pixels }) => {
     const a = await (await model("eye")).analyze(pixels);
     return { summary: `${a.kind ?? "foto"}: ${a.tags().slice(0, 6).join(", ")}`, kind: a.kind, tags: a.tags(), scores: a.scores,
              people: a.people?.length ?? 0, faces: a.faces?.length ?? 0, pets: a.pets?.length ?? 0, rotation: a.rotation ?? 0 };
   },
-  uhm:    async ({ audio }) => { const r = await (await model("uhm")).detect(audio.samples, audio.sampleRate); return { summary: `${r.fillers.length} stopwoordjes in ${fmt(r.audioDuration)}`, fillers: r.fillers.map((f) => ({ start: f.start, end: f.end, confidence: f.confidence })), audioDuration: r.audioDuration }; },
-  toxic:  async ({ text }) => { const r = await (await model("toxic")).analyze(text); return { summary: r.isToxic ? `let op: ${r.content.map((k) => TOXIC_NL[k] ?? k).join(", ")}` : "geen haatdragende taal gevonden", isToxic: r.isToxic, content: r.content, targets: r.targets, scores: r.scores }; },
+  uhm:    async ({ audio }) => { const r = await (await model("uhm")).detect(audio.samples, audio.sampleRate); return { summary: tl(`${r.fillers.length} stopwoordjes in ${fmt(r.audioDuration)}`, `${r.fillers.length} filler words in ${fmt(r.audioDuration)}`), fillers: r.fillers.map((f) => ({ start: f.start, end: f.end, confidence: f.confidence })), audioDuration: r.audioDuration }; },
+  toxic:  async ({ text }) => { const r = await (await model("toxic")).analyze(text); return { summary: r.isToxic ? `${w("let op")}: ${r.content.map((k) => TOXIC_NL[k] ?? k).join(", ")}` : tl("geen haatdragende taal gevonden", "no hate speech found"), isToxic: r.isToxic, content: r.content, targets: r.targets, scores: r.scores }; },
   moderator: async ({ pixels }) => { const m = await (await model("moderator")).analyze(pixels, moderation); return { summary: `NSFW ${m.isNSFW ? "ja" : "nee"} (${Math.round(m.score * 100)}%, drempel ${moderation.threshold})`, isNSFW: m.isNSFW, score: m.score, regions: m.regions, threshold: moderation.threshold }; },
 };

@@ -1,6 +1,7 @@
 // Gedeelde UI-staat: status, voortgang, resultaatvak, kopiëren/delen/downloaden.
 
 import { spoor } from "./spoor.js";
+import { tl, w, taal } from "./i18n.js";
 export const BASE = import.meta.env.BASE_URL;
 
 // Geluidsbestanden kiezen. Op iPhone en iPad maakt de bestandskiezer een m4a grijs als het invoerveld alleen
@@ -21,7 +22,7 @@ let busy = false, lastText = "", lastBlob = null, lastName = "";
  * de tekst van de fout (per browser anders).
  */
 export const verouderd = (e) => /dynamically imported module|module script failed|importing a module script|error loading dynamically/i.test(String(e?.message ?? e));
-export const VEROUDERD_TEKST = "Er staat een nieuwe versie van de app klaar en deze pagina is van de vorige. Ververs de pagina en start opnieuw.";
+export const VEROUDERD_TEKST = tl("Er staat een nieuwe versie van de app klaar en deze pagina is van de vorige. Ververs de pagina en start opnieuw.", "A new version of the app is ready and this page is from the previous one. Refresh the page and start again.");
 export function setStatus(t) { if (status) status.textContent = t; }
 export function setProgress(f) { if (progress) progress.value = f; }
 export function isBusy() { return busy; }
@@ -84,7 +85,7 @@ export function table(rows) {
 performance.setResourceTimingBufferSize?.(10000);
 const swLog = [];   // { t, type, url } uit de service worker
 navigator.serviceWorker?.addEventListener("message", (e) => {
-  if (e.data?.type === "gewist") { setStatus("Modelcache gewist."); cacheInfo(); }
+  if (e.data?.type === "gewist") { setStatus(tl("Modelcache gewist.", "Model cache cleared.")); cacheInfo(); }
   else if (e.data?.type === "net" && (e.data.ok === false || e.data.status >= 400)) { spoor(`netwerk: ${e.data.ok === false ? "mislukt" : `HTTP ${e.data.status}`} ${String(e.data.url).replace(/^https?:\/\//, "").slice(0, 120)}`); swLog.push({ t: performance.now(), type: e.data.type, url: e.data.url, ok: e.data.ok !== false }); }
   else if (e.data?.type) swLog.push({ t: performance.now(), type: e.data.type, url: e.data.url, ok: e.data.ok !== false });
 });
@@ -92,7 +93,7 @@ function hostList(urls) {
   const hosts = new Map();
   for (const u of urls) { try { const h = new URL(u).hostname; if (h !== location.hostname) hosts.set(h, (hosts.get(h) ?? 0) + 1); } catch {} }
   const own = urls.length - [...hosts.values()].reduce((a, b) => a + b, 0);
-  const parts = [...hosts].map(([h, n]) => `${h} ×${n}`); if (own) parts.push(`eigen server ×${own}`);
+  const parts = [...hosts].map(([h, n]) => `${h} ×${n}`); if (own) parts.push(tl(`eigen server ×${own}`, `own server ×${own}`));
   return parts.join(", ");
 }
 /** Netwerk sinds t0: geslaagde verzoeken, mislukte pogingen (offline) en cache-treffers. */
@@ -102,9 +103,9 @@ export function netSummary(t0) {
     const l = swLog.filter((x) => x.t >= t0 - 1), net = l.filter((x) => x.type === "net");
     urls = net.filter((x) => x.ok).map((x) => x.url); failed = net.filter((x) => !x.ok).map((x) => x.url); cached = l.length - net.length;
   } else urls = performance.getEntriesByType("resource").filter((e) => e.startTime >= t0 - 1).map((e) => e.name);
-  let text = urls.length ? `${urls.length} netwerkverzoeken (${hostList(urls)})` : "0 netwerkverzoeken";
-  if (failed.length) text += `, ${failed.length} poging${failed.length > 1 ? "en" : ""} mislukt (${hostList(failed)})`;
-  if (cached) text += `, ${cached} uit modelcache`;
+  let text = urls.length ? tl(`${urls.length} netwerkverzoeken (${hostList(urls)})`, `${urls.length} network requests (${hostList(urls)})`) : tl("0 netwerkverzoeken", "0 network requests");
+  if (failed.length) text += tl(`, ${failed.length} poging${failed.length > 1 ? "en" : ""} mislukt (${hostList(failed)})`, `, ${failed.length} attempt${failed.length > 1 ? "s" : ""} failed (${hostList(failed)})`);
+  if (cached) text += tl(`, ${cached} uit modelcache`, `, ${cached} from model cache`);
   return { total: urls.length, failed: failed.length, failedHosts: hostList(failed), text };
 }
 
@@ -115,11 +116,11 @@ async function cacheInfo() {
     const n = (await (await caches.open("antbench-modellen-v1")).keys()).length;
     const est = await navigator.storage?.estimate?.();
     const persisted = await navigator.storage?.persisted?.();
-    el.textContent = `Modelcache: ${n} bestanden, ${est ? `${(est.usage / 1e6).toFixed(0)} MB in gebruik van ${(est.quota / 1e9).toFixed(1)} GB` : "omvang onbekend"}${persisted ? " · beschermd tegen opruimen" : ""}`;
-  } catch { el.textContent = "Modelcache: niet beschikbaar in deze browser."; }
+    el.textContent = tl(`Modelcache: ${n} bestanden, ${est ? `${(est.usage / 1e6).toFixed(0)} MB in gebruik van ${(est.quota / 1e9).toFixed(1)} GB` : "omvang onbekend"}${persisted ? " · beschermd tegen opruimen" : ""}`, `Model cache: ${n} files, ${est ? `${(est.usage / 1e6).toFixed(0)} MB used of ${(est.quota / 1e9).toFixed(1)} GB` : "size unknown"}${persisted ? " · protected from clean-up" : ""}`);
+  } catch { el.textContent = tl("Modelcache: niet beschikbaar in deze browser.", "Model cache: not available in this browser."); }
 }
-if ($("cache-persist")) $("cache-persist").onclick = async () => { const ok = await navigator.storage?.persist?.(); setStatus(ok ? "Opslag beschermd: de browser ruimt de modelcache niet vanzelf op." : "Browser weigert bescherming (installeer de app of gebruik hem vaker)."); cacheInfo(); };
-if ($("cache-clear")) $("cache-clear").onclick = async () => { await caches.delete("antbench-modellen-v1"); setStatus("Modelcache gewist."); cacheInfo(); };
+if ($("cache-persist")) $("cache-persist").onclick = async () => { const ok = await navigator.storage?.persist?.(); setStatus(ok ? tl("Opslag beschermd: de browser ruimt de modelcache niet vanzelf op.", "Storage protected: the browser will not clear the model cache by itself.") : tl("Browser weigert bescherming (installeer de app of gebruik hem vaker).", "The browser refuses protection (install the app or use it more often).")); cacheInfo(); };
+if ($("cache-clear")) $("cache-clear").onclick = async () => { await caches.delete("antbench-modellen-v1"); setStatus(tl("Modelcache gewist.", "Model cache cleared.")); cacheInfo(); };
 cacheInfo(); navigator.serviceWorker?.ready.then(cacheInfo);
 // Stap 1 overleeft herladen (modelcache!), dus onthouden in localStorage.
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -131,24 +132,24 @@ window.addEventListener("online", showOnline); window.addEventListener("offline"
 function vliegtuigtest(label, net, ok) {
   if (!ok) return;
   if (navigator.onLine) { vt.loaded = true; lsSet("antbench.vt.loaded", "1"); $("vt-1")?.classList.add("done"); }
-  else if (vt.loaded && net.total === 0 && $("vt-verdict")) { $("vt-3").classList.add("done"); const v = $("vt-verdict"); v.className = "small ok"; v.textContent = `✔ Bewezen: "${label}" verwerkt zonder netwerk, offline, ${new Date().toLocaleTimeString("nl-NL")}.${net.failed ? ` De SDK probeerde wel ${net.failedHosts} te bereiken; vliegtuigmodus hield dat tegen.` : ""}`; $("vliegtuig").open = true; }
+  else if (vt.loaded && net.total === 0 && $("vt-verdict")) { $("vt-3").classList.add("done"); const v = $("vt-verdict"); v.className = "small ok"; v.textContent = tl(`✔ Bewezen: "${label}" verwerkt zonder netwerk, offline, ${new Date().toLocaleTimeString("nl-NL")}.${net.failed ? ` De SDK probeerde wel ${net.failedHosts} te bereiken; vliegtuigmodus hield dat tegen.` : ""}`, `✔ Proven: "${label}" processed without network, offline, ${new Date().toLocaleTimeString("en-GB")}.${net.failed ? ` The SDK did try to reach ${net.failedHosts}; airplane mode stopped it.` : ""}`); $("vliegtuig").open = true; }
 }
 
 /** Voer een model-actie uit met status, timing en netwerkteller. */
 export async function run(label, fn) {
   if (busy) return;
-  setBusy(true); setStatus(`${label} bezig…`);
+  setBusy(true); setStatus(tl(`${label} bezig…`, `${label} working…`));
   const t0 = performance.now(); performance.clearResourceTimings();
   let ok = false;
   try {
     await fn(); ok = true;
   } catch (e) {
     console.error(e);
-    setStatus(verouderd(e) ? VEROUDERD_TEKST : `${label} mislukt: ${e?.message ?? e}`);
+    setStatus(verouderd(e) ? VEROUDERD_TEKST : tl(`${label} mislukt: ${e?.message ?? e}`, `${label} failed: ${e?.message ?? e}`));
   } finally { setBusy(false); }
   await new Promise((r) => setTimeout(r, 50));   // late timing-entries binnen laten komen
   const net = netSummary(t0);
-  if (ok) setStatus(`${label} klaar in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${net.text}${navigator.onLine ? "" : " · offline"}`);
+  if (ok) setStatus(tl(`${label} klaar in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${net.text}${navigator.onLine ? "" : " · offline"}`, `${label} done in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${net.text}${navigator.onLine ? "" : " · offline"}`));
   vliegtuigtest(label, net, ok); cacheInfo();
 }
 
@@ -158,12 +159,12 @@ export const loadOptions = () => ({
   onProgress: (f) => setProgress(f),
 });
 
-if ($("copy")) $("copy").onclick = async () => { await navigator.clipboard.writeText(lastText); setStatus("Resultaat gekopieerd."); };
+if ($("copy")) $("copy").onclick = async () => { await navigator.clipboard.writeText(lastText); setStatus(tl("Resultaat gekopieerd.", "Result copied.")); };
 if ($("share")) $("share").onclick = async () => {
   const files = lastBlob && navigator.canShare?.({ files: [new File([lastBlob], lastName)] })
     ? [new File([lastBlob], lastName, { type: lastBlob.type })] : undefined;
   if (navigator.share) await navigator.share(files ? { files } : { text: lastText }).catch(() => {});
-  else { await navigator.clipboard.writeText(lastText); setStatus("Delen niet beschikbaar; gekopieerd."); }
+  else { await navigator.clipboard.writeText(lastText); setStatus(tl("Delen niet beschikbaar; gekopieerd.", "Sharing not available; copied.")); }
 };
 
 // Tabbladen

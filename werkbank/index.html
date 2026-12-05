@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1E2340">
-  <title>Hummingbees · Kleine modellen, grote klussen</title>
+  <title data-i18n="w.paginatitel">Hummingbees · Kleine modellen, grote klussen</title>
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <style>
     :root { color-scheme: light dark; --accent: #1E2340; --line: #8884; --nu: #2a7; --deels: #c90; --komt: #888; }
@@ -41,8 +41,8 @@
     <a class="merk-logo" href="/"><img src="/logo.svg" alt="" width="66" height="35"><span>hummingbees</span></a>
     <button id="taal" class="taal" type="button" aria-label="English">EN</button>
   </header>
-  <p class="deels-vertaald" data-taal="en" hidden>The English version is in progress: some parts are still in Dutch.</p>
-  <h1 data-i18n="w.titel">Kleine modellen, grote klussen</h1>
+  <div data-taal="nl">
+  <h1>Kleine modellen, grote klussen</h1>
   <p class="sub">Twaalf klussen van de ambtenaar waar een klein AI-model op je eigen telefoon of laptop vandaag al bij helpt — zonder dat er iets naar een server gaat. Elke klus is een <a href="../ketting/">ketting</a> van kralen; rijg hem zelf anders als je wilt.</p>
 
   <div class="lead">
@@ -214,6 +214,182 @@
   <footer>
     <p>Bouwstenen: <a href="../">AntBench</a> (Desert Ant Labs, <a href="https://github.com/rick3n/antbench-web">broncode</a>) en kleine open modellen die op het toestel draaien. Cijfers: <a href="https://nationaltechnology.co.uk/UK_Government_Trials_AI_Tool_In_25_Local_Councils.php">Minute</a>, <a href="https://www.civilserviceworld.com/professions/article/dsit-says-ai-tool-could-free-up-75000-civil-servant-days-a-year">Consult</a>, <a href="https://ibestuur.nl/overheid-in-transitie/informatiehuishouding/onderzoek-kosten-woo-heeft-verrassende-uitkomsten">Sira/Woo</a>, <a href="https://www.bi.team/blogs/how-uk-public-servants-are-using-ai-at-work/">BIT</a>, <a href="https://www.computable.nl/2026/06/10/vlam-in-de-ai-pan-bij-rijksambtenaren/">Vlam</a>. Een proef, zonder garantie. <a href="/privacy/">Privacy</a>.</p>
   </footer>
+  </div>
+
+  <div data-taal="en" hidden lang="en">
+  <h1>Small models, big tasks</h1>
+  <p class="sub">Twelve tasks from a civil servant's day where a small AI model on your own phone or laptop already helps today, without anything going to a server. Each task is a <a href="../ketting/">chain</a> of beads; string it differently if you like. The examples come from Dutch government practice; the beads themselves work mostly in Dutch.</p>
+
+  <div class="lead">
+    <p><strong>Why on the device?</strong> Every AI tool you have now stops at the same door: confidential, personal data, recordings. Public chatbots leak, Copilot is on amber, and even Vlam (the Dutch central government's own AI chat) may not process confidential information. Behind that door sits the dullest and most expensive work: taking minutes, redacting, assessing, reporting.</p>
+    <p>A model that stays on the device needs no permission for that. Proof: turn on airplane mode and look at the bottom of <a href="../">AntBench</a>: <em>0 network requests</em>.</p>
+  </div>
+
+  <div class="grid">
+
+    <article>
+      <h2><span class="nr">1</span> Meeting → minutes</h2>
+      <span class="chip nu">Try it now</span>
+      <dl>
+        <dt>For whom</dt><dd>Everyone who meets: 40 to 60 % of working time.</dd>
+        <dt>What happens</dt><dd>Recording → transcript with speakers, topics and personal data at the top, as minutes (.md) and subtitles.</dd>
+        <dt>On the device</dt><dd>Confidential meetings that may not be recorded in Teams.</dd>
+      </dl>
+      <p class="waarde">One hour less admin per meeting hour (UK councils, tool <em>Minute</em>). Almost half call minute-taking the worst chore.</p>
+      <div class="acts"><a class="btn primary" href="../ketting/#r=notulen">String this chain</a><a class="btn" href="../#vergadering">Single demo</a></div>
+    </article>
+
+    <article>
+      <h2><span class="nr">2</span> FOI requests: inventory and redaction</h2>
+      <span class="chip deels">Partly</span>
+      <dl>
+        <dt>For whom</dt><dd>FOI teams (the Dutch Woo), lawyers, records management.</dd>
+        <dt>What happens</dt><dd>Personal data and names are marked before redaction (now); finding passages in your own file with a source for every sentence (coming).</dd>
+        <dt>On the device</dt><dd>Documents with data of third parties; today €25 million in redaction software plus manual work.</dd>
+      </dl>
+      <p class="waarde">134 hours per request at Dutch ministries; assessing and redacting is the biggest step. Every percent faster ≈ 10 FTE across government.</p>
+      <div class="acts"><a class="btn primary" href="../ketting/#r=woo">String this chain</a></div>
+    </article>
+
+    <article>
+      <h2><span class="nr">3</span> Consultation responses</h2>
+      <span class="chip deels">Partly</span>
+      <dl>
+        <dt>For whom</dt><dd>Planning law, participation, policy.</dd>
+        <dt>What happens</dt><dd>Hundreds of responses each get a topic; grouping by theme with a quote per theme.</dd>
+        <dt>On the device</dt><dd>Responses contain names and addresses of residents.</dd>
+      </dl>
+      <p class="waarde">UK tool <em>Consult</em>: 50,000 responses in two hours, 83 % agreement with experts (experts among themselves: 55 %).</p>
+      <div class="acts"><a class="btn primary" href="../ketting/#r=inspraak">String this chain</a><a class="btn" href="../#project">Many files</a></div>
+    </article>
+
+    <article>
+      <h2><span class="nr">4</span> Objection and complaint triage</h2>
+      <span class="chip deels">Partly</span>
+      <dl>
+        <dt>For whom</dt><dd>Legal affairs, customer contact.</dd>
+        <dt>What happens</dt><dd>Topic, language and tone of an incoming document; pre-sorting by case handler.</dd>
+        <dt>On the device</dt><dd>Every document is a resident's file.</dd>
+      </dl>
+      <p class="waarde">First response within a day; distribution without someone reading everything first.</p>
+      <div class="acts"><a class="btn primary" href="../ketting/#k=tongue,gist,samenvatten">String this chain</a></div>
+    </article>
+
+    <article>
+      <h2><span class="nr">5</span> Inspection in the field</h2>
+      <span class="chip deels">Partly</span>
+      <dl>
+        <dt>For whom</dt><dd>Supervisors, building inspectors, property management.</dd>
+        <dt>What happens</dt><dd>Photos get keywords in their metadata and come back with a report as a ZIP; redacting faces and licence plates is coming.</dd>
+        <dt>On the device</dt><dd>No signal in basements and on building sites; photos of buildings and people.</dd>
+      </dl>
+      <p class="waarde">Up to 50 % less admin (vendor claim); the report is ready when you leave.</p>
+      <div class="acts"><a class="btn primary" href="../ketting/#r=inspectie">String this chain</a><a class="btn" href="../#project">Many photos</a></div>
+    </article>
+
+    <article>
+      <h2><span class="nr">6</span> Hearing, interview, intake</h2>
+      <span class="chip nu">Try it now</span>
+      <dl>
+        <dt>For whom</dt><dd>Data protection officers, integrity, HR, objection committees.</dd>
+        <dt>What happens</dt><dd>Transcript with speakers and a redacted version for the file, in one go.</dd>
+        <dt>On the device</dt><dd>The most sensitive material government holds.</dd>
+      </dl>
+      <p class="waarde">Hours of typing per conversation disappear; no more transcription agency.</p>
+      <div class="acts"><a class="btn primary" href="../ketting/#r=hoorzitting">String this chain</a></div>
+    </article>
+
+    <article>
+      <h2><span class="nr">7</span> An AI idea tested in 20 minutes</h2>
+      <span class="chip deels">Partly</span>
+      <dl>
+        <dt>For whom</dt><dd>Project leads, CIO office, data protection officer.</dd>
+        <dt>What happens</dt><dd>You say what you want; at the end you know what you want, may and can do, where the gaps are and which standards apply.</dd>
+        <dt>On the device</dt><dd>Ideas often contain exactly the sensitive data they are about.</dd>
+      </dl>
+      <p class="waarde">Weeks of waiting for an adviser becomes half an hour of preparation, and a better conversation afterwards.</p>
+      <div class="acts"><a class="btn primary" href="../ketting/#r=idee">String this chain</a></div>
+    </article>
+
+    <article>
+      <h2><span class="nr">8</span> Memo ready to send?</h2>
+      <span class="chip nu">Try it now</span>
+      <dl>
+        <dt>For whom</dt><dd>Policy officers, advisers.</dd>
+        <dt>What happens</dt><dd>The document goes through the team's checklist: structure, decision text, jargon, reading level. Stars and a concrete improvement per point, from a small language model on the device.</dd>
+        <dt>On the device</dt><dd>Drafts under administrative confidentiality.</dd>
+      </dl>
+      <p class="waarde">Fewer return rounds. 85 % check AI text anyway; here checking is exactly what the model does.</p>
+      <div class="acts"><a class="btn primary" href="../ketting/#r=memo">String this chain</a></div>
+    </article>
+
+    <article>
+      <h2><span class="nr">9</span> Archiving with metadata</h2>
+      <span class="chip deels">Partly</span>
+      <dl>
+        <dt>For whom</dt><dd>Records management, and everyone who saves files.</dd>
+        <dt>What happens</dt><dd>On saving: topic, language, personal data present and a proposed classification.</dd>
+        <dt>On the device</dt><dd>Metadata about confidential documents is itself confidential.</dd>
+      </dl>
+      <p class="waarde">Findability for FOI: compiling the file now takes 27 days per request at Dutch ministries.</p>
+      <div class="acts"><a class="btn primary" href="../ketting/#k=tongue,gist,redact">String this chain</a><a class="btn" href="../#project">Many files</a></div>
+    </article>
+
+    <article>
+      <h2><span class="nr">10</span> Accessibility</h2>
+      <span class="chip deels">Partly</span>
+      <dl>
+        <dt>For whom</dt><dd>Communications, web editors.</dd>
+        <dt>What happens</dt><dd>Description and keywords for an image, as the basis for alt text; readability check of text.</dd>
+        <dt>On the device</dt><dd>Internal images and drafts.</dd>
+      </dl>
+      <p class="waarde">51 % of Dutch government websites do not meet the law; this is the cheapest part to fix.</p>
+      <div class="acts"><a class="btn primary" href="../ketting/#k=eye,b1">String this chain</a></div>
+    </article>
+
+    <article>
+      <h2><span class="nr">11</span> Mail and front desk in other languages</h2>
+      <span class="chip nu">Try it now</span>
+      <dl>
+        <dt>For whom</dt><dd>Customer contact, social services.</dd>
+        <dt>What happens</dt><dd>Recognising the language from a few words or a few seconds of speech; passing it to the right colleague.</dd>
+        <dt>On the device</dt><dd>Letters and conversations of residents.</dd>
+      </dl>
+      <p class="waarde">Fewer referrals; a faster first response.</p>
+      <div class="acts"><a class="btn primary" href="../ketting/#r=anderstalig">String this chain</a></div>
+    </article>
+
+    <article>
+      <h2><span class="nr">12</span> Agent in your pocket</h2>
+      <span class="chip komt">Coming</span>
+      <dl>
+        <dt>For whom</dt><dd>Everyone, later.</dd>
+        <dt>What happens</dt><dd>One instruction in plain language ("turn these photos into an inspection report") links the tasks above together.</dd>
+        <dt>On the device</dt><dd>All the reasons above at once.</dd>
+      </dl>
+      <p class="waarde">The icing on the cake; only once 1 to 11 are second nature.</p>
+      <div class="acts"><a class="btn komt" href="#">Coming</a></div>
+    </article>
+
+  </div>
+
+  <section class="samen">
+    <h2>Working together without a cloud</h2>
+    <p class="sub" style="margin:0">One rule: <strong>the result travels, the source data does not.</strong></p>
+    <ul>
+      <li><strong>The document travels.</strong> The app delivers a file (minutes, report, redacted text); you share that the usual way. Recording and photos stay on the device.</li>
+      <li><strong>Four eyes.</strong> A colleague runs your draft through the same checklist and gets the same stars; the difference is the conversation.</li>
+      <li><strong>The workshop.</strong> One screen, the group around it; the app keeps track of what has been discussed and what has not.</li>
+      <li><strong>Handover.</strong> Minutes become action items per speaker; everyone gets their list via Share.</li>
+      <li><strong>Team memory.</strong> A shared folder of decisions and reports that everyone searches locally, with a source for every sentence.</li>
+      <li><strong>One framework.</strong> Questionnaire, checklist and templates under version control; differences in outcome are then about content.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Building blocks: <a href="../">AntBench</a> (Desert Ant Labs, <a href="https://github.com/rick3n/antbench-web">source code</a>) and small open models that run on the device. Figures: <a href="https://nationaltechnology.co.uk/UK_Government_Trials_AI_Tool_In_25_Local_Councils.php">Minute</a>, <a href="https://www.civilserviceworld.com/professions/article/dsit-says-ai-tool-could-free-up-75000-civil-servant-days-a-year">Consult</a>, <a href="https://ibestuur.nl/overheid-in-transitie/informatiehuishouding/onderzoek-kosten-woo-heeft-verrassende-uitkomsten">Sira/Woo</a>, <a href="https://www.bi.team/blogs/how-uk-public-servants-are-using-ai-at-work/">BIT</a>, <a href="https://www.computable.nl/2026/06/10/vlam-in-de-ai-pan-bij-rijksambtenaren/">Vlam</a>. A trial, without warranty. <a href="/privacy/">Privacy</a>.</p>
+  </footer>
+  </div>
   <script type="module" src="/src/merk.js"></script>
 </body>
 </html>

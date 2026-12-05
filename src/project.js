@@ -9,6 +9,7 @@ import JSZip from "jszip";
 import { $, run, setStatus, setProgress, showResult, table, VERSION } from "./ui.js";
 import { modality, fileToText, decodeAudio, imageToPixels, actions, MODEL_LABELS } from "./engine.js";
 import { xmpPacket, jpegWithXmp } from "./xmp.js";
+import { tl, w, taal } from "./i18n.js";
 
 const DEFAULTS = { tekst: ["redact", "gist", "tongue"], audio: ["voz"], beeld: ["eye"] };
 const CHOICES  = { tekst: ["redact", "gist", "tongue", "emo", "toxic"], audio: ["voz", "who", "ear", "clear", "uhm"], beeld: ["eye", "moderator"] };
@@ -38,14 +39,14 @@ function render() {
   for (const [name, p] of projects) {
     const card = document.createElement("details"); card.open = true; card.className = "project";
     const sum = document.createElement("summary");
-    const counts = ["tekst", "audio", "beeld"].map((m) => [m, p.files.filter((f) => modality(f) === m).length]).filter(([, n]) => n);
-    sum.textContent = `${name} — ${p.files.length} bestanden (${counts.map(([m, n]) => `${n} ${m}`).join(", ")})`;
+    const counts = [w("tekst"), "audio", "beeld"].map((m) => [m, p.files.filter((f) => modality(f) === m).length]).filter(([, n]) => n);
+    sum.textContent = tl(`${name} — ${p.files.length} bestanden (${counts.map(([m, n]) => `${n} ${m}`).join(", ")})`, `${name} — ${p.files.length} files (${counts.map(([m, n]) => `${n} ${w(m)}`).join(", ")})`);
     card.append(sum);
 
     // modelkeuze per aanwezige modaliteit
     for (const [m] of counts) {
       const row = document.createElement("div"); row.className = "row small";
-      row.append(`${m}: `);
+      row.append(`${w(m)}: `);
       for (const id of CHOICES[m]) {
         const lab = document.createElement("label"); const cb = document.createElement("input"); cb.type = "checkbox";
         cb.checked = p.models[m].includes(id);
@@ -64,11 +65,11 @@ function render() {
     card.append(tbl);
 
     const acts = document.createElement("div"); acts.className = "row";
-    const go = document.createElement("button"); go.className = "primary run"; go.textContent = "Verwerk";
+    const go = document.createElement("button"); go.className = "primary run"; go.textContent = w("Verwerk");
     go.onclick = () => run(`Project ${name}`, () => processProject(name));
-    const dl = document.createElement("button"); dl.textContent = "Download ZIP"; dl.disabled = p.results.size === 0;
+    const dl = document.createElement("button"); dl.textContent = w("Download ZIP"); dl.disabled = p.results.size === 0;
     dl.onclick = () => run(`ZIP ${name}`, () => downloadZip(name));
-    const rm = document.createElement("button"); rm.textContent = "Verwijder"; rm.onclick = () => { projects.delete(name); render(); };
+    const rm = document.createElement("button"); rm.textContent = w("Verwijder"); rm.onclick = () => { projects.delete(name); render(); };
     acts.append(go, dl, rm); card.append(acts);
     list.append(card);
   }
@@ -95,18 +96,18 @@ async function processProject(name) {
     done++; setProgress(done / p.files.length);
   }
   const ok = [...p.results.values()].flatMap(Object.values).filter((r) => !r.error).length;
-  showResult(`${name}: ${p.files.length} bestanden verwerkt, ${ok} resultaten. Download de ZIP om alles terug te krijgen.`);
+  showResult(tl(`${name}: ${p.files.length} bestanden verwerkt, ${ok} resultaten. Download de ZIP om alles terug te krijgen.`, `${name}: ${p.files.length} files processed, ${ok} results. Download the ZIP to get everything back.`));
 }
 
 async function downloadZip(name) {
-  const p = projects.get(name), zip = new JSZip(), report = [`# AntBench — ${name}`, "", `Verwerkt op ${new Date().toLocaleString("nl-NL")} · ${VERSION}, Desert Ant SDK 4.3.0, alle modellen lokaal in de browser`, ""];
+  const p = projects.get(name), zip = new JSZip(), report = [`# AntBench — ${name}`, "", tl(`Verwerkt op ${new Date().toLocaleString("nl-NL")} · ${VERSION}, Desert Ant SDK 4.3.0, alle modellen lokaal in de browser`, `Processed on ${new Date().toLocaleString("en-GB")} · ${VERSION}, Desert Ant SDK 6.0.1, all models local in the browser`), ""];
   const json = {};
   for (const f of p.files) {
     const r = p.results.get(f); if (!r) continue;
     const base = f.name.replace(/\.[^.]+$/, ""), ext = (f.name.match(/\.([^.]+)$/) || [, ""])[1].toLowerCase();
     json[f.name] = r;
     report.push(`## ${f.name}`, "");
-    for (const [id, res] of Object.entries(r)) report.push(`- **${MODEL_LABELS[id] ?? id}**: ${res.error ? "mislukt: " + res.error : res.summary}`);
+    for (const [id, res] of Object.entries(r)) report.push(`- **${MODEL_LABELS[id] ?? id}**: ${res.error ? w("mislukt") + ": " + res.error : res.summary}`);
     report.push("");
 
     if (r.eye && !r.eye.error) {
@@ -134,7 +135,7 @@ async function downloadZip(name) {
   const blob = await zip.generateAsync({ type: "blob" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${name}__antbench.zip`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-  showResult(`${name}__antbench.zip staat in je downloads.`, table([["Bestanden", Object.keys(zip.files).length], ["Grootte", `${(blob.size / 1e6).toFixed(1)} MB`]]));
+  showResult(tl(`${name}__antbench.zip staat in je downloads.`, `${name}__antbench.zip is in your downloads.`), table([[w("Bestanden"), Object.keys(zip.files).length], [w("Grootte"), `${(blob.size / 1e6).toFixed(1)} MB`]]));
 }
 
 /** Woorden met tijdstempels → SRT in blokken van ~8 s, met spreker als Who meedraaide. */
@@ -147,7 +148,7 @@ function wordsToSrt(words, turns) {
     if (!cur || w.start - cur.start > 8 || sp !== cur.speaker) { cur = { start: w.start, end: w.end, speaker: sp, text: [] }; blocks.push(cur); }
     cur.end = w.end; cur.text.push(w.text);
   }
-  return blocks.map((b, i) => `${i + 1}\n${t(b.start)} --> ${t(b.end)}\n${b.speaker != null ? `[Spreker ${b.speaker + 1}] ` : ""}${b.text.join(" ").trim()}\n`).join("\n");
+  return blocks.map((b, i) => `${i + 1}\n${t(b.start)} --> ${t(b.end)}\n${b.speaker != null ? `[${w("Spreker")} ${b.speaker + 1}] ` : ""}${b.text.join(" ").trim()}\n`).join("\n");
 }
 
 // --- Invoer -----------------------------------------------------------------------
@@ -161,7 +162,7 @@ if (window.showDirectoryPicker) {
       const dir = await window.showDirectoryPicker({ mode: "read" });
       const files = []; for await (const h of dir.values()) if (h.kind === "file") files.push(await h.getFile());
       addFiles(files);
-    } catch (e) { if (e.name !== "AbortError") setStatus(`Map openen mislukt: ${e.message}`); }
+    } catch (e) { if (e.name !== "AbortError") setStatus(tl(`Map openen mislukt: ${e.message}`, `Opening the folder failed: ${e.message}`)); }
   };
 }
 // slepen op desktop

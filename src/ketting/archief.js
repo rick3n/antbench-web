@@ -1,6 +1,7 @@
 // Archief: sessies bewaren in IndexedDB op dit toestel, zodat je ze later terug kunt halen.
 // Niets hiervan gaat naar een server. Browseropslag is geen back-up: de ZIP-export is dat wel.
 import JSZip from "jszip";
+import { tl, w, taal } from "../i18n.js";
 
 const DB = "antbench-archief", STORE = "sessies";
 const inst = (k, d) => { try { return localStorage.getItem(`antbench.archief.${k}`) ?? d; } catch { return d; } };
@@ -16,7 +17,7 @@ const open = () => (dbp ??= new Promise((ok, fout) => {
 const tx = async (mode, f) => { const db = await open(); return new Promise((ok, fout) => { const t = db.transaction(STORE, mode); const r = f(t.objectStore(STORE)); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => fout(t.error); }); };
 
 /** Wat te groot of niet te bewaren is (gedecodeerde audio, pixels) gaat eruit; Blobs en gewone gegevens blijven. */
-const ZWAAR = new Set(["audio", "beeld"]);
+const ZWAAR = new Set([w("audio"), "beeld"]);
 export function afslanken(v, diepte = 0) {
   if (v == null || typeof v !== "object") return typeof v === "function" ? undefined : v;
   if (v instanceof Blob) return v;
@@ -108,9 +109,9 @@ export async function alsZip(s) {
 }
 export async function uitZip(bestand) {
   const zip = await JSZip.loadAsync(bestand), j = zip.file("sessie.json");
-  if (!j) throw new Error("dit is geen sessie-ZIP van AntBench (sessie.json ontbreekt)");
+  if (!j) throw new Error(tl("dit is geen sessie-ZIP van AntBench (sessie.json ontbreekt)", "this is not an AntBench session ZIP (sessie.json is missing)"));
   const d = JSON.parse(await j.async("string"));
-  if (d.soort !== "antbench-sessie") throw new Error("dit is geen sessie-ZIP van AntBench");
+  if (d.soort !== "antbench-sessie") throw new Error(tl("dit is geen sessie-ZIP van AntBench", "this is not an AntBench session ZIP"));
   const terug = async (v) => {
     if (Array.isArray(v)) return Promise.all(v.map(terug));
     if (v && typeof v === "object") {
@@ -120,7 +121,7 @@ export async function uitZip(bestand) {
     return v;
   };
   const s = await terug(d); delete s.soort; delete s.formaat;
-  if (!Array.isArray(s.ketting) || !Array.isArray(s.uitkomsten)) throw new Error("de sessie in deze ZIP is onvolledig");
+  if (!Array.isArray(s.ketting) || !Array.isArray(s.uitkomsten)) throw new Error(tl("de sessie in deze ZIP is onvolledig", "the session in this ZIP is incomplete"));
   if (s.invoer?.file && s.invoer.naam) s.invoer.file = new File([s.invoer.file], s.invoer.naam, { type: s.invoer.type ?? "" });
   s.id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`; s.geimporteerd = Date.now();
   const klaar = await inpakken(s);
