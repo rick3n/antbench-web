@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f2a44">
-  <title>Kleine modellen, grote klussen</title>
-  <link rel="icon" href="../icon-192.png">
+  <meta name="theme-color" content="#1E2340">
+  <title>Hummingbees · Kleine modellen, grote klussen</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <style>
-    :root { color-scheme: light dark; --accent: #1f2a44; --line: #8884; --nu: #2a7; --deels: #c90; --komt: #888; }
+    :root { color-scheme: light dark; --accent: #1E2340; --line: #8884; --nu: #2a7; --deels: #c90; --komt: #888; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
            max-width: 64rem; margin-inline: auto; padding: 1rem 1rem 3rem; }
@@ -37,7 +37,12 @@
   </style>
 </head>
 <body>
-  <h1>Kleine modellen, grote klussen</h1>
+  <header class="merk">
+    <a class="merk-logo" href="/"><img src="/logo.svg" alt="" width="66" height="35"><span>hummingbees</span></a>
+    <button id="taal" class="taal" type="button" aria-label="English">EN</button>
+  </header>
+  <p class="deels-vertaald" data-taal="en" hidden>The English version is in progress: some parts are still in Dutch.</p>
+  <h1 data-i18n="w.titel">Kleine modellen, grote klussen</h1>
   <p class="sub">Twaalf klussen van de ambtenaar waar een klein AI-model op je eigen telefoon of laptop vandaag al bij helpt — zonder dat er iets naar een server gaat. Elke klus is een <a href="../ketting/">ketting</a> van kralen; rijg hem zelf anders als je wilt.</p>
 
   <div class="lead">
@@ -209,5 +214,6 @@
   <footer>
     <p>Bouwstenen: <a href="../">AntBench</a> (Desert Ant Labs, <a href="https://github.com/rick3n/antbench-web">broncode</a>) en kleine open modellen die op het toestel draaien. Cijfers: <a href="https://nationaltechnology.co.uk/UK_Government_Trials_AI_Tool_In_25_Local_Councils.php">Minute</a>, <a href="https://www.civilserviceworld.com/professions/article/dsit-says-ai-tool-could-free-up-75000-civil-servant-days-a-year">Consult</a>, <a href="https://ibestuur.nl/overheid-in-transitie/informatiehuishouding/onderzoek-kosten-woo-heeft-verrassende-uitkomsten">Sira/Woo</a>, <a href="https://www.bi.team/blogs/how-uk-public-servants-are-using-ai-at-work/">BIT</a>, <a href="https://www.computable.nl/2026/06/10/vlam-in-de-ai-pan-bij-rijksambtenaren/">Vlam</a>. Een proef, zonder garantie. <a href="/privacy/">Privacy</a>.</p>
   </footer>
+  <script type="module" src="/src/merk.js"></script>
 </body>
 </html>

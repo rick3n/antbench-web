@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1f2a44">
   <title>Privacy · Hummingbees</title>
-  <link rel="icon" href="/icon-192.png">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <style>
-    :root { color-scheme: light dark; --accent: #1f2a44; --line: #8884; }
+    :root { color-scheme: light dark; --accent: #1E2340; --line: #8884; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.6;
            max-width: 46rem; margin-inline: auto; padding: 1rem 1rem 3rem; }
@@ -27,6 +27,11 @@
   </style>
 </head>
 <body>
+  <header class="merk">
+    <a class="merk-logo" href="/"><img src="/logo.svg" alt="" width="66" height="35"><span>hummingbees</span></a>
+    <button id="taal" class="taal" type="button" aria-label="English">EN</button>
+  </header>
+  <main data-taal="nl">
   <h1>Privacyverklaring</h1>
   <p class="sub">Hummingbees (AntBench) · laatst bijgewerkt op 5 december 2026</p>
 
@@ -101,6 +106,85 @@
   <h2>Wijzigingen</h2>
   <p>Verandert er iets aan wat we vastleggen of hoe lang, dan passen we deze verklaring aan voordat de wijziging ingaat. Bovenaan staat de datum van de laatste versie.</p>
 
-  <footer><p><a href="/">AntBench</a> · <a href="/werkbank/">Menukaart</a> · <a href="/ketting/">Ketting</a> · <a href="https://github.com/rick3n/antbench-web">Broncode</a></p></footer>
+  </main>
+  <main data-taal="en" hidden lang="en">
+  <h1>Privacy statement</h1>
+  <p class="sub">Hummingbees (AntBench) · last updated 5 December 2026</p>
+
+  <div class="kort">
+    <ul>
+      <li>AntBench runs in your browser. What you record, type or upload never reaches our server.</li>
+      <li>Our server only sees that you fetch a page or a file: your IP address, the time and the path. We keep that for 14 days.</li>
+      <li>Your browser fetches some models from other parties. They see your IP address, but not what you put in.</li>
+      <li>An address that shows attack behaviour is kept for up to a year for security research. Normal use does not fall under this.</li>
+      <li>We use no cookies, no tracking codes and no analytics services. We sell nothing and share nothing for advertising or profiling.</li>
+    </ul>
+  </div>
+
+  <h2>What AntBench does with your input</h2>
+  <p>All processing happens on your own device. The AI models are downloaded to your browser once and run there. Sound, text and images you use in AntBench do not leave your device and do not reach our server.</p>
+  <p>Settings, the archive of your chains and the downloaded models stay in your browser. You remove them by clearing the site data for hummingbees.eu in your browser.</p>
+
+  <h3>The exception: a report by Claude</h3>
+  <p>AntBench can have a report written by Claude, an AI service from Anthropic. That only happens if you pick that bead yourself and enter your own API key.</p>
+  <ul>
+    <li>The text for the report then goes directly from your browser to Anthropic. Our server is not in between and does not see that text.</li>
+    <li>Your key stays in your browser and only goes to Anthropic.</li>
+    <li>What Anthropic does with that text and how long it keeps it is set out in Anthropic's terms.</li>
+  </ul>
+  <p>If you do not use this bead, nothing goes to Anthropic.</p>
+
+  <h2>What our server records</h2>
+  <p>The server records two things, each with its own purpose and retention period. The legal basis is always our legitimate interest: keeping the service safe and working.</p>
+  <table>
+    <thead><tr><th>What</th><th>Which data</th><th>Purpose</th><th>How long</th></tr></thead>
+    <tbody>
+      <tr><td data-k="What">Web server log</td><td data-k="Data">IP address, time, requested path, response code, browser type</td><td data-k="Purpose">Finding faults and recognising abuse</td><td data-k="How long">14 days</td></tr>
+      <tr><td data-k="What">Security research</td><td data-k="Data">IP address and time of requests that point to an attack</td><td data-k="Purpose">Stopping attacks and studying how attackers respond to a block</td><td data-k="How long">Up to a year</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Security research</h3>
+  <p>The server keeps a blocklist of addresses from which attacks have been seen, and recognises requests for paths of software that does not run here. Such requests come from scanners and attackers, not from someone using AntBench.</p>
+  <p>Only for those addresses do we keep the IP address and time for longer. If your address is on the list by mistake, this site will not load: you get no connection and no error message. That can happen when another device on the same network is infected. Let us know and we will remove the address.</p>
+
+  <h2>What other parties see</h2>
+  <p>Not every model is on our server. Your browser fetches some files directly from another party, which then sees your IP address and which file you fetch. None of them sees your input.</p>
+  <table>
+    <thead><tr><th>Party</th><th>When</th><th>What they see</th></tr></thead>
+    <tbody>
+      <tr><td data-k="Party">Hugging Face</td><td data-k="When">The first time you use most models</td><td data-k="What they see">IP address, which model file</td></tr>
+      <tr><td data-k="Party">GitHub, jsDelivr and cdnjs (Cloudflare)</td><td data-k="When">The first time you use the writing and read-aloud models</td><td data-k="What they see">IP address, which file</td></tr>
+      <tr><td data-k="Party">Desert Ant Labs</td><td data-k="When">Each time a Desert Ant Labs model loads</td><td data-k="What they see">IP address, a random installation code kept in your browser, which model and version, and that it runs on this site. This is their licence count</td></tr>
+      <tr><td data-k="Party">Anthropic</td><td data-k="When">Only if you use the <em>Report by Claude</em> bead yourself</td><td data-k="What they see">The text for the report, your own API key and your IP address</td></tr>
+    </tbody>
+  </table>
+  <p>Your browser keeps models once downloaded, so they work without a network afterwards.</p>
+
+  <h2>Who we share data with</h2>
+  <p>We do not sell data and do not pass it on for advertising, profiling or other people's research.</p>
+  <p>Two parties may see the data on our server:</p>
+  <ul>
+    <li><strong>Contabo</strong>, the company where the server is located, in Germany. Contabo only processes the data on our behalf.</li>
+    <li><strong>A government authority</strong>, if the law requires us to.</li>
+  </ul>
+
+  <h2>Trial version, without warranty</h2>
+  <p>AntBench is a trial. You get it as it is: it may contain errors, change or stop without notice. Do not rely on it for anything important, and check what the models produce yourself.</p>
+  <p>The maker accepts no liability for damage from using AntBench, to the extent the law allows.</p>
+  <p>Hummingbees is a private activity of Rick Hamelink. It is separate from Rick Hamelink's employer, which is not involved and not responsible for it.</p>
+
+  <h2>Your rights and contact</h2>
+  <p>For questions about this statement or your data: Rick Hamelink, <a href="mailto:rick@3n.nl">rick@3n.nl</a>.</p>
+  <p>You can ask us which data we hold for your IP address, have it deleted, or object to its use. Because we can only recognise you by an IP address, please state that address and the time period.</p>
+  <p>If you disagree with how we handle it, you can file a complaint with the Dutch Data Protection Authority, the <a href="https://autoriteitpersoonsgegevens.nl/en">Autoriteit Persoonsgegevens</a>.</p>
+
+  <h2>Changes</h2>
+  <p>If anything changes in what we record or for how long, we update this statement before the change takes effect. The date of the latest version is at the top.</p>
+  <p><em>The Dutch version of this statement is the authoritative one.</em></p>
+
+  </main>
+  <footer><p><a href="/">AntBench</a> · <a href="/werkbank/" data-i18n="nav.werkbank">Menukaart</a> · <a href="/ketting/" data-i18n="nav.ketting">Ketting</a> · <a href="https://github.com/rick3n/antbench-web" data-i18n="nav.bron">Broncode</a></p></footer>
+  <script type="module" src="/src/merk.js"></script>
 </body>
 </html>
