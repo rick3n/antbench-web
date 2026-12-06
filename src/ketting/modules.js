@@ -205,19 +205,24 @@ const SAMENVATTEN = () => tl(
 // Zet ze naast elkaar met allemaal de invoer als bron (zie TESTKORF). Gewicht = wat WebLLM opgeeft als
 // grafisch geheugen (q4f16, 4096 tokens context).
 // Proef Rick (6 dec 2026, laptop 16 GB): MiniCPM5 vat goed samen; Qwen3 1.7B liet de browser crashen en LFM2.5 laadde
-// traag en schreef zwak Nederlands. Die twee zijn eruit.
+// traag en schreef zwak Nederlands. Die twee zijn eruit. Gemma 3 1B deed het ook goed.
 export const TESTMODELLEN = [
   ["t-minicpm5-2", "MiniCPM5 2B", "MiniCPM5-2B-q4f16_1-MLC", "OpenBMB", 1.6],
-  ["t-qwen35-08", "Qwen3.5 0.8B", "Qwen3.5-0.8B-q4f16_1-MLC", "Alibaba Qwen, maart 2026", 1.6],
   ["t-gemma3-1", "Gemma 3 1B", "gemma3-1b-it-q4f16_1-MLC", "Google", 0.7],
+  ["t-qwen35-08", "Qwen3.5 0.8B", "Qwen3.5-0.8B-q4f16_1-MLC", "Alibaba Qwen, maart 2026", 1.6],
   ["t-qwen35-2", "Qwen3.5 2B", "Qwen3.5-2B-q4f16_1-MLC", "Alibaba Qwen, maart 2026", 2.2],
   ["t-gemma4-e2b", "Gemma 4 E2B", "gemma-4-E2B-it-q4f16_1-MLC", "Google", 3.4],
   ["t-smollm3-3", "SmolLM3 3B", "SmolLM3-3B-q4f16_1-MLC", "Hugging Face", 2.1],
   ["t-ministral3-3", "Ministral 3 3B", "Ministral-3-3B-Instruct-2512-BF16-q4f16_1-MLC", "Mistral AI (Frans), december 2025", 2.9],
   ["t-phi4-mini", "Phi-4 mini", "Phi-4-mini-instruct-q4f16_1-MLC", "Microsoft", 3.4],
+  // Tweede ronde (6 dec 2026): Gemma 3 1B deed het ook goed, dus nog een paar van dezelfde orde erbij.
+  ["t-gemma2-2", "Gemma 2 2B", "gemma-2-2b-it-q4f16_1-MLC", "Google", 1.9],
+  ["t-llama32-1", "Llama 3.2 1B", "Llama-3.2-1B-Instruct-q4f16_1-MLC", "Meta", 0.9],
+  ["t-llama32-3", "Llama 3.2 3B", "Llama-3.2-3B-Instruct-q4f16_1-MLC", "Meta", 2.3],
+  ["t-qwen25-15", "Qwen2.5 1.5B", "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", "Alibaba Qwen", 1.6],
 ];
-/** Korf met alle testbijen op twee rijen, elk met de invoer als bron. Voor een link: #korf=TESTKORF */
-export const TESTKORF = TESTMODELLEN.map(([id], i) => `${id}.${i < 4 ? 0 : 2}.${i % 4}.in.h`).join(",");
+/** Korf met alle testbijen, vier per rij, elk met de invoer als bron. Voor een link: #korf=TESTKORF */
+export const TESTKORF = TESTMODELLEN.map(([id], i) => `${id}.${2 * Math.floor(i / 4)}.${i % 4}.in.h`).join(",");
 
 // --- Actiepunten met vaste regels ---------------------------------------------------
 // Proef (nov 2026): Qwen3-0.6B zei bij elke tekst "geen actiepunten", of verzon ze juist.
