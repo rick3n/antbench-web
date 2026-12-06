@@ -3,7 +3,7 @@
 import "./style.css";
 import JSZip from "jszip";
 import { $, BASE, VERSION, setStatus, setProgress, netSummary, verouderd, VEROUDERD_TEKST } from "../ui.js";
-import { MODULES, GROEPEN, RECEPTEN, SLEUTELS, byId, startpakket, llmInstelling, kiesLlm, LLM_KEUZE, claudeInstelling, zetClaude, CLAUDE_MODELLEN, VOORBEELD_SJABLOON, stemInstelling, STEMMEN, kiesStem, ontgrendelToestelstem, toestelstem, KNIPSTANDEN, knipInstelling, kiesKnip } from "./modules.js";
+import { MODULES, GROEPEN, RECEPTEN, SLEUTELS, byId, startpakket, llmInstelling, kiesLlm, LLM_KEUZE, claudeInstelling, zetClaude, CLAUDE_MODELLEN, VOORBEELD_SJABLOON, stemInstelling, STEMMEN, kiesStem, ontgrendelToestelstem, toestelstem, KNIPSTANDEN, knipInstelling, kiesKnip, TESTOPDRACHTEN, testInstelling, kiesTest } from "./modules.js";
 import { fileToText } from "../engine.js";
 import { t, taal, tl } from "../i18n.js";
 const LOC = taal === "en" ? "en-GB" : "nl-NL";
@@ -328,6 +328,7 @@ function tekenKetting() {
   }
   $("vraag").style.display = alleIds().some((id) => byId[id].vraag) ? "" : "none";
   $("stem-rij").style.display = alleIds().some((id) => byId[id].stem) ? "" : "none";
+  $("test-rij").style.display = alleIds().some((id) => byId[id].test) ? "" : "none";
   $("knip-rij").style.display = alleIds().some((id) => byId[id].knip) ? "" : "none";
   $("apple-noot").style.display = geheugen.apple && alleIds().filter((id) => !LICHT.has(id) && !byId[id].komt).length > 1 ? "" : "none";
   // gebruikersscherm: alleen de invoer tonen die deze korf nodig heeft
@@ -462,7 +463,7 @@ function samenvatting(m, d, pakket) {
   if (d.toon) return d.toon.letOp ? `${tl("let op", "note")}: ${d.toon.soort.join(", ")}` : tl("geen haatdragende taal", "no hate speech");
   if (d.gezichten != null) return d.gezichten ? tl(`${d.gezichten} ${d.gezichten === 1 ? "gezicht" : "gezichten"} vervaagd`, `${d.gezichten} ${d.gezichten === 1 ? "face" : "faces"} blurred`) : tl("geen gezichten gevonden", "no faces found");
   if (d.krant) { const n = d.krant.kolommen, kop = d.krant.delen.some((x) => x.soort === "kop") && n > 1; return tl(`${n} ${n === 1 ? "kolom" : "kolommen"}${kop ? ", met een kop erboven" : ""}`, `${n} ${n === 1 ? "column" : "columns"}${kop ? ", with a heading above" : ""}`); }
-  if (d.testmodel) return tl(`${telWoorden(d.tekst)} woorden in ${d.testsec.toFixed(0)} s`, `${telWoorden(d.tekst)} words in ${d.testsec.toFixed(0)} s`);
+  if (d.testmodel) return (d.testopdracht ? `${d.testopdracht}: ` : "") + tl(`${telWoorden(d.tekst)} woorden in ${d.testsec.toFixed(0)} s`, `${telWoorden(d.tekst)} words in ${d.testsec.toFixed(0)} s`);
   if (d.claude) return tl(`${telWoorden(d.tekst)} woorden · ${d.claude.model}`, `${telWoorden(d.tekst)} words · ${d.claude.model}`);
   if (d.teruggezet != null) return tl(`${d.teruggezet} ${d.teruggezet === 1 ? "plaatshouder" : "plaatshouders"} ingevuld`, `${d.teruggezet} ${d.teruggezet === 1 ? "placeholder" : "placeholders"} filled in`);
   if (d.actiepunten != null) return d.actiepunten ? `${d.actiepunten} ${d.actiepunten === 1 ? tl("actiepunt", "action item") : tl("actiepunten", "action items")}` : tl("geen actiepunten gevonden", "no action items found");
@@ -897,6 +898,11 @@ for (const [id, naam] of Object.entries(KNIPSTANDEN)) $("knip-stand").add(new Op
 $("knip-stand").value = knipInstelling.stand; $("knip-stand").onchange = (e) => kiesKnip(e.target.value);
 for (const [id, naam] of Object.entries(STEMMEN)) $("stem").add(new Option(naam, id));
 $("stem").value = stemInstelling.stem; $("stem").onchange = (e) => kiesStem(e.target.value);
+for (const [id, [naam]] of Object.entries(TESTOPDRACHTEN)) $("test-opdracht").add(new Option(naam, id));
+const toonEigen = () => { $("test-eigen").style.display = testInstelling.opdracht === "eigen" ? "" : "none"; };
+$("test-opdracht").value = testInstelling.opdracht; $("test-eigen").value = testInstelling.eigen; toonEigen();
+$("test-opdracht").onchange = (e) => { kiesTest("opdracht", e.target.value); toonEigen(); };
+$("test-eigen").oninput = (e) => kiesTest("eigen", e.target.value);
 $("zuinig").checked = geheugen.zuinig; $("zuinig").onchange = (e) => zetZuinig(e.target.checked);
 // --- Instellingen --------------------------------------------------------------------------
 $("llm").value = llmInstelling.maat; $("llm").onchange = (e) => kiesLlm(e.target.value); llmInstelling.luister = (m) => { $("llm").value = m; };

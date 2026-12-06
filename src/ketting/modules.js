@@ -201,23 +201,53 @@ const SAMENVATTEN = () => tl(
   { opdracht: "Summarise the text in at most 8 sentences, in English. Only what it says.", deel: "Summarise this part of a longer text in at most 4 sentences, in English. Only what it says." });
 
 // --- Testbijen: nieuwe kleine taalmodellen naast elkaar ------------------------------------
-// Elke testbij doet dezelfde klus (samenvatten) met een ander model uit WebLLM, zodat je ze kunt vergelijken.
+// Alle testbijen krijgen dezelfde opdracht, zodat je de modellen eerlijk naast elkaar ziet. Wens Rick (6 dec 2026):
+// niet alleen samenvatten, ook compact samenvatten, actiepunten eruit halen en dergelijke. "eigen" = zelf typen.
+export const TESTOPDRACHTEN = {
+  samenvatten: [tl("Samenvatten (hooguit 8 zinnen)", "Summarise (at most 8 sentences)"), () => SAMENVATTEN()],
+  compact: [tl("Compact samenvatten (3 zinnen)", "Compact summary (3 sentences)"), () => tl(
+    { opdracht: "Vat de tekst samen in precies 3 korte zinnen. Alleen de hoofdzaak.", deel: "Vat dit deel van een langere tekst samen in hooguit 3 zinnen. Alleen de hoofdzaak." },
+    { opdracht: "Summarise the text in exactly 3 short sentences, in English. Only the main point.", deel: "Summarise this part of a longer text in at most 3 sentences, in English. Only the main point." })],
+  actiepunten: [tl("Actiepunten eruit halen", "Pull out the action items"), () => tl(
+    { opdracht: "Haal alle actiepunten uit de tekst. Eén per regel, als: - wie: wat (wanneer). Laat wie of wanneer weg als het er niet staat. Verzin niets. Staan er geen actiepunten in, schrijf dan: geen actiepunten.", deel: "Haal alle actiepunten uit dit deel van een langere tekst. Eén per regel, als: - wie: wat (wanneer). Verzin niets." },
+    { opdracht: "List every action item in the text, in English. One per line, as: - who: what (when). Leave out who or when if not stated. Invent nothing. If there are none, write: no action items.", deel: "List every action item in this part of a longer text, in English. One per line, as: - who: what (when). Invent nothing." })],
+  kernpunten: [tl("Vijf kernpunten", "Five key points"), () => tl(
+    { opdracht: "Geef de vijf belangrijkste punten uit de tekst als opsomming, elk in één zin.", deel: "Geef de drie belangrijkste punten uit dit deel als opsomming, elk in één zin." },
+    { opdracht: "Give the five most important points of the text as a bulleted list in English, one sentence each.", deel: "Give the three most important points of this part as a bulleted list in English, one sentence each." })],
+  b1: [tl("Herschrijven op B1", "Rewrite in plain language"), () => tl(
+    { opdracht: "Herschrijf de tekst op taalniveau B1: korte zinnen, gewone woorden, actieve vorm. Zelfde inhoud, niets erbij, niets weg.", wijze: "per", max: 1400 },
+    { opdracht: "Rewrite the text in plain English at CEFR level B1: short sentences, everyday words, active voice. Same content, nothing added, nothing left out.", wijze: "per", max: 1400 })],
+  titel: [tl("Titel en één zin", "Title and one sentence"), () => tl(
+    { opdracht: "Bedenk een korte titel voor de tekst en schrijf daaronder één zin over waar hij over gaat.", wijze: "begin", max: 120 },
+    { opdracht: "Write a short title for the text in English, and under it one sentence about what it is about.", wijze: "begin", max: 120 })],
+  eigen: [tl("Eigen opdracht…", "Own instruction…"), () => ({ opdracht: testInstelling.eigen.trim() || tl("Vat de tekst samen.", "Summarise the text in English.") })],
+};
+const bewaardeTest = (k, d) => { try { return localStorage.getItem(`antbench.test.${k}`) ?? d; } catch { return d; } };
+export const testInstelling = { opdracht: TESTOPDRACHTEN[bewaardeTest("opdracht", "")] ? bewaardeTest("opdracht", "") : "samenvatten", eigen: bewaardeTest("eigen", "") };
+export function kiesTest(k, v) { testInstelling[k] = v; try { localStorage.setItem(`antbench.test.${k}`, v); } catch {} }
+
+// Elke testbij doet dezelfde klus (de testopdracht hierboven) met een ander model uit WebLLM, zodat je ze kunt vergelijken.
 // Zet ze naast elkaar met allemaal de invoer als bron (zie TESTKORF). Gewicht = wat WebLLM opgeeft als
 // grafisch geheugen (q4f16, 4096 tokens context).
+// Proef Rick (6 dec 2026, laptop 16 GB): MiniCPM5 vat goed samen; Qwen3 1.7B liet de browser crashen en LFM2.5 laadde
+// traag en schreef zwak Nederlands. Die twee zijn eruit. Gemma 3 1B deed het ook goed.
 export const TESTMODELLEN = [
-  ["t-qwen35-08", "Qwen3.5 0.8B", "Qwen3.5-0.8B-q4f16_1-MLC", "Alibaba Qwen, maart 2026", 1.6],
-  ["t-lfm25-12", "LFM2.5 1.2B", "LFM2.5-1.2B-Instruct-q4f16_1-MLC", "Liquid AI", 1.0],
-  ["t-gemma3-1", "Gemma 3 1B", "gemma3-1b-it-q4f16_1-MLC", "Google", 0.7],
-  ["t-qwen35-2", "Qwen3.5 2B", "Qwen3.5-2B-q4f16_1-MLC", "Alibaba Qwen, maart 2026", 2.2],
   ["t-minicpm5-2", "MiniCPM5 2B", "MiniCPM5-2B-q4f16_1-MLC", "OpenBMB", 1.6],
+  ["t-gemma3-1", "Gemma 3 1B", "gemma3-1b-it-q4f16_1-MLC", "Google", 0.7],
+  ["t-qwen35-08", "Qwen3.5 0.8B", "Qwen3.5-0.8B-q4f16_1-MLC", "Alibaba Qwen, maart 2026", 1.6],
+  ["t-qwen35-2", "Qwen3.5 2B", "Qwen3.5-2B-q4f16_1-MLC", "Alibaba Qwen, maart 2026", 2.2],
   ["t-gemma4-e2b", "Gemma 4 E2B", "gemma-4-E2B-it-q4f16_1-MLC", "Google", 3.4],
   ["t-smollm3-3", "SmolLM3 3B", "SmolLM3-3B-q4f16_1-MLC", "Hugging Face", 2.1],
   ["t-ministral3-3", "Ministral 3 3B", "Ministral-3-3B-Instruct-2512-BF16-q4f16_1-MLC", "Mistral AI (Frans), december 2025", 2.9],
   ["t-phi4-mini", "Phi-4 mini", "Phi-4-mini-instruct-q4f16_1-MLC", "Microsoft", 3.4],
-  ["t-qwen3-17", tl("Qwen3 1.7B (nu: normaal)", "Qwen3 1.7B (now: normal)"), "Qwen3-1.7B-q4f16_1-MLC", "Alibaba Qwen, het model van nu", 2.0],
+  // Tweede ronde (6 dec 2026): Gemma 3 1B deed het ook goed, dus nog een paar van dezelfde orde erbij.
+  ["t-gemma2-2", "Gemma 2 2B", "gemma-2-2b-it-q4f16_1-MLC", "Google", 1.9],
+  ["t-llama32-1", "Llama 3.2 1B", "Llama-3.2-1B-Instruct-q4f16_1-MLC", "Meta", 0.9],
+  ["t-llama32-3", "Llama 3.2 3B", "Llama-3.2-3B-Instruct-q4f16_1-MLC", "Meta", 2.3],
+  ["t-qwen25-15", "Qwen2.5 1.5B", "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", "Alibaba Qwen", 1.6],
 ];
-/** Korf met alle testbijen op twee rijen, elk met de invoer als bron. Voor een link: #korf=TESTKORF */
-export const TESTKORF = TESTMODELLEN.map(([id], i) => `${id}.${i < 5 ? 0 : 2}.${i % 5}.in.h`).join(",");
+/** Korf met alle testbijen, vier per rij, elk met de invoer als bron. Voor een link: #korf=TESTKORF */
+export const TESTKORF = TESTMODELLEN.map(([id], i) => `${id}.${2 * Math.floor(i / 4)}.${i % 4}.in.h`).join(",");
 
 // --- Actiepunten met vaste regels ---------------------------------------------------
 // Proef (nov 2026): Qwen3-0.6B zei bij elke tekst "geen actiepunten", of verzon ze juist.
@@ -751,8 +781,8 @@ async function voorlezen(tekst) {
 // --- De kralen ---------------------------------------------------------------------
 export const MODULES = [
   ...TESTMODELLEN.map(([id, naam, model, wie, gb]) => ({ id, groep: "test", naam: `Test: ${naam}`, lev: `${model.replace(/-q4f16_1-MLC$/, "")} via WebLLM${gb ? ` · ±${gb} GB` : ""}`, in: ["tekst"], out: ["tekst"], test: true,
-    uitleg: tl(`Testbij. Vat de tekst samen met ${naam} (${wie}), om kleine taalmodellen te vergelijken. Het model laadt bij eerste gebruik (honderden MB tot een paar GB) en blijft in de modelcache.`, `Test bee. Summarises the text with ${naam} (${wie}), to compare small language models. The model loads on first use (hundreds of MB to a few GB) and stays in the model cache.`),
-    run: async (p) => { const t0 = performance.now(); const r = await schrijf(p.tekst, { ...SAMENVATTEN(), model }); return { tekst: r.tekst, origineel: p.tekst, delen: r.delen, testmodel: model, testsec: (performance.now() - t0) / 1000 }; } })),
+    uitleg: tl(`Testbij. Voert de testopdracht uit (te kiezen bij de invoer: samenvatten, compact, actiepunten, eigen opdracht…) met ${naam} (${wie}), om kleine taalmodellen te vergelijken. Het model laadt bij eerste gebruik (honderden MB tot een paar GB) en blijft in de modelcache.`, `Test bee. Carries out the test instruction (chosen at the input: summarise, compact, action items, your own…) with ${naam} (${wie}), to compare small language models. The model loads on first use (hundreds of MB to a few GB) and stays in the model cache.`),
+    run: async (p) => { const t0 = performance.now(); const k = testInstelling.opdracht, o = TESTOPDRACHTEN[k][1](); const r = await schrijf(p.tekst, { ...o, model }); return { tekst: r.tekst, origineel: p.tekst, delen: r.delen, testmodel: model, testsec: (performance.now() - t0) / 1000, testopdracht: k === "eigen" ? o.opdracht : TESTOPDRACHTEN[k][0] }; } })),
   // Lezen
   { id: "ocr", groep: "lezen", naam: "Scan lezen", lev: "Tesseract (open)", in: ["beeld"], out: ["tekst"],
     uitleg: "Haalt de tekst uit een foto of scan van een brief of document. Nederlands getraind. Flarden van een buurkolom en vlekjes aan de rand worden weggelaten; afgebroken woorden worden weer heel.",
