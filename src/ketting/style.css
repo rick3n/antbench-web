@@ -230,7 +230,9 @@ body.gebruik .vak.cel.past-niet .hex { background: var(--inkt, #1E2340); }
 .vak.cel .knoppen { display: none; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); z-index: 3; margin-top: -.6rem; padding: .2rem; border-radius: .5rem; background: Canvas; box-shadow: 0 2px 8px #0003; width: max-content; }
 .vak.cel.actief { z-index: 4; background: #8883; }
 .vak.cel.actief .knoppen { display: flex; }
-.vak.cel .van, .vak.cel .sub { max-height: 2.4em; overflow: hidden; }
+.vak.cel .sub { max-height: 2.3em; overflow: hidden; }
+/* "uit: invoer + ⬡1 Scan lezen" op één regel; de hele lijst staat in de tooltip */
+.vak.cel .van { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .kaartknoppen { position: absolute; right: .5rem; top: .5rem; display: flex; gap: .25rem; z-index: 5; }
 .kaartknoppen button { min-width: 2rem; min-height: 2rem; padding: 0 .4rem; border-radius: .5rem; background: Canvas; }
 body.gebruik #ketting .korfkaart { height: auto; overflow: visible; background: none; cursor: default; touch-action: auto; }

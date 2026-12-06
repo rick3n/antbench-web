@@ -304,7 +304,7 @@ function tekenKetting() {
       vak.style.setProperty("--c", kleur[m.groep]); vak.dataset.i = i; vak.draggable = !gebruik;
       vak.innerHTML = `<span class="hex"><span>${ICOON[m.groep]}</span></span><span class="naam">⬡${i + 1} ${m.naam}</span><span class="van"></span><span class="sub"></span>
         <span class="knoppen"><button data-k="l">‹</button><button data-k="o">˄</button><button data-k="n">˅</button><button data-k="r">›</button><button data-k="b">＋</button>${cel.auto ? "" : `<button data-k="a">↺</button>`}<button data-k="x">✕</button></span>`;
-      vak.querySelector(".van").textContent = `${t("raat.uit", "uit")}: ${cel.bron.map((b) => refNaam(refVan(b))).join(" + ")}`;
+      { const v = vak.querySelector(".van"); v.textContent = `${t("raat.uit", "uit")}: ${cel.bron.map((b) => refNaam(refVan(b))).join(" + ")}`; v.title = v.textContent; }
       vak.querySelector(".sub").textContent = u ? u.samenvatting : gebruik ? "" : m.komt ? tl("bestaat nog niet", "does not exist yet") : past[i] ? m.out.map((x) => SLEUTELS[x]).join(", ") || t("raat.oordeel", "oordeel") : `${t("raat.mist", "mist")} ${m.in.map((x) => SLEUTELS[x]).join("+")}`;
       const titels = { l: tl("naar links", "move left"), o: tl("omhoog", "move up"), n: tl("omlaag", "move down"), r: tl("naar rechts", "move right"), b: t("raat.bronTitel", "Bronnen kiezen: honing samenvoegen of een bron weghalen"), a: tl("Bron weer van de buren", "Source from the neighbours again"), x: tl("weg", "remove") };
       for (const b of vak.querySelectorAll("button")) b.title = titels[b.dataset.k];
@@ -565,6 +565,7 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
       vuil = true;
     }
     kaal(i)?.classList.add("bezig");
+    { const sub = kaal(i)?.querySelector(".sub"); if (sub) sub.textContent = tl("bezig… (zie de regel onderaan)", "working… (see the line at the bottom)"); }
     // Een bij die mislukt, laat de rest doorgaan; alleen de bijen die honing uit haar halen, slaan over.
     const brontekort = st.van.find((r) => r !== "in" && !uitkomsten[stapIndex(r)]?.ok);
     if (brontekort) { uitkomsten[i] = { id: m.id, ok: false, samenvatting: `${t("raat.bronMislukt", "bron niet klaar")}: ${refNaam(brontekort)}`, pakket: {} }; tekenKetting(); tekenLogboek(i); if (!st.zijcel) break; continue; }
