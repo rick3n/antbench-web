@@ -9,6 +9,7 @@
 import { BASE, setProgress, setStatus } from "../ui.js";
 import { spoor } from "../spoor.js";
 import { taal, tl } from "../i18n.js";
+import { supertonic, SUPERTONIC_STEMMEN } from "./supertonic.js";
 import { KRALEN_EN, LEV_EN, GROEPEN_EN, SLEUTELS_EN, RECEPTEN_EN, KNIPSTANDEN_EN, STEMMEN_EN, BEWARING_EN } from "./modules-en.js";
 import { metTijden, leesNamenlijst, maskeerNamenlijst } from "./transcript.js";
 import { model, actions, geheugen, vozApart, decodeAudio, downsample, toWav, imageToPixels, voorOcr, fileToText, fmt, vervaagGezichten, TOXIC_NL } from "../engine.js";
@@ -740,10 +741,13 @@ export function krantStukken(bron, indeling) {
   return stukken;
 }
 
-// --- Voorlezen (Piper) --------------------------------------------------------------
-// Twee stemmen. Nathalie (Piper, Vlaams) draait in de browser en levert een wav. De stem van het toestel klinkt
+// --- Voorlezen (Piper, Supertonic) ---------------------------------------------------
+// Drie soorten stemmen. Nathalie (Piper, Vlaams) draait in de browser en levert een wav. De stem van het toestel klinkt
 // vaak natuurlijker, maar kan alleen afspelen: de browser geeft het geluid niet als bestand terug.
-export const STEMMEN = { "nl_BE-nathalie-medium": "Nathalie (Vlaams) · maakt een wav-bestand", toestel: "Stem van dit toestel · alleen afspelen" };
+// Supertonic 3 (wens Rick 6 dec 2026): tien stemmen, Nederlands, draait ook zonder grafische kaart. Model ±400 MB.
+export const STEMMEN = { "nl_BE-nathalie-medium": "Nathalie (Vlaams) · maakt een wav-bestand",
+  ...Object.fromEntries(SUPERTONIC_STEMMEN.map((x) => [`st-${x}`, `Supertonic 3 · ${x[0] === "F" ? "vrouw" : "man"} ${x[1]} · wav, ±400 MB`])),
+  toestel: "Stem van dit toestel · alleen afspelen" };
 const bewaardeStem = (() => { try { return localStorage.getItem("antbench.stem"); } catch { return null; } })();
 export const stemInstelling = { stem: STEMMEN[bewaardeStem] ? bewaardeStem : "nl_BE-nathalie-medium" };
 export function kiesStem(s) { if (!STEMMEN[s]) return; stemInstelling.stem = s; try { localStorage.setItem("antbench.stem", s); } catch {} }
@@ -766,6 +770,7 @@ export async function toestelstem(tekst) {
 }
 let piperSessie = null;
 async function voorlezen(tekst) {
+  if (stemInstelling.stem.startsWith("st-")) return supertonic(tekst.replace(/[*#_`>|]/g, "").slice(0, 3000), stemInstelling.stem.slice(3));
   setStatus("Stem laden (Piper, Nederlands)…");
   const piper = await import("@mintplex-labs/piper-tts-web");
   // Eigen wasm-bestanden i.p.v. de CDN's van het pakket: ort uit onze eigen kopie (zelfde
@@ -872,8 +877,8 @@ export const MODULES = [
     uitleg: "Engels → Nederlands, zin voor zin, op het toestel. Is de taal al als Nederlands vastgesteld, dan gaat de tekst ongewijzigd door.",
     run: async (p) => (p.taal === "nl" ? { overgeslagen: "de tekst is al Nederlands" } : { tekst: await vertaal(p.tekst, "en-nl"), taal: "nl", origineel: p.tekst }) },
   // Spreken
-  { id: "voorlezen", groep: "spreken", naam: "Voorlezen", lev: "Piper (open) of de stem van het toestel", in: ["tekst"], out: ["spraak"], stem: true,
-    uitleg: "Leest de tekst voor. Nathalie (Vlaams) draait in de browser en levert een wav-bestand van de eerste 3000 tekens. De stem van het toestel klinkt vaak natuurlijker, maar speelt alleen af.",
+  { id: "voorlezen", groep: "spreken", naam: "Voorlezen", lev: "Piper of Supertonic 3 (open), of de stem van het toestel", in: ["tekst"], out: ["spraak"], stem: true,
+    uitleg: "Leest de tekst voor. Nathalie (Vlaams, Piper) en de tien stemmen van Supertonic 3 draaien in de browser en leveren een wav-bestand van de eerste 3000 tekens; Supertonic haalt de eerste keer ±400 MB op. Supertonic valt onder de licentie OpenRAIL-M: niet gebruiken om te misleiden of iemand na te bootsen zonder toestemming, en wie de spraak publiceert, vermeldt dat een computer hem maakte. De stem van het toestel klinkt vaak natuurlijker, maar speelt alleen af.",
     run: async (p) => (stemInstelling.stem === "toestel" ? { voorgelezen: await toestelstem(p.tekst), voorleestekst: p.tekst } : { spraak: await voorlezen(p.tekst) }) },
   // Samen
   { id: "vragenlijst", groep: "samen", naam: "Willen / mogen / kunnen", lev: "idee Michiel Buisman (AIUE)", in: ["tekst"], out: ["tekst"], komt: true,
