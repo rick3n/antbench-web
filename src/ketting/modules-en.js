@@ -23,7 +23,7 @@ export const KRALEN_EN = {
   checklist: ["Checklist", "Runs the document past a checklist: clear purpose, explicit decision, structure, jargon, reading level. Stars and one improvement per point. The text itself passes through unchanged."],
   "nl-en": ["To English", "Dutch → English, sentence by sentence, on the device. If the language is already known to be English, the text passes through unchanged."],
   "en-nl": ["To Dutch", "English → Dutch, sentence by sentence, on the device. If the language is already known to be Dutch, the text passes through unchanged."],
-  voorlezen: ["Read aloud", "Reads the text aloud. Nathalie (Flemish, Piper) and the ten Supertonic 3 voices run in the browser and deliver a wav file of the first 3000 characters; Supertonic downloads about 400 MB the first time. Supertonic is under the OpenRAIL-M licence: do not use it to deceive or to imitate someone without consent, and if you publish the speech, state that a computer made it. The device's own voice often sounds more natural, but only plays."],
+  voorlezen: ["Read aloud", "Reads the text aloud. Nathalie (Flemish, Piper) is preferred. She and the three Supertonic 3 voices (Emma, Lucas, Noah) run in the browser and deliver a wav file of the first 3000 characters; Supertonic downloads about 400 MB the first time. Supertonic is under the OpenRAIL-M licence: do not use it to deceive or to imitate someone without consent, and if you publish the speech, state that a computer made it. The device's own voice often sounds more natural, but only plays."],
   vragenlijst: ["Want / may / can", "An AI idea through the questionnaire: what do we want, is it allowed, can we do it. Coming."],
   zoeken: ["Search with sources", "Ask your document a question. Searches by meaning, not literal words, and returns the best-matching passages with their place in the document. Those passages go on as text."],
   antwoord: ["Give an answer", "Answers your question using only the incoming text, and names the passage where it says so. Put this bee after Search."],
@@ -58,7 +58,7 @@ export const RECEPTEN_EN = {
 };
 
 export const KNIPSTANDEN_EN = { precision: "careful · only what is certain (from 75 %)", balanced: "normal · what the counter sees too (from 65 %)", recall: "generous · rather too much than too little" };
-export const STEMMEN_EN = { "nl_BE-nathalie-medium": "Nathalie (Flemish) · makes a wav file",
-  ...Object.fromEntries(["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"].map((x) => [`st-${x}`, `Supertonic 3 · ${x[0] === "F" ? "female" : "male"} ${x[1]} · wav, ±400 MB`])),
+export const STEMMEN_EN = { "nl_BE-nathalie-medium": "Nathalie (Flemish) · preferred · makes a wav file",
+  ...Object.fromEntries([["F5", "Emma"], ["M1", "Lucas"], ["M5", "Noah"]].map(([x, naam]) => [`st-${x}`, `${naam} (${x[0] === "F" ? "female" : "male"}) · Supertonic 3 · wav, ±400 MB`])),
   toestel: "This device's voice · playback only" };
 export const BEWARING_EN = { "inhoud wordt standaard niet bewaard": "content is not retained by default", "inhoud wordt 30 dagen bewaard": "content is retained for 30 days" };
