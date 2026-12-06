@@ -3,7 +3,7 @@
 import "./style.css";
 import JSZip from "jszip";
 import { $, BASE, VERSION, setStatus, setProgress, netSummary, volgNetwerk, verouderd, VEROUDERD_TEKST } from "../ui.js";
-import { MODULES, GROEPEN, RECEPTEN, SLEUTELS, byId, startpakket, llmInstelling, kiesLlm, claudeInstelling, zetClaude, CLAUDE_MODELLEN, VOORBEELD_SJABLOON, stemInstelling, STEMMEN, kiesStem, ontgrendelToestelstem, toestelstem, KNIPSTANDEN, knipInstelling, kiesKnip, TESTOPDRACHTEN, testInstelling, kiesTest, eigenInstelling, zetEigenLabels } from "./modules.js";
+import { MODULES, GROEPEN, RECEPTEN, SLEUTELS, byId, startpakket, llmInstelling, kiesLlm, claudeInstelling, zetClaude, CLAUDE_MODELLEN, VOORBEELD_SJABLOON, stemInstelling, STEMMEN, kiesStem, ontgrendelToestelstem, toestelstem, KNIPSTANDEN, knipInstelling, kiesKnip, TESTOPDRACHTEN, testInstelling, kiesTest, eigenInstelling, zetEigen } from "./modules.js";
 import { fileToText } from "../engine.js";
 import { t, taal, tl } from "../i18n.js";
 const LOC = taal === "en" ? "en-GB" : "nl-NL";
@@ -468,6 +468,7 @@ function samenvatting(m, d, pakket) {
   if (d.toon) return d.toon.letOp ? `${tl("let op", "note")}: ${d.toon.soort.join(", ")}` : tl("geen haatdragende taal", "no hate speech");
   if (d.gezichten != null) return d.gezichten ? tl(`${d.gezichten} ${d.gezichten === 1 ? "gezicht" : "gezichten"} vervaagd`, `${d.gezichten} ${d.gezichten === 1 ? "face" : "faces"} blurred`) : tl("geen gezichten gevonden", "no faces found");
   if (d.krant) { const n = d.krant.kolommen, kop = d.krant.delen.some((x) => x.soort === "kop") && n > 1; return tl(`${n} ${n === 1 ? "kolom" : "kolommen"}${kop ? ", met een kop erboven" : ""}`, `${n} ${n === 1 ? "column" : "columns"}${kop ? ", with a heading above" : ""}`); }
+  if (d.gliner) return d.gliner;
   if (d.testmodel) return (d.testopdracht ? `${d.testopdracht}: ` : "") + tl(`${telWoorden(d.tekst)} woorden in ${d.testsec.toFixed(0)} s`, `${telWoorden(d.tekst)} words in ${d.testsec.toFixed(0)} s`);
   if (d.claude) return tl(`${telWoorden(d.tekst)} woorden · ${d.claude.model}`, `${telWoorden(d.tekst)} words · ${d.claude.model}`);
   if (d.teruggezet != null) return tl(`${d.teruggezet} ${d.teruggezet === 1 ? "plaatshouder" : "plaatshouders"} ingevuld`, `${d.teruggezet} ${d.teruggezet === 1 ? "placeholder" : "placeholders"} filled in`);
@@ -726,6 +727,7 @@ function kaart(i) {
   if (d.kolomBeeld) { u.kolomUrl ??= URL.createObjectURL(d.kolomBeeld); const im = document.createElement("img"); im.src = u.kolomUrl; im.className = "kaartbeeld"; im.id = "kolombeeld"; voeg(tl("Gevonden indeling, in leesvolgorde", "Layout found, in reading order"), im); }
   if (d.gezichten != null) { voeg("", tabel([[tl("Gezichten", "Faces"), d.gezichten || tl("geen gevonden; de foto gaat ongewijzigd door", "none found; the photo passes through unchanged")]])); if (d.bewerktBeeld) { u.beeldUrl ??= URL.createObjectURL(d.bewerktBeeld); const im = document.createElement("img"); im.src = u.beeldUrl; im.className = "kaartbeeld"; const a = document.createElement("a"); a.href = u.beeldUrl; a.download = "gezichten-vervaagd.jpg"; a.textContent = tl("Bewerkte foto opslaan", "Save edited photo"); a.className = "small"; const w = document.createElement("div"); w.append(im, a); voeg(tl("Bewerkte foto", "Edited photo"), w); } }
   if (d.onderwerpen) voeg(tl("Onderwerpen", "Topics"), tabel(d.onderwerpen.map((t) => [t.name, `${Math.round(t.score * 100)} %`])));
+  if (d.gliner) { const w = document.createElement("p"); w.className = "small"; w.textContent = d.gliner; voeg("GLiNER", w); }
   if (d.pgg) voeg(`${tl("Persoonsgegevens", "Personal data")} (${d.pgg.length})`, tabel((open ? d.pgg : d.pgg.slice(0, 5)).map((x) => [x.label, x.placeholder ?? x.original ?? ""]).concat(!open && d.pgg.length > 5 ? [["…", tl(`en nog ${d.pgg.length - 5}`, `and ${d.pgg.length - 5} more`)]] : [])));
   if (d.tags) voeg(tl("Trefwoorden", "Keywords"), tabel([["", d.tags.join(", ")]]));
   if (d.sprekers) voeg(tl("Sprekers", "Speakers"), tabel([[tl("Aantal", "Count"), d.sprekerAantal], [tl("Beurten", "Turns"), d.sprekers.length]]));
@@ -909,7 +911,9 @@ const toonEigen = () => { $("test-eigen").style.display = testInstelling.opdrach
 $("test-opdracht").value = testInstelling.opdracht; $("test-eigen").value = testInstelling.eigen; toonEigen();
 $("test-opdracht").onchange = (e) => { kiesTest("opdracht", e.target.value); toonEigen(); };
 $("test-eigen").oninput = (e) => kiesTest("eigen", e.target.value);
-$("eigen-labels").value = eigenInstelling.labels; $("eigen-labels").oninput = (e) => zetEigenLabels(e.target.value);
+$("eigen-labels").value = eigenInstelling.labels; $("eigen-labels").oninput = (e) => zetEigen("labels", e.target.value);
+$("eigen-drempel").value = eigenInstelling.drempel; $("eigen-drempel").onchange = (e) => zetEigen("drempel", e.target.value);
+$("eigen-variant").value = eigenInstelling.variant; $("eigen-variant").onchange = (e) => zetEigen("variant", e.target.value);
 $("zuinig").checked = geheugen.zuinig; $("zuinig").onchange = (e) => zetZuinig(e.target.checked);
 // --- Instellingen --------------------------------------------------------------------------
 $("llm").value = llmInstelling.maat; $("llm").onchange = (e) => kiesLlm(e.target.value); llmInstelling.luister = (m) => { $("llm").value = m; };

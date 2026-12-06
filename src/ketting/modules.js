@@ -229,8 +229,9 @@ const bewaardeTest = (k, d) => { try { return localStorage.getItem(`antbench.tes
 export const testInstelling = { opdracht: TESTOPDRACHTEN[bewaardeTest("opdracht", "")] ? bewaardeTest("opdracht", "") : "samenvatten", eigen: bewaardeTest("eigen", "") };
 export function kiesTest(k, v) { testInstelling[k] = v; try { localStorage.setItem(`antbench.test.${k}`, v); } catch {} }
 // Labels voor Eigen labels zoeken, bewaard op dit toestel.
-export const eigenInstelling = { labels: (() => { try { return localStorage.getItem("antbench.eigen.labels") ?? STANDAARD_LABELS; } catch { return STANDAARD_LABELS; } })() };
-export function zetEigenLabels(v) { eigenInstelling.labels = v; try { localStorage.setItem("antbench.eigen.labels", v); } catch {} }
+const eigenBewaard = (k, std) => { try { return localStorage.getItem(`antbench.eigen.${k}`) ?? std; } catch { return std; } };
+export const eigenInstelling = { labels: eigenBewaard("labels", STANDAARD_LABELS), drempel: eigenBewaard("drempel", "0.4"), variant: eigenBewaard("variant", "int8") };
+export function zetEigen(k, v) { eigenInstelling[k] = v; try { localStorage.setItem(`antbench.eigen.${k}`, v); } catch {} }
 
 // Elke testbij doet dezelfde klus (de testopdracht hierboven) met een ander model uit WebLLM, zodat je ze kunt vergelijken.
 // Zet ze naast elkaar met allemaal de invoer als bron (zie TESTKORF). Gewicht = wat WebLLM opgeeft als
@@ -858,10 +859,12 @@ export const MODULES = [
     uitleg: "Maskeert wat jij opgeeft, in gewone taal: persoon, zaaknummer, geboortedatum. BSN (met elfproef), IBAN, kenteken, postcode, e-mail en telefoonnummer vindt hij met vaste regels, zonder model. De rest zoekt GLiNER (gliner_multi_pii-v1, Apache 2.0, ±350 MB bij het eerste gebruik): dat model wijst plekken in de tekst aan en kan dus niets verzinnen. Na Persoonsgegevens maskeren vult hij aan wat Redact miste, met doorlopende nummers, zodat Namen terugzetten alles terugzet.",
     run: async (p) => {
       const labels = leesLabels(eigenInstelling.labels), regels = regelVondsten(p.tekst);
-      const model = labels.length ? await glinerVondsten(p.tekst, labels) : [];
+      const { vondsten: model, beste } = await glinerVondsten(p.tekst, labels, { drempel: Number(eigenInstelling.drempel) || 0.4, variant: eigenInstelling.variant });
       const r = maskeerSpans(p.tekst, [...regels, ...model], p.pgg ?? []);
-      setStatus(tl(`${r.nieuw} nieuwe ${r.nieuw === 1 ? "vondst" : "vondsten"} gemaskeerd (${regels.length} met regels, ${model.length} van GLiNER vóór het opruimen van overlap).`, `${r.nieuw} new ${r.nieuw === 1 ? "find" : "finds"} masked (${regels.length} by rules, ${model.length} from GLiNER before removing overlap).`));
-      return { pgg: r.pgg, tekst: r.tekst, origineel: p.origineel ?? p.tekst, eigenLabels: labels }; } },
+      // Wat GLiNER het meest zeker wist, per label (ook onder de drempel), zodat je kunt zien of de drempel of de labels knellen.
+      const dichtst = Object.values(beste).sort((a, b) => b.score - a.score).slice(0, 4).map((b) => `${b.label} "${b.tekst.slice(0, 30)}" ${Math.round(b.score * 100)} %`).join(", ");
+      const gliner = labels.length ? tl(`${regels.length} met regels, ${model.length} van GLiNER (drempel ${Math.round(eigenInstelling.drempel * 100)} %)${dichtst ? `; GLiNER was het zekerst over: ${dichtst}` : ""}`, `${regels.length} by rules, ${model.length} from GLiNER (threshold ${Math.round(eigenInstelling.drempel * 100)} %)${dichtst ? `; GLiNER was most sure about: ${dichtst}` : ""}`) : tl(`${regels.length} met regels; geen labels voor GLiNER`, `${regels.length} by rules; no labels for GLiNER`);
+      return { pgg: r.pgg, tekst: r.tekst, origineel: p.origineel ?? p.tekst, eigenLabels: labels, gliner }; } },
   // Schrijven (taalmodel)
   { id: "samenvatten", llm: true, groep: "schrijven", naam: "Samenvatten", lev: "Qwen3 (open)", in: ["tekst"], out: ["tekst"],
     uitleg: "Korte samenvatting in de taal van de interface. De samenvatting gaat door als tekst; het origineel blijft bij deze bij. Lange teksten gaan in delen.",
