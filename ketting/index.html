@@ -35,13 +35,6 @@
 
     <div class="rechts">
       <section>
-        <h2><span class="alleen-studio" data-i18n="k.titel">Korf</span><span class="alleen-gebruik" data-i18n="k.stappen">Stappen</span> <small id="aantal"></small></h2>
-        <div id="ketting"></div>
-        <p id="leeg" data-i18n="k.leeg">Sleep bijen uit de zwerm naar een vakje, tik op een bij, of kies een verhaal hierboven.</p>
-        <div class="row alleen-studio"><button id="wis" data-i18n="k.wis">Leeg</button><button id="deel" title="Link naar het eenvoudige scherm: alleen invoer, start en resultaat" data-i18n="k.deel" data-i18n-attr="title:k.deelTitel">Deel voor gebruikers</button><button id="deel-studio" title="Link naar deze studio, om de korf aan te passen" data-i18n="k.deelStudio" data-i18n-attr="title:k.deelStudioTitel">Deel studiolink</button><button id="korf-bewaar" title="De korf bewaren als bestand, om te delen of later te openen" data-i18n="k.korfBewaar" data-i18n-attr="title:k.korfBewaarTitel">Bewaar korf</button><button id="korf-open" title="Een korfbestand openen" data-i18n="k.korfOpen" data-i18n-attr="title:k.korfOpenTitel">Open korf</button><input id="korf-bestand" type="file" accept=".json,application/json" hidden><a id="proef" class="small" href="#" data-i18n="k.proef">Bekijk als gebruiker</a></div>
-      </section>
-
-      <section>
         <h2><span data-i18n="k.invoer">Invoer</span> <small id="invoer-hint" class="alleen-studio"></small></h2>
         <div class="row">
           <button id="pick" data-i18n="k.bestand">Bestand…</button>
@@ -87,13 +80,20 @@
         <div class="row">
           <button id="go" class="primary" disabled>Aan het werk</button>
           <div id="verder-rij" style="display:none"><a id="verder" class="knop" target="_blank" rel="noopener" href="#"></a></div>
-          <label class="small alleen-studio"><span data-i18n="k.taalmodel">Taalmodel</span> <select id="llm"><option value="klein" data-i18n="k.klein">klein</option><option value="normaal" data-i18n="k.normaal">normaal</option></select></label>
-          <span id="llm-info" class="small alleen-studio"></span>
-          <label class="small alleen-studio" title="Geeft elk model vrij zodra zijn stap klaar is. Staat vanzelf aan op iPhone en iPad, waar een tabblad weinig geheugen krijgt. Kost wat tijd als een model twee keer nodig is." data-i18n-attr="title:k.zuinigTitel"><input type="checkbox" id="zuinig"> <span data-i18n="k.zuinig">Zuinig met geheugen</span></label>
+          <label id="llm-rij" class="small alleen-studio" title="klein: Qwen3 0.6B, licht en snel. normaal: Qwen3 1.7B, schrijft beter maar vraagt veel grafisch geheugen." data-i18n-attr="title:k.llmTitel"><span data-i18n="k.taalmodel">Taalmodel</span> <select id="llm"><option value="klein" data-i18n="k.klein">klein</option><option value="normaal" data-i18n="k.normaal">normaal</option></select></label>
+          <span id="llm-info" class="small alleen-studio let-op" hidden data-i18n="k.geenWebgpu">Deze browser heeft geen WebGPU: het taalmodel werkt hier niet.</span>
+          <label id="zuinig-rij" class="small alleen-studio" title="Geeft elk model vrij zodra zijn stap klaar is. Staat vanzelf aan op iPhone en iPad, waar een tabblad weinig geheugen krijgt. Kost wat tijd als een model twee keer nodig is." data-i18n-attr="title:k.zuinigTitel"><input type="checkbox" id="zuinig"> <span data-i18n="k.zuinig">Zuinig met geheugen</span></label>
         </div>
         <progress id="progress" max="1" value="0"></progress>
         <div id="status" data-i18n="k.status">Kies een verhaal of zet bijen in de korf; elk model laadt bij eerste gebruik en blijft daarna in de modelcache.</div>
         <div id="net-live" class="net-live" hidden aria-live="off" title="Welke sites deze run gebruikt, en wat uit de modelcache op dit toestel kwam" data-i18n-attr="title:k.netLive"></div>
+      </section>
+
+      <section>
+        <h2><span class="alleen-studio" data-i18n="k.titel">Korf</span><span class="alleen-gebruik" data-i18n="k.stappen">Stappen</span> <small id="aantal"></small></h2>
+        <div id="ketting"></div>
+        <p id="leeg" data-i18n="k.leeg">Sleep bijen uit de zwerm naar een vakje, tik op een bij, of kies een verhaal hierboven.</p>
+        <div class="row alleen-studio"><button id="wis" data-i18n="k.wis">Leeg</button><button id="deel" title="Link naar het eenvoudige scherm: alleen invoer, start en resultaat" data-i18n="k.deel" data-i18n-attr="title:k.deelTitel">Deel voor gebruikers</button><button id="deel-studio" title="Link naar deze studio, om de korf aan te passen" data-i18n="k.deelStudio" data-i18n-attr="title:k.deelStudioTitel">Deel studiolink</button><button id="korf-bewaar" title="De korf bewaren als bestand, om te delen of later te openen" data-i18n="k.korfBewaar" data-i18n-attr="title:k.korfBewaarTitel">Bewaar korf</button><button id="korf-open" title="Een korfbestand openen" data-i18n="k.korfOpen" data-i18n-attr="title:k.korfOpenTitel">Open korf</button><input id="korf-bestand" type="file" accept=".json,application/json" hidden><a id="proef" class="small" href="#" data-i18n="k.proef">Bekijk als gebruiker</a></div>
       </section>
 
       <section>

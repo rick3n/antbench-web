@@ -3,7 +3,7 @@
 import "./style.css";
 import JSZip from "jszip";
 import { $, BASE, VERSION, setStatus, setProgress, netSummary, volgNetwerk, verouderd, VEROUDERD_TEKST } from "../ui.js";
-import { MODULES, GROEPEN, RECEPTEN, SLEUTELS, byId, startpakket, llmInstelling, kiesLlm, LLM_KEUZE, claudeInstelling, zetClaude, CLAUDE_MODELLEN, VOORBEELD_SJABLOON, stemInstelling, STEMMEN, kiesStem, ontgrendelToestelstem, toestelstem, KNIPSTANDEN, knipInstelling, kiesKnip, TESTOPDRACHTEN, testInstelling, kiesTest, eigenInstelling, zetEigenLabels } from "./modules.js";
+import { MODULES, GROEPEN, RECEPTEN, SLEUTELS, byId, startpakket, llmInstelling, kiesLlm, claudeInstelling, zetClaude, CLAUDE_MODELLEN, VOORBEELD_SJABLOON, stemInstelling, STEMMEN, kiesStem, ontgrendelToestelstem, toestelstem, KNIPSTANDEN, knipInstelling, kiesKnip, TESTOPDRACHTEN, testInstelling, kiesTest, eigenInstelling, zetEigenLabels } from "./modules.js";
 import { fileToText } from "../engine.js";
 import { t, taal, tl } from "../i18n.js";
 const LOC = taal === "en" ? "en-GB" : "nl-NL";
@@ -329,6 +329,10 @@ function tekenKetting() {
   $("vraag").style.display = alleIds().some((id) => byId[id].vraag) ? "" : "none";
   $("stem-rij").style.display = alleIds().some((id) => byId[id].stem) ? "" : "none";
   $("test-rij").style.display = alleIds().some((id) => byId[id].test) ? "" : "none";
+  // Taalmodel en geheugen alleen tonen als de korf ze gebruikt: een bij die schrijft, of meer dan één bij met een model.
+  $("llm-rij").style.display = alleIds().some((id) => byId[id].llm) ? "" : "none";
+  $("llm-info").hidden = !!navigator.gpu || !alleIds().some((id) => byId[id].llm || byId[id].test);
+  $("zuinig-rij").style.display = alleIds().filter((id) => !LICHT.has(id) && !byId[id].komt).length > 1 ? "" : "none";
   $("labels-rij").style.display = alleIds().some((id) => byId[id].labels) ? "" : "none";
   $("knip-rij").style.display = alleIds().some((id) => byId[id].knip) ? "" : "none";
   $("apple-noot").style.display = geheugen.apple && alleIds().filter((id) => !LICHT.has(id) && !byId[id].komt).length > 1 ? "" : "none";
@@ -909,7 +913,7 @@ $("eigen-labels").value = eigenInstelling.labels; $("eigen-labels").oninput = (e
 $("zuinig").checked = geheugen.zuinig; $("zuinig").onchange = (e) => zetZuinig(e.target.checked);
 // --- Instellingen --------------------------------------------------------------------------
 $("llm").value = llmInstelling.maat; $("llm").onchange = (e) => kiesLlm(e.target.value); llmInstelling.luister = (m) => { $("llm").value = m; };
-$("llm-info").textContent = `(${Object.entries(LLM_KEUZE).map(([k, v]) => `${k}: ${v.replace("-q4f16_1-MLC", "")}`).join(", ")}; ${navigator.gpu ? tl("WebGPU beschikbaar; klein is de standaard, normaal vraagt veel grafisch geheugen", "WebGPU available; small is the default, normal needs a lot of graphics memory") : tl("geen WebGPU: taalmodel werkt hier niet", "no WebGPU: the language model does not work here")})`;
+$("llm-info").hidden = !!navigator.gpu;
 
 // --- Start ------------------------------------------------------------------------------------
 $("rt").textContent = tl(`${VERSION} · ${navigator.gpu ? "WebGPU beschikbaar" : "WASM (CPU)"}`, `${VERSION} · ${navigator.gpu ? "WebGPU available" : "WASM (CPU)"}`);

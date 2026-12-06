@@ -862,7 +862,7 @@ export const MODULES = [
       setStatus(tl(`${r.nieuw} nieuwe ${r.nieuw === 1 ? "vondst" : "vondsten"} gemaskeerd (${regels.length} met regels, ${model.length} van GLiNER vóór het opruimen van overlap).`, `${r.nieuw} new ${r.nieuw === 1 ? "find" : "finds"} masked (${regels.length} by rules, ${model.length} from GLiNER before removing overlap).`));
       return { pgg: r.pgg, tekst: r.tekst, origineel: p.origineel ?? p.tekst, eigenLabels: labels }; } },
   // Schrijven (taalmodel)
-  { id: "samenvatten", groep: "schrijven", naam: "Samenvatten", lev: "Qwen3 (open)", in: ["tekst"], out: ["tekst"],
+  { id: "samenvatten", llm: true, groep: "schrijven", naam: "Samenvatten", lev: "Qwen3 (open)", in: ["tekst"], out: ["tekst"],
     uitleg: "Korte samenvatting in de taal van de interface. De samenvatting gaat door als tekst; het origineel blijft bij deze bij. Lange teksten gaan in delen.",
     run: async (p) => { const r = await schrijf(p.tekst, { ...SAMENVATTEN() }); return { tekst: r.tekst, origineel: p.tekst, delen: r.delen }; } },
   { id: "toxic", groep: "begrijpen", naam: "Haatdragende taal?", lev: "Desert Ant Toxic", in: ["tekst"], out: ["toon"],
@@ -874,10 +874,10 @@ export const MODULES = [
   { id: "actiepunten", groep: "begrijpen", naam: "Actiepunten", lev: "eigen regels (geen model)", in: ["tekst"], out: ["tekst"],
     uitleg: "Haalt de zinnen eruit waarin iets moet gebeuren, gevraagd, afgesproken of besloten wordt, met de spreker erbij als die bekend is. Vaste regels, geen taalmodel: het kleine taalmodel bleek hier onbetrouwbaar.",
     run: async (p) => { const r = actiezinnen(p.tekst); return { tekst: r.length ? r.map((x) => `- ${x.wie ? `${x.wie}: ` : ""}${x.zin}`).join("\n") : "Geen actiepunten gevonden.", actiepunten: r.length, origineel: p.tekst }; } },
-  { id: "b1", groep: "schrijven", naam: "Herschrijven naar B1", lev: "Qwen3 (open)", in: ["tekst"], out: ["tekst"],
+  { id: "b1", llm: true, groep: "schrijven", naam: "Herschrijven naar B1", lev: "Qwen3 (open)", in: ["tekst"], out: ["tekst"],
     uitleg: "Dezelfde inhoud in eenvoudig Nederlands: korte zinnen, gewone woorden, u-vorm.",
     run: async (p) => { const r = await schrijf(p.tekst, { opdracht: tl("Herschrijf de tekst op taalniveau B1: korte zinnen, gewone woorden, actieve vorm, u-vorm. Zelfde inhoud, niets erbij, niets weg.", "Rewrite the text in plain English at CEFR level B1: short sentences, everyday words, active voice, address the reader as you. Same content, nothing added, nothing left out."), wijze: "per", max: 1400, stuk: 3000 }); return { tekst: r.tekst, origineel: p.tekst, delen: r.delen }; } },
-  { id: "checklist", groep: "schrijven", naam: "Checklist", lev: "Qwen3 · idee Michiel Buisman", in: ["tekst"], out: [],
+  { id: "checklist", llm: true, groep: "schrijven", naam: "Checklist", lev: "Qwen3 · idee Michiel Buisman", in: ["tekst"], out: [],
     uitleg: "Het stuk langs een checklist: doel duidelijk, besluit expliciet, structuur, jargon, leesniveau. Per punt sterren en één verbetering. De tekst zelf gaat ongewijzigd door.",
     run: async (p) => { const r = await schrijf(p.tekst, { opdracht: tl("Beoordeel het stuk op vijf punten: (1) doel in de eerste alinea, (2) besluit of vraag expliciet, (3) logische structuur, (4) jargon en afkortingen uitgelegd, (5) leesniveau. Geef per punt 1 tot 5 sterren en één concrete verbetering met een citaat. Sluit af met het belangrijkste wat eerst moet.", "Assess the document on five points: (1) purpose in the first paragraph, (2) decision or question made explicit, (3) logical structure, (4) jargon and abbreviations explained, (5) reading level. For each point give 1 to 5 stars and one concrete improvement with a quote. End with the most important thing to fix first."), wijze: "begin", max: 900 }); return { beoordeling: r.tekst + (r.afgekapt ? `\n\n${tl(`(Beoordeeld is het eerste deel van ${r.afgekapt}; het stuk is te lang om in één keer te lezen.)`, `(Only the first of ${r.afgekapt} parts was assessed; the document is too long to read in one go.)`)}` : "") }; } },
   // Vertalen
@@ -897,7 +897,7 @@ export const MODULES = [
   { id: "zoeken", groep: "samen", naam: "Zoeken met bronvermelding", lev: "EmbeddingGemma 2 (open) · idee Michiel Buisman", in: ["tekst"], out: ["tekst"], vraag: true,
     uitleg: "Stel een vraag aan je document. Zoekt op betekenis, niet op letterlijke woorden, en geeft de passages die het best passen met hun plek in het stuk. Die passages gaan door als tekst.",
     run: async (p) => { if (!p.vraag) throw new Error(VRAAG_MIST); const { passages: r, model: zoekmodelNaam } = await zoek(p.tekst, p.vraag); return { passages: r, zoekmodel: zoekmodelNaam, tekst: r.map((x, i) => `[${i + 1}] passage ${x.nr} van ${x.van}\n${x.tekst}`).join("\n\n"), origineel: p.tekst }; } },
-  { id: "antwoord", groep: "samen", naam: "Antwoord geven", lev: "Qwen3 (open)", in: ["tekst"], out: ["tekst"], vraag: true,
+  { id: "antwoord", llm: true, groep: "samen", naam: "Antwoord geven", lev: "Qwen3 (open)", in: ["tekst"], out: ["tekst"], vraag: true,
     uitleg: "Beantwoordt je vraag met alleen de tekst die binnenkomt, en noemt de passage waar het staat. Zet deze bij na Zoeken.",
     run: async (p) => { if (!p.vraag) throw new Error(VRAAG_MIST); const r = await schrijf(p.tekst, { opdracht: tl(`Beantwoord deze vraag: "${p.vraag.replace(/"/g, "'").slice(0, 300)}". Gebruik alleen de tekst. Noem achter elk feit het nummer van de passage tussen blokhaken, bijvoorbeeld [1]. Staat het antwoord er niet in, schrijf dan: Dat staat niet in de gevonden passages.`, `Answer this question: "${p.vraag.replace(/"/g, "'").slice(0, 300)}". Use only the text. After each fact, give the number of the passage in square brackets, for example [1]. If the answer is not in it, write: That is not in the passages found.`), wijze: "begin", max: 500 }); return { tekst: r.tekst, origineel: p.tekst }; } },
   // Buiten het toestel
