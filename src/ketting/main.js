@@ -2,7 +2,7 @@
 // geeft zijn resultaat door aan de volgende. Alles lokaal in de browser.
 import "./style.css";
 import JSZip from "jszip";
-import { $, BASE, VERSION, setStatus, setProgress, netSummary, verouderd, VEROUDERD_TEKST } from "../ui.js";
+import { $, BASE, VERSION, setStatus, setProgress, netSummary, volgNetwerk, verouderd, VEROUDERD_TEKST } from "../ui.js";
 import { MODULES, GROEPEN, RECEPTEN, SLEUTELS, byId, startpakket, llmInstelling, kiesLlm, LLM_KEUZE, claudeInstelling, zetClaude, CLAUDE_MODELLEN, VOORBEELD_SJABLOON, stemInstelling, STEMMEN, kiesStem, ontgrendelToestelstem, toestelstem, KNIPSTANDEN, knipInstelling, kiesKnip, TESTOPDRACHTEN, testInstelling, kiesTest, eigenInstelling, zetEigenLabels } from "./modules.js";
 import { fileToText } from "../engine.js";
 import { t, taal, tl } from "../i18n.js";
@@ -31,7 +31,7 @@ let zicht = { x: 24, y: 16, z: 1 };   // de korf als kaart: verschuiving in px e
 let laatst = null;     // de laatst geplaatste bij: zonder gekozen vakje komt de volgende rechts daarvan
 let invoer = { file: null, tekst: "", vraag: "" };
 let uitkomsten = [];   // per vakje, in uitvoeringsvolgorde: { id, ok, samenvatting, pakket (de toegevoegde velden), ms }
-let bezig = false, recorder = null, chunks = [];
+let bezig = false, recorder = null, chunks = [], stopNet = () => {};
 
 // --- Zwerm (de voorraad werkbijen) -----------------------------------------------------
 function tekenVoorraad() {
@@ -488,7 +488,7 @@ function samenvatting(m, d, pakket) {
 $("go").onclick = () => draai(0);
 /** iPhone en iPad: de ketting pauzeert en de gebruiker tikt om de volgende stap in een nieuw tabblad te laten lopen. */
 function toonVerder(i, m) {
-  bezig = false; $("progress").classList.remove("on"); setProgress(0); tekenKetting(); tekenLogboek();
+  bezig = false; stopNet(); $("progress").classList.remove("on"); setProgress(0); tekenKetting(); tekenLogboek();
   const a = $("verder");
   a.href = `${location.pathname}${location.search}#korf=${korfHash()}${gebruik ? "&u=1" : ""}`;
   a.textContent = tl(`Ga verder met stap ${i + 1} van ${stappen().length}: ${m.naam} →`, `Continue with step ${i + 1} of ${stappen().length}: ${m.naam} →`);
@@ -507,7 +507,7 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
   if (uitkomsten.slice(0, vanaf).some((u) => !u?.ok)) vanaf = 0;
   const eerder = uitkomsten.slice(0, vanaf);
   bezig = true; uitkomsten = eerder; eindpakket = null; gekozenKraal = null; tekenKetting(); tekenLogboek(); $("go").disabled = true; $("progress").classList.add("on");
-  const t0 = performance.now(); performance.clearResourceTimings();
+  const t0 = performance.now(); performance.clearResourceTimings(); stopNet(); stopNet = volgNetwerk($("net-live"));
   if (vervolg) spoorVervolg(`verder ${reden === "tabblad" ? "in een nieuw tabblad" : "na herladen"}, bij stap ${vanaf + 1}`);
   else await spoorStart(`${VERSION} · korf ${alleIds().join(",")}${vanaf ? ` vanaf stap ${vanaf + 1}` : ""} · zuinig ${geheugen.zuinig ? "aan" : "uit"} · invoer ${invoer.file ? `${soort(invoer.file)} ${grootte(invoer.file.size)} ${invoer.file.type}` : "getypte tekst"}`);
   const alle = stappen();
@@ -545,7 +545,7 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
       snap.set(alle[k].ref, p);
     }
   }
-  catch (e) { setStatus(tl(`Invoer mislukt: ${e.message}`, `Input failed: ${e.message}`)); spoorKlaar(`invoer mislukt: ${e.message}`); bezig = false; tekenKetting(); return; }
+  catch (e) { setStatus(tl(`Invoer mislukt: ${e.message}`, `Input failed: ${e.message}`)); spoorKlaar(`invoer mislukt: ${e.message}`); bezig = false; stopNet(); tekenKetting(); return; }
   spoor(`invoer gelezen${pakket.audio ? `: ${fmt(pakket.audio.duration)} audio op ${pakket.audio.sampleRate} Hz` : ""}${cellen.length ? ` · ${cellen.length} bijen` : ""}`);
   const kaal = (i) => document.querySelector(`.cel[data-i="${i}"]`);
   for (let i = vanaf; i < alle.length; i++) {
@@ -610,7 +610,7 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
   else if (geslaagd === totaal) setStatus(tl(`Korf klaar in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${net.text}${navigator.onLine ? "" : " · offline"}`, `Hive done in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${net.text}${navigator.onLine ? "" : " · offline"}`));
   $("progress").classList.remove("on"); setProgress(0);
   spoorKlaar(`einde: ${geslaagd} van ${totaal} stappen gelukt`);
-  bezig = false; tekenKetting();
+  bezig = false; stopNet(); tekenKetting();
   eindpakket = pakket; tekenLogboek();
   if (gebruik) $("eindresultaat").scrollIntoView({ block: "start", behavior: "smooth" });
   window.__pakket = pakket;

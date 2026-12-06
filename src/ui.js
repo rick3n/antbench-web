@@ -86,9 +86,57 @@ performance.setResourceTimingBufferSize?.(10000);
 const swLog = [];   // { t, type, url } uit de service worker
 navigator.serviceWorker?.addEventListener("message", (e) => {
   if (e.data?.type === "gewist") { setStatus(tl("Modelcache gewist.", "Model cache cleared.")); cacheInfo(); }
-  else if (e.data?.type === "net" && (e.data.ok === false || e.data.status >= 400)) { spoor(`netwerk: ${e.data.ok === false ? "mislukt" : `HTTP ${e.data.status}`} ${String(e.data.url).replace(/^https?:\/\//, "").slice(0, 120)}`); swLog.push({ t: performance.now(), type: e.data.type, url: e.data.url, ok: e.data.ok !== false }); }
-  else if (e.data?.type) swLog.push({ t: performance.now(), type: e.data.type, url: e.data.url, ok: e.data.ok !== false });
+  else if (e.data?.type === "net" && (e.data.ok === false || e.data.status >= 400)) { spoor(`netwerk: ${e.data.ok === false ? "mislukt" : `HTTP ${e.data.status}`} ${String(e.data.url).replace(/^https?:\/\//, "").slice(0, 120)}`); meld(e.data); }
+  else if (e.data?.type === "net" || e.data?.type === "cache") meld(e.data);
 });
+const volgers = new Set();
+function meld(d) { const x = { t: performance.now(), type: d.type, url: d.url, ok: d.ok !== false && !(d.status >= 400), bytes: d.bytes ?? 0 }; swLog.push(x); for (const f of volgers) f(x); }
+// Zonder service worker (allereerste bezoek, of een browser zonder) kijken we mee via Resource Timing. Daar ziet
+// een cachetreffer eruit als 0 bytes over de lijn bij een niet-lege inhoud; bij andere sites zonder
+// Timing-Allow-Origin is dat niet te zien en tellen we het als opgehaald.
+try {
+  new PerformanceObserver((l) => { if (navigator.serviceWorker?.controller) return;
+    for (const e of l.getEntries()) { const cache = e.transferSize === 0 && e.decodedBodySize > 0;
+      const x = { t: e.startTime, type: cache ? "cache" : "net", url: e.name, ok: true, bytes: e.decodedBodySize || e.encodedBodySize || 0 }; for (const f of volgers) f(x); } }).observe({ type: "resource", buffered: false });
+} catch {}
+
+const mb = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : b >= 1e3 ? `${Math.round(b / 1e3)} kB` : b ? `${b} B` : "");
+/**
+ * Live meekijken met het netwerk tijdens een run: per site hoeveel bestanden er opgehaald zijn en hoeveel uit de
+ * modelcache kwamen, met het laatste bestand eronder. Elke site staat er bij naam, zodat je ziet wie er
+ * meekijkt; als de modellen later van een eigen server komen, staat die er gewoon tussen.
+ * Geeft een functie terug die het meekijken stopt (het overzicht blijft staan).
+ */
+export function volgNetwerk(el) {
+  if (!el) return () => {};
+  const per = new Map(); let laatste = "", gepland = false;
+  const teken = () => {
+    gepland = false;
+    const rijen = [...per].sort((a, b) => b[1].bytes - a[1].bytes).map(([h, n]) => {
+      const li = document.createElement("li"), b = document.createElement("b"); b.textContent = h;
+      const delen = [n.net && tl(`${n.net} opgehaald`, `${n.net} fetched`) + (n.netB ? ` (${mb(n.netB)})` : ""),
+        n.cache && tl(`${n.cache} uit cache`, `${n.cache} from cache`) + (n.cacheB ? ` (${mb(n.cacheB)})` : ""),
+        n.mis && tl(`${n.mis} mislukt`, `${n.mis} failed`)].filter(Boolean);
+      li.append(b, ` ${delen.join(" · ")}`); if (n.mis) li.className = "mis"; else if (!n.net) li.className = "cache";
+      return li;
+    });
+    const ul = document.createElement("ul"); ul.append(...rijen);
+    const p = document.createElement("div"); p.className = "laatste"; p.textContent = laatste;
+    el.replaceChildren(ul, p); el.hidden = !per.size;
+  };
+  const f = (x) => {
+    let u; try { u = new URL(x.url); } catch { return; }
+    const h = u.origin === location.origin ? tl("deze site", "this site") : u.hostname;
+    const n = per.get(h) ?? { net: 0, cache: 0, mis: 0, netB: 0, cacheB: 0, bytes: 0 }; per.set(h, n);
+    if (x.type === "cache") { n.cache++; n.cacheB += x.bytes; } else if (x.ok) { n.net++; n.netB += x.bytes; } else n.mis++;
+    n.bytes += x.bytes;
+    const naam = decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() ?? u.hostname).slice(0, 60);
+    laatste = `${x.type === "cache" ? tl("uit cache", "from cache") : x.ok ? tl("opgehaald", "fetched") : tl("mislukt", "failed")}: ${h === u.hostname ? `${h} · ` : ""}${naam}${x.bytes ? ` (${mb(x.bytes)})` : ""}`;
+    if (!gepland) { gepland = true; requestAnimationFrame(teken); }
+  };
+  el.replaceChildren(); el.hidden = true; volgers.add(f);
+  return () => { volgers.delete(f); laatste = ""; teken(); };
+}
 function hostList(urls) {
   const hosts = new Map();
   for (const u of urls) { try { const h = new URL(u).hostname; if (h !== location.hostname) hosts.set(h, (hosts.get(h) ?? 0) + 1); } catch {} }
