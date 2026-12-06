@@ -204,20 +204,20 @@ const SAMENVATTEN = () => tl(
 // Elke testbij doet dezelfde klus (samenvatten) met een ander model uit WebLLM, zodat je ze kunt vergelijken.
 // Zet ze naast elkaar met allemaal de invoer als bron (zie TESTKORF). Gewicht = wat WebLLM opgeeft als
 // grafisch geheugen (q4f16, 4096 tokens context).
+// Proef Rick (6 dec 2026, laptop 16 GB): MiniCPM5 vat goed samen; Qwen3 1.7B liet de browser crashen en LFM2.5 laadde
+// traag en schreef zwak Nederlands. Die twee zijn eruit.
 export const TESTMODELLEN = [
+  ["t-minicpm5-2", "MiniCPM5 2B", "MiniCPM5-2B-q4f16_1-MLC", "OpenBMB", 1.6],
   ["t-qwen35-08", "Qwen3.5 0.8B", "Qwen3.5-0.8B-q4f16_1-MLC", "Alibaba Qwen, maart 2026", 1.6],
-  ["t-lfm25-12", "LFM2.5 1.2B", "LFM2.5-1.2B-Instruct-q4f16_1-MLC", "Liquid AI", 1.0],
   ["t-gemma3-1", "Gemma 3 1B", "gemma3-1b-it-q4f16_1-MLC", "Google", 0.7],
   ["t-qwen35-2", "Qwen3.5 2B", "Qwen3.5-2B-q4f16_1-MLC", "Alibaba Qwen, maart 2026", 2.2],
-  ["t-minicpm5-2", "MiniCPM5 2B", "MiniCPM5-2B-q4f16_1-MLC", "OpenBMB", 1.6],
   ["t-gemma4-e2b", "Gemma 4 E2B", "gemma-4-E2B-it-q4f16_1-MLC", "Google", 3.4],
   ["t-smollm3-3", "SmolLM3 3B", "SmolLM3-3B-q4f16_1-MLC", "Hugging Face", 2.1],
   ["t-ministral3-3", "Ministral 3 3B", "Ministral-3-3B-Instruct-2512-BF16-q4f16_1-MLC", "Mistral AI (Frans), december 2025", 2.9],
   ["t-phi4-mini", "Phi-4 mini", "Phi-4-mini-instruct-q4f16_1-MLC", "Microsoft", 3.4],
-  ["t-qwen3-17", tl("Qwen3 1.7B (nu: normaal)", "Qwen3 1.7B (now: normal)"), "Qwen3-1.7B-q4f16_1-MLC", "Alibaba Qwen, het model van nu", 2.0],
 ];
 /** Korf met alle testbijen op twee rijen, elk met de invoer als bron. Voor een link: #korf=TESTKORF */
-export const TESTKORF = TESTMODELLEN.map(([id], i) => `${id}.${i < 5 ? 0 : 2}.${i % 5}.in.h`).join(",");
+export const TESTKORF = TESTMODELLEN.map(([id], i) => `${id}.${i < 4 ? 0 : 2}.${i % 4}.in.h`).join(",");
 
 // --- Actiepunten met vaste regels ---------------------------------------------------
 // Proef (nov 2026): Qwen3-0.6B zei bij elke tekst "geen actiepunten", of verzon ze juist.
