@@ -34,6 +34,10 @@ const REGELS = [
   ["KENTEKEN", KENTEKEN, () => true],
   ["POSTCODE", /(?<![\p{L}\p{N}])[1-9]\d{3} ?(?!SA|SD|SS)[A-Z]{2}(?![\p{L}\p{N}])/gu, () => true],
   ["EMAIL", /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[A-Za-z]{2,}(?![\p{L}\p{N}])/gu, () => true],
+  // Datums in cijfers (9-9-64, 09/09/1964, 9.9.1964): vaak een geboortedatum, en een datum maskeren kost weinig.
+  ["DATUM", /(?<![\p{L}\p{N}\-/.])(?:0?[1-9]|[12]\d|3[01])([-/.])(?:0?[1-9]|1[0-2])\1(?:\d{2}|\d{4})(?![\p{L}\p{N}\-/]|\.\d)/gu, () => true],
+  // Een nummer direct na zaaknummer, dossiernummer, kenmerk of referentie (met of zonder dubbele punt).
+  ["ZAAKNUMMER", /(?<=\b(?:zaak|dossier|klant|cliënt|client|referentie)(?:nummer|nr\.?)\s*:?\s*|\bkenmerk\s*:?\s*)[A-Z0-9][A-Z0-9./-]{3,}(?<![./-])/giu, () => true],
   ["TELEFOON", /(?<![\p{L}\p{N}+])(?:\+31|0031|0)(?:[ -]?\(?0?\)?[ -]?)?(?:\d[ -]?){8}\d(?![\p{L}\p{N}])/gu, (m) => m.replace(/\D/g, "").length >= 10],
 ];
 /** Vondsten van de vaste regels: { start, eind, label, score: 1 }, per regel in volgorde van de tekst. */
@@ -79,29 +83,36 @@ export function maskeerSpans(tekst, spans, bestaand = []) {
 // --- 2. GLiNER -----------------------------------------------------------------------
 const GLINER = "onnx-community/gliner_multi_pii-v1";
 let gliner = null;
+/** Welke rekenversie van het model. int8 is klein maar kan door het afronden zwakker zijn; fp32 is het origineel. */
+export const GLINER_VARIANTEN = { int8: ["onnx/model_int8.onnx", "±350 MB"], fp32: ["onnx/model.onnx", "±1,2 GB"] };
 /** Woorden zoals GLiNER ze telt, met hun plek in de tekst. */
 export function woordenVan(tekst) { return [...tekst.matchAll(/\w+(?:[-_]\w+)*|\S/gu)].map((m) => [m[0], m.index, m.index + m[0].length]); }
 
-async function laadGliner() {
-  if (gliner) return gliner;
+async function laadGliner(variant = "int8") {
+  if (gliner?.variant === variant) return gliner;
+  if (gliner) { await gliner.sessie.release?.().catch?.(() => {}); gliner = null; }
+  const [pad, maat] = GLINER_VARIANTEN[variant] ?? GLINER_VARIANTEN.int8;
   const ui = await import("../ui.js"); ({ setStatus, setProgress } = ui);
-  setStatus("GLiNER laden (±350 MB bij het eerste gebruik)…");
+  setStatus(`GLiNER laden (${variant}, ${maat} bij het eerste gebruik)…`);
   const tf = await import("@huggingface/transformers");
   tf.env.allowLocalModels = false;
   const tok = await tf.AutoTokenizer.from_pretrained(GLINER);
   const cfg = await (await fetch(`https://huggingface.co/${GLINER}/resolve/main/gliner_config.json`)).json();
   const ort = await import("onnxruntime-web");
   ort.env.wasm.wasmPaths = `${ui.BASE}ort/`;
-  const r = await fetch(`https://huggingface.co/${GLINER}/resolve/main/onnx/model_int8.onnx`);
+  const r = await fetch(`https://huggingface.co/${GLINER}/resolve/main/${pad}`);
   if (!r.ok) throw new Error(`GLiNER-model niet te halen (HTTP ${r.status})`);
   const totaal = +r.headers.get("content-length") || 0, lezer = r.body.getReader(), stukken = []; let binnen = 0;
   for (;;) { const { done, value } = await lezer.read(); if (done) break; stukken.push(value); binnen += value.length; if (totaal) setProgress(binnen / totaal); }
   const bytes = new Uint8Array(binnen); let o = 0; for (const s of stukken) { bytes.set(s, o); o += s.length; }
   const sessie = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
-  return (gliner = { ort, tok, sessie, maxBreedte: cfg.max_width ?? 12 });
+  // Controle op de tokenizer: de labelmarkeringen moeten elk één token zijn, anders leest het model de labels verkeerd.
+  const ent = Array.from(tok.encode("<<ENT>>")).slice(1, -1);
+  if (ent.length !== 1) console.warn("GLiNER: <<ENT>> valt uiteen in", ent);
+  return (gliner = { ort, tok, sessie, variant, maxBreedte: cfg.max_width ?? 12 });
 }
 
-async function glinerStuk(tekst, woorden, labels, drempel) {
+async function glinerStuk(tekst, woorden, labels, drempel, beste) {
   const { ort, tok, sessie, maxBreedte } = gliner;
   const enc = (w) => { const ids = tok.encode(w); return Array.from(ids).slice(1, -1); };
   const prompt = labels.flatMap((l) => ["<<ENT>>", l]).concat("<<SEP>>");
@@ -119,25 +130,33 @@ async function glinerStuk(tekst, woorden, labels, drempel) {
   });
   const log = out.logits.data, k = labels.length, uit = [];
   for (let id = 0; id < log.length; id++) {
-    const p = 1 / (1 + Math.exp(-log[id])); if (p < drempel) continue;
+    const p = 1 / (1 + Math.exp(-log[id]));
     const start = Math.floor(id / (maxBreedte * k)) % n, eind = start + (Math.floor(id / k) % maxBreedte);
     if (eind >= n) continue;
-    uit.push({ start: woorden[start][1], eind: woorden[eind][2], label: labels[id % k], score: p });
+    const v = { start: woorden[start][1], eind: woorden[eind][2], label: labels[id % k], score: p };
+    // De beste kandidaat per label onthouden, ook onder de drempel: zo zie je hoe dicht het model erbij zat.
+    if (!(beste[v.label]?.score >= p)) beste[v.label] = { ...v, tekst: tekst.slice(v.start, v.eind) };
+    if (p >= drempel) uit.push(v);
   }
   return uit;
 }
 
-/** GLiNER over de hele tekst, in stukken van hooguit 200 woorden (het model leest maximaal 512 tokens, de labels tellen mee). */
-export async function glinerVondsten(tekst, labels, drempel = 0.5) {
-  if (!labels.length) return [];
-  await laadGliner();
+/**
+ * GLiNER over de hele tekst, in stukken van hooguit 200 woorden (het model leest maximaal 512 tokens, de labels tellen
+ * mee). Geeft de vondsten boven de drempel en per label de beste kandidaat, ook als die eronder bleef.
+ */
+export async function glinerVondsten(tekst, labels, { drempel = 0.4, variant = "int8" } = {}) {
+  const beste = {};
+  if (!labels.length) return { vondsten: [], beste };
+  await laadGliner(variant);
   const woorden = woordenVan(tekst), uit = [];
   for (let i = 0; i < woorden.length; i += 200) {
     setStatus(`GLiNER zoekt: woord ${i + 1} tot ${Math.min(i + 200, woorden.length)} van ${woorden.length}…`); setProgress(i / woorden.length);
-    uit.push(...(await glinerStuk(tekst, woorden.slice(i, i + 200), labels, drempel)));
+    uit.push(...(await glinerStuk(tekst, woorden.slice(i, i + 200), labels, drempel, beste)));
   }
-  return uit;
+  return { vondsten: uit, beste };
 }
 
-export const STANDAARD_LABELS = "persoon, organisatie, adres, geboortedatum, zaaknummer";
+// Engelse labels: het model is meertalig in de tekst, maar leerde zijn labels in het Engels.
+export const STANDAARD_LABELS = "person, organization, street address, date of birth, case number";
 export const leesLabels = (t) => (t ?? "").split(/[,;\n]/).map((x) => x.trim()).filter((x) => x.length >= 2).slice(0, 25);
