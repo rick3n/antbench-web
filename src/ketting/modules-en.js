@@ -15,10 +15,10 @@ export const KRALEN_EN = {
   gist: ["Topics", "What the text is about, out of 36 topics. Adds a label; the text itself passes through unchanged."],
   redact: ["Mask personal data", "Names, addresses and numbers become [PLACEHOLDERS]. The same name always gets the same number. Names from your own name list are always masked, even if the model misses them. The masked text goes on to the next bee."],
   "pgg-eigen": ["Search custom labels", "Search with labels in plain language: national ID number, licence plate, case number. Coming."],
-  samenvatten: ["Summarise", "Short summary, in Dutch. The summary goes on as text; the original stays with this bee. Long texts are done in parts."],
+  samenvatten: ["Summarise", "Short summary, in English. The summary goes on as text; the original stays with this bee. Long texts are done in parts."],
   toxic: ["Hate speech?", "Flags hateful, abusive or threatening language, in 35 languages. Adds a label; the text itself passes through unchanged. Meant as a first sieve, not a verdict."],
   actiepunten: ["Action items", "Pulls out the sentences in which something has to happen, is asked, agreed or decided, with the speaker if known. Fixed rules, no language model: the small language model proved unreliable here."],
-  b1: ["Rewrite to B1", "The same content in plain Dutch (CEFR level B1): short sentences, everyday words, polite form."],
+  b1: ["Rewrite to B1", "The same content in plain English (CEFR level B1): short sentences, everyday words, active voice."],
   checklist: ["Checklist", "Runs the document past a checklist: clear purpose, explicit decision, structure, jargon, reading level. Stars and one improvement per point. The text itself passes through unchanged."],
   "nl-en": ["To English", "Dutch → English, sentence by sentence, on the device. If the language is already known to be English, the text passes through unchanged."],
   "en-nl": ["To Dutch", "English → Dutch, sentence by sentence, on the device. If the language is already known to be Dutch, the text passes through unchanged."],
@@ -40,7 +40,7 @@ export const LEV_EN = {
   "lokaal, geen model": "local, no model",
 };
 
-export const GROEPEN_EN = { lezen: "Read", luisteren: "Listen", kijken: "Look", begrijpen: "Understand", schrijven: "Write", vertalen: "Translate", spreken: "Speak", samen: "Together", buiten: "Off the device" };
+export const GROEPEN_EN = { lezen: "Read", luisteren: "Listen", kijken: "Look", begrijpen: "Understand", schrijven: "Write", vertalen: "Translate", spreken: "Speak", samen: "Together", buiten: "Off the device", test: "Test bees" };
 
 export const SLEUTELS_EN = {
   tekst: "text", audio: "audio", beeld: "image", woorden: "timed words", sprekers: "speakers", stopwoorden: "filler words", toon: "tone",
@@ -48,6 +48,7 @@ export const SLEUTELS_EN = {
 };
 
 export const RECEPTEN_EN = {
+  modellen: "Compare small models",
   notulen: "Meeting → minutes", brief: "Scanned letter", woo: "Redact an FOI document", inspraak: "Public consultation responses",
   inspectie: "Inspection photo", hoorzitting: "Hearing", idee: "Test an AI idea", memo: "Memo ready?", burgerbrief: "Letter to residents in B1",
   anderstalig: "Letter in another language", verslag: "Meeting → report with Claude", teamgeheugen: "Ask a document", voorlezen: "Read a decision aloud",
