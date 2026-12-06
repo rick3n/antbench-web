@@ -20,6 +20,12 @@ test("regels vinden vaste vormen", () => {
     ["POSTCODE", "1234 AB"], ["EMAIL", "jan@voorbeeld.nl"], ["TELEFOON", "06-12345678"],
   ]);
 });
+test("datum en zaaknummer", () => {
+  const t = "Rick van 9-9-64 heeft zaaknummer 235666, kenmerk: AB-2026/12. Om 10.30 uur, versie 1.2.3, op 31/12/2026.";
+  assert.deepEqual(regelVondsten(t).map((x) => [x.label, t.slice(x.start, x.eind)]), [
+    ["DATUM", "9-9-64"], ["DATUM", "31/12/2026"], ["ZAAKNUMMER", "235666"], ["ZAAKNUMMER", "AB-2026/12"],
+  ]);
+});
 test("maskeren: zelfde tekst zelfde nummer, Redact-plaatshouders blijven, nummering loopt door", () => {
   const t = "[PERSOON_1] woont op 1234 AB. Mevrouw de Vries belde. De Vries en Bakker; postcode 1234AB.";
   const vind = (s, label, score = 0.8) => { const i = t.indexOf(s); return { start: i, eind: i + s.length, label, score }; };
