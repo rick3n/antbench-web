@@ -3,7 +3,7 @@
 import "./style.css";
 import JSZip from "jszip";
 import { $, BASE, VERSION, setStatus, setProgress, netSummary, verouderd, VEROUDERD_TEKST } from "../ui.js";
-import { MODULES, GROEPEN, RECEPTEN, SLEUTELS, byId, startpakket, llmInstelling, kiesLlm, LLM_KEUZE, claudeInstelling, zetClaude, CLAUDE_MODELLEN, VOORBEELD_SJABLOON, stemInstelling, STEMMEN, kiesStem, ontgrendelToestelstem, toestelstem, KNIPSTANDEN, knipInstelling, kiesKnip, TESTOPDRACHTEN, testInstelling, kiesTest } from "./modules.js";
+import { MODULES, GROEPEN, RECEPTEN, SLEUTELS, byId, startpakket, llmInstelling, kiesLlm, LLM_KEUZE, claudeInstelling, zetClaude, CLAUDE_MODELLEN, VOORBEELD_SJABLOON, stemInstelling, STEMMEN, kiesStem, ontgrendelToestelstem, toestelstem, KNIPSTANDEN, knipInstelling, kiesKnip, TESTOPDRACHTEN, testInstelling, kiesTest, eigenInstelling, zetEigenLabels } from "./modules.js";
 import { fileToText } from "../engine.js";
 import { t, taal, tl } from "../i18n.js";
 const LOC = taal === "en" ? "en-GB" : "nl-NL";
@@ -329,6 +329,7 @@ function tekenKetting() {
   $("vraag").style.display = alleIds().some((id) => byId[id].vraag) ? "" : "none";
   $("stem-rij").style.display = alleIds().some((id) => byId[id].stem) ? "" : "none";
   $("test-rij").style.display = alleIds().some((id) => byId[id].test) ? "" : "none";
+  $("labels-rij").style.display = alleIds().some((id) => byId[id].labels) ? "" : "none";
   $("knip-rij").style.display = alleIds().some((id) => byId[id].knip) ? "" : "none";
   $("apple-noot").style.display = geheugen.apple && alleIds().filter((id) => !LICHT.has(id) && !byId[id].komt).length > 1 ? "" : "none";
   // gebruikersscherm: alleen de invoer tonen die deze korf nodig heeft
@@ -904,6 +905,7 @@ const toonEigen = () => { $("test-eigen").style.display = testInstelling.opdrach
 $("test-opdracht").value = testInstelling.opdracht; $("test-eigen").value = testInstelling.eigen; toonEigen();
 $("test-opdracht").onchange = (e) => { kiesTest("opdracht", e.target.value); toonEigen(); };
 $("test-eigen").oninput = (e) => kiesTest("eigen", e.target.value);
+$("eigen-labels").value = eigenInstelling.labels; $("eigen-labels").oninput = (e) => zetEigenLabels(e.target.value);
 $("zuinig").checked = geheugen.zuinig; $("zuinig").onchange = (e) => zetZuinig(e.target.checked);
 // --- Instellingen --------------------------------------------------------------------------
 $("llm").value = llmInstelling.maat; $("llm").onchange = (e) => kiesLlm(e.target.value); llmInstelling.luister = (m) => { $("llm").value = m; };

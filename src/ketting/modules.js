@@ -11,6 +11,7 @@ import { spoor } from "../spoor.js";
 import { taal, tl } from "../i18n.js";
 import { supertonic, SUPERTONIC_STEMMEN } from "./supertonic.js";
 import { herhalingWeg } from "./herhaling.js";
+import { regelVondsten, maskeerSpans, glinerVondsten, leesLabels, STANDAARD_LABELS } from "./eigenlabels.js";
 import { KRALEN_EN, LEV_EN, GROEPEN_EN, SLEUTELS_EN, RECEPTEN_EN, KNIPSTANDEN_EN, STEMMEN_EN, BEWARING_EN } from "./modules-en.js";
 import { metTijden, leesNamenlijst, maskeerNamenlijst } from "./transcript.js";
 import { model, actions, geheugen, vozApart, decodeAudio, downsample, toWav, imageToPixels, voorOcr, fileToText, fmt, vervaagGezichten, TOXIC_NL } from "../engine.js";
@@ -227,6 +228,9 @@ export const TESTOPDRACHTEN = {
 const bewaardeTest = (k, d) => { try { return localStorage.getItem(`antbench.test.${k}`) ?? d; } catch { return d; } };
 export const testInstelling = { opdracht: TESTOPDRACHTEN[bewaardeTest("opdracht", "")] ? bewaardeTest("opdracht", "") : "samenvatten", eigen: bewaardeTest("eigen", "") };
 export function kiesTest(k, v) { testInstelling[k] = v; try { localStorage.setItem(`antbench.test.${k}`, v); } catch {} }
+// Labels voor Eigen labels zoeken, bewaard op dit toestel.
+export const eigenInstelling = { labels: (() => { try { return localStorage.getItem("antbench.eigen.labels") ?? STANDAARD_LABELS; } catch { return STANDAARD_LABELS; } })() };
+export function zetEigenLabels(v) { eigenInstelling.labels = v; try { localStorage.setItem("antbench.eigen.labels", v); } catch {} }
 
 // Elke testbij doet dezelfde klus (de testopdracht hierboven) met een ander model uit WebLLM, zodat je ze kunt vergelijken.
 // Zet ze naast elkaar met allemaal de invoer als bron (zie TESTKORF). Gewicht = wat WebLLM opgeeft als
@@ -849,8 +853,14 @@ export const MODULES = [
       // de eigen namenlijst wint altijd: wat het model miste (of wat verhaspeld in de lijst staat) wordt alsnog gemaskeerd
       const e = maskeerNamenlijst(z.tekst, z.items.map((i) => ({ label: i.label, placeholder: i.placeholder, original: i.original })), leesNamenlijst(claudeInstelling.namenlijst));
       return { pgg: e.pgg, tekst: e.tekst, origineel: p.tekst, rollen: e.rollen, uitNamenlijst: e.extra }; } },
-  { id: "pgg-eigen", groep: "begrijpen", naam: "Eigen labels zoeken", lev: "GLiNER (open)", in: ["tekst"], out: ["pgg"], komt: true,
-    uitleg: "Zoeken op labels in gewone taal: BSN, kenteken, zaaknummer. Komt." },
+  { id: "pgg-eigen", groep: "begrijpen", naam: "Eigen labels zoeken", lev: "regels + GLiNER (open)", in: ["tekst"], out: ["pgg", "tekst"], labels: true,
+    uitleg: "Maskeert wat jij opgeeft, in gewone taal: persoon, zaaknummer, geboortedatum. BSN (met elfproef), IBAN, kenteken, postcode, e-mail en telefoonnummer vindt hij met vaste regels, zonder model. De rest zoekt GLiNER (gliner_multi_pii-v1, Apache 2.0, ±350 MB bij het eerste gebruik): dat model wijst plekken in de tekst aan en kan dus niets verzinnen. Na Persoonsgegevens maskeren vult hij aan wat Redact miste, met doorlopende nummers, zodat Namen terugzetten alles terugzet.",
+    run: async (p) => {
+      const labels = leesLabels(eigenInstelling.labels), regels = regelVondsten(p.tekst);
+      const model = labels.length ? await glinerVondsten(p.tekst, labels) : [];
+      const r = maskeerSpans(p.tekst, [...regels, ...model], p.pgg ?? []);
+      setStatus(tl(`${r.nieuw} nieuwe ${r.nieuw === 1 ? "vondst" : "vondsten"} gemaskeerd (${regels.length} met regels, ${model.length} van GLiNER vóór het opruimen van overlap).`, `${r.nieuw} new ${r.nieuw === 1 ? "find" : "finds"} masked (${regels.length} by rules, ${model.length} from GLiNER before removing overlap).`));
+      return { pgg: r.pgg, tekst: r.tekst, origineel: p.origineel ?? p.tekst, eigenLabels: labels }; } },
   // Schrijven (taalmodel)
   { id: "samenvatten", groep: "schrijven", naam: "Samenvatten", lev: "Qwen3 (open)", in: ["tekst"], out: ["tekst"],
     uitleg: "Korte samenvatting in de taal van de interface. De samenvatting gaat door als tekst; het origineel blijft bij deze bij. Lange teksten gaan in delen.",
