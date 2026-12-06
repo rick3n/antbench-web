@@ -238,3 +238,10 @@ body.gebruik .vak.cel.past-niet .hex { background: var(--inkt, #1E2340); }
 body.gebruik #ketting .korfkaart { height: auto; overflow: visible; background: none; cursor: default; touch-action: auto; }
 body.gebruik #ketting .korfkaart .korf { position: static; transform: none !important; }
 body.gebruik .vak { height: auto; }
+/* Live netwerkoverzicht onder de status: per site opgehaald / uit cache, en het laatste bestand. */
+.net-live { font-size: .78rem; opacity: .8; margin-top: .35rem; font-variant-numeric: tabular-nums; }
+.net-live ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .15rem 1rem; }
+.net-live li.cache b { color: var(--groen, #2e7d32); }
+.net-live li.mis b { color: var(--rood, #c62828); }
+.net-live .laatste { opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.net-live .laatste:empty { display: none; }
