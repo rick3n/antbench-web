@@ -1,4 +1,5 @@
-// Supertonic 3 (Supertone): voorlezen in de browser, 31 talen waaronder Nederlands, tien stemmen.
+// Supertonic 3 (Supertone): voorlezen in de browser, 31 talen waaronder Nederlands. Het model heeft tien stemmen;
+// na de proef van Rick (6 dec 2026) blijven vrouw 5, man 1 en man 5 over, met een internationale naam.
 //
 // De rekenstappen volgen het web-voorbeeld van supertone-inc/supertonic (web/helper.js, MIT-licentie,
 // Copyright (c) Supertone Inc.), hier ingekort en met platte Float32Arrays in plaats van geneste lijsten.
@@ -10,7 +11,8 @@ let setStatus = () => {}, setProgress = () => {};
 
 const REVISIE = "aafc6e32416a594460b32413efc49d7fe4ce6d46";
 const BRON = `https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/${REVISIE}`;
-export const SUPERTONIC_STEMMEN = ["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"];
+export const SUPERTONIC_NAMEN = { F5: "Emma", M1: "Lucas", M5: "Noah" };
+export const SUPERTONIC_STEMMEN = Object.keys(SUPERTONIC_NAMEN);
 
 let motor = null;   // { ort, cfg, indexer, dp, enc, vec, voc, aanbieder }
 const stijlen = {};

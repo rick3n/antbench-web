@@ -9,7 +9,7 @@
 import { BASE, setProgress, setStatus } from "../ui.js";
 import { spoor } from "../spoor.js";
 import { taal, tl } from "../i18n.js";
-import { supertonic, SUPERTONIC_STEMMEN } from "./supertonic.js";
+import { supertonic, SUPERTONIC_NAMEN } from "./supertonic.js";
 import { herhalingWeg } from "./herhaling.js";
 import { regelVondsten, maskeerSpans, glinerVondsten, leesLabels, STANDAARD_LABELS } from "./eigenlabels.js";
 import { KRALEN_EN, LEV_EN, GROEPEN_EN, SLEUTELS_EN, RECEPTEN_EN, KNIPSTANDEN_EN, STEMMEN_EN, BEWARING_EN } from "./modules-en.js";
@@ -749,9 +749,10 @@ export function krantStukken(bron, indeling) {
 // --- Voorlezen (Piper, Supertonic) ---------------------------------------------------
 // Drie soorten stemmen. Nathalie (Piper, Vlaams) draait in de browser en levert een wav. De stem van het toestel klinkt
 // vaak natuurlijker, maar kan alleen afspelen: de browser geeft het geluid niet als bestand terug.
-// Supertonic 3 (wens Rick 6 dec 2026): tien stemmen, Nederlands, draait ook zonder grafische kaart. Model ±400 MB.
-export const STEMMEN = { "nl_BE-nathalie-medium": "Nathalie (Vlaams) · maakt een wav-bestand",
-  ...Object.fromEntries(SUPERTONIC_STEMMEN.map((x) => [`st-${x}`, `Supertonic 3 · ${x[0] === "F" ? "vrouw" : "man"} ${x[1]} · wav, ±400 MB`])),
+// Supertonic 3 (wens Rick 6 dec 2026): drie van de tien stemmen (keuze Rick na de proef), Nederlands, draait ook
+// zonder grafische kaart. Model ±400 MB. Nathalie blijft de voorkeur en de standaard.
+export const STEMMEN = { "nl_BE-nathalie-medium": "Nathalie (Vlaams) · voorkeur · maakt een wav-bestand",
+  ...Object.fromEntries(Object.entries(SUPERTONIC_NAMEN).map(([x, naam]) => [`st-${x}`, `${naam} (${x[0] === "F" ? "vrouw" : "man"}) · Supertonic 3 · wav, ±400 MB`])),
   toestel: "Stem van dit toestel · alleen afspelen" };
 const bewaardeStem = (() => { try { return localStorage.getItem("antbench.stem"); } catch { return null; } })();
 export const stemInstelling = { stem: STEMMEN[bewaardeStem] ? bewaardeStem : "nl_BE-nathalie-medium" };
@@ -889,7 +890,7 @@ export const MODULES = [
     run: async (p) => (p.taal === "nl" ? { overgeslagen: "de tekst is al Nederlands" } : { tekst: await vertaal(p.tekst, "en-nl"), taal: "nl", origineel: p.tekst }) },
   // Spreken
   { id: "voorlezen", groep: "spreken", naam: "Voorlezen", lev: "Piper of Supertonic 3 (open), of de stem van het toestel", in: ["tekst"], out: ["spraak"], stem: true,
-    uitleg: "Leest de tekst voor. Nathalie (Vlaams, Piper) en de tien stemmen van Supertonic 3 draaien in de browser en leveren een wav-bestand van de eerste 3000 tekens; Supertonic haalt de eerste keer ±400 MB op. Supertonic valt onder de licentie OpenRAIL-M: niet gebruiken om te misleiden of iemand na te bootsen zonder toestemming, en wie de spraak publiceert, vermeldt dat een computer hem maakte. De stem van het toestel klinkt vaak natuurlijker, maar speelt alleen af.",
+    uitleg: "Leest de tekst voor. Nathalie (Vlaams, Piper) is de voorkeur. Zij en de drie stemmen van Supertonic 3 (Emma, Lucas, Noah) draaien in de browser en leveren een wav-bestand van de eerste 3000 tekens; Supertonic haalt de eerste keer ±400 MB op. Supertonic valt onder de licentie OpenRAIL-M: niet gebruiken om te misleiden of iemand na te bootsen zonder toestemming, en wie de spraak publiceert, vermeldt dat een computer hem maakte. De stem van het toestel klinkt vaak natuurlijker, maar speelt alleen af.",
     run: async (p) => (stemInstelling.stem === "toestel" ? { voorgelezen: await toestelstem(p.tekst), voorleestekst: p.tekst } : { spraak: await voorlezen(p.tekst) }) },
   // Samen
   { id: "vragenlijst", groep: "samen", naam: "Willen / mogen / kunnen", lev: "idee Michiel Buisman (AIUE)", in: ["tekst"], out: ["tekst"], komt: true,
