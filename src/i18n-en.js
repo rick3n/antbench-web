@@ -98,6 +98,8 @@ export const EN = {
   "k.stem": "Reading voice",
   "k.testOpdracht": "Instruction for the test bees",
   "k.testTitel": "All test bees get the same instruction, so you can compare the models fairly.",
+  "k.labels": "Labels to search for",
+  "k.labelsTitel": "Commas between the labels. Plain language works, in Dutch too; the model is multilingual.",
   "k.testEigenPh": "Your instruction, for example: Write a short email to the participants with the agreements.",
   "k.claudeKop": "Report by Claude",
   "k.claudeUitleg": "This bee sends text to Anthropic; the rest of the hive stays on this device.",
