@@ -10,6 +10,7 @@ import { BASE, setProgress, setStatus } from "../ui.js";
 import { spoor } from "../spoor.js";
 import { taal, tl } from "../i18n.js";
 import { supertonic, SUPERTONIC_STEMMEN } from "./supertonic.js";
+import { herhalingWeg } from "./herhaling.js";
 import { KRALEN_EN, LEV_EN, GROEPEN_EN, SLEUTELS_EN, RECEPTEN_EN, KNIPSTANDEN_EN, STEMMEN_EN, BEWARING_EN } from "./modules-en.js";
 import { metTijden, leesNamenlijst, maskeerNamenlijst } from "./transcript.js";
 import { model, actions, geheugen, vozApart, decodeAudio, downsample, toWav, imageToPixels, voorOcr, fileToText, fmt, vervaagGezichten, TOXIC_NL } from "../engine.js";
@@ -121,7 +122,7 @@ async function vraag(systeem, gebruiker, maxTokens = 700, poging = 0, eigen = nu
   try {
     const r = await e.chat.completions.create({
       messages: [{ role: "system", content: systeem }, { role: "user", content: gebruiker }],
-      temperature: 0.2, max_tokens: maxTokens, extra_body: { enable_thinking: false },
+      temperature: 0.2, max_tokens: maxTokens, repetition_penalty: 1.1, extra_body: { enable_thinking: false },
     });
     return (r.choices[0].message.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
   } catch (err) {
@@ -172,7 +173,7 @@ async function schrijfStuk(opdracht, tekst, maxTokens, model = null) {
   const gebruiker = `<tekst>\n${tekst}\n</tekst>`;
   for (let poging = 0; poging < 2; poging++) {
     const ruw = await vraag(systeem, poging ? `${gebruiker}\n\n${tl("Geef nu alleen het resultaat.", "Now give only the result, in English.")}` : gebruiker, maxTokens, 0, model);
-    const schoon = ruw.replace(/<\/?tekst>/g, "").replace(/^\s*(resultaat|antwoord|hier is[^\n:]*|result|answer|summary|here is[^\n:]*)\s*:\s*/i, "").trim();
+    const schoon = herhalingWeg(ruw).tekst.replace(/<\/?tekst>/g, "").replace(/^\s*(resultaat|antwoord|hier is[^\n:]*|result|answer|summary|here is[^\n:]*)\s*:\s*/i, "").trim();
     if (!isEcho(schoon, opdracht)) return schoon;
   }
   throw new Error(tl("het taalmodel gaf de opdracht terug in plaats van een antwoord; probeer het opnieuw of kies een korter stuk tekst", "the language model returned the instruction instead of an answer; try again or choose a shorter piece of text"));
@@ -232,6 +233,7 @@ export function kiesTest(k, v) { testInstelling[k] = v; try { localStorage.setIt
 // grafisch geheugen (q4f16, 4096 tokens context).
 // Proef Rick (6 dec 2026, laptop 16 GB): MiniCPM5 vat goed samen; Qwen3 1.7B liet de browser crashen en LFM2.5 laadde
 // traag en schreef zwak Nederlands. Die twee zijn eruit. Gemma 3 1B deed het ook goed.
+// Phi-4 mini ook eruit: 220 s rekenen, geheugen tot 12 GB, en dezelfde alinea zes keer achter elkaar.
 export const TESTMODELLEN = [
   ["t-minicpm5-2", "MiniCPM5 2B", "MiniCPM5-2B-q4f16_1-MLC", "OpenBMB", 1.6],
   ["t-gemma3-1", "Gemma 3 1B", "gemma3-1b-it-q4f16_1-MLC", "Google", 0.7],
@@ -240,7 +242,6 @@ export const TESTMODELLEN = [
   ["t-gemma4-e2b", "Gemma 4 E2B", "gemma-4-E2B-it-q4f16_1-MLC", "Google", 3.4],
   ["t-smollm3-3", "SmolLM3 3B", "SmolLM3-3B-q4f16_1-MLC", "Hugging Face", 2.1],
   ["t-ministral3-3", "Ministral 3 3B", "Ministral-3-3B-Instruct-2512-BF16-q4f16_1-MLC", "Mistral AI (Frans), december 2025", 2.9],
-  ["t-phi4-mini", "Phi-4 mini", "Phi-4-mini-instruct-q4f16_1-MLC", "Microsoft", 3.4],
   // Tweede ronde (6 dec 2026): Gemma 3 1B deed het ook goed, dus nog een paar van dezelfde orde erbij.
   ["t-gemma2-2", "Gemma 2 2B", "gemma-2-2b-it-q4f16_1-MLC", "Google", 1.9],
   ["t-llama32-1", "Llama 3.2 1B", "Llama-3.2-1B-Instruct-q4f16_1-MLC", "Meta", 0.9],
