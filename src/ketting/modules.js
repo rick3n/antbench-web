@@ -16,7 +16,7 @@ import { model, actions, geheugen, vozApart, decodeAudio, downsample, toWav, ima
 // --- Sleutels van het doorgeefpakket (voor uitleg en kleur) ---------------------
 export const SLEUTELS = {
   tekst: "tekst", audio: "audio", beeld: "beeld", woorden: "woorden met tijd", sprekers: "sprekers", stopwoorden: "stopwoordjes", toon: "toon",
-  taal: "taal", onderwerpen: "onderwerpen", pgg: "persoonsgegevens", tags: "trefwoorden", spraak: "spraak (wav)",
+  taal: "taal", onderwerpen: "onderwerpen", pgg: "persoonsgegevens", tags: "trefwoorden", spraak: "spraak (wav)", krant: "kolommen",
 };
 
 export const GROEPEN = [
@@ -449,19 +449,45 @@ function namenTerug(p) {
 
 // --- OCR (Tesseract.js, Nederlands) -----------------------------------------------
 let ocrWorker = null;
-async function ocr(blob) {
+async function ocrWerker() {
   if (!ocrWorker) {
     setStatus("OCR laden (Tesseract, Nederlands)…");
     const { createWorker } = await import("tesseract.js");
     ocrWorker = await createWorker("nld", 1, { workerPath: `${BASE}tess/worker.min.js`, corePath: `${BASE}tess/`, langPath: `${BASE}tess/lang/`, gzip: true,
       logger: (m) => { if (m.status === "recognizing text") setProgress(m.progress); } });
   }
+  return ocrWorker;
+}
+async function ocr(blob, krant = null) {
+  await ocrWerker();
   setStatus("Foto klaarmaken voor het lezen (rechtzetten, schaduw weg)…");
   let beeld = await voorOcr(blob);
+  // Indeling gevonden door de bij Krantenkolommen: kop, dan elke kolom apart, dan wat eronder staat.
+  if (krant?.delen) {
+    const stukken = krantStukken(beeld, krant), delen = [], ruwe = []; let weg = 0, zeker = 0;
+    // Een stukje kolom is één blok tekst: Tesseract niet zelf laten indelen (dan hakt hij een gebogen regel in stukken).
+    await ocrWorker.setParameters({ tessedit_pageseg_mode: "6" });
+    let n = 0;
+    for (const [i, c] of stukken.entries()) {
+      const stukjes = krant.regel ? kolomStukjes(c, krant.regel * beeld.height) : [c], teksten = [];
+      for (const st of stukjes) {
+        setStatus(tl(`Stuk ${i + 1} van ${stukken.length} lezen…`, `Reading part ${i + 1} of ${stukken.length}…`)); setProgress((i + teksten.length / stukjes.length) / stukken.length);
+        const r = await leesStuk(st, false);
+        teksten.push(r.tekst); ruwe.push(r.ruw); weg += r.weggelaten; zeker += r.zekerheid; n++;
+      }
+      const t = plakStukjes(teksten); if (t) delen.push(t);
+    }
+    await ocrWorker.setParameters({ tessedit_pageseg_mode: "3" });
+    return { tekst: delen.join("\n\n"), ruw: ruwe.join("\n\n"), uitgesneden: false, weggelaten: weg, zekerheid: Math.round(zeker / Math.max(1, n)), kolommen: krant.kolommen };
+  }
+  return leesStuk(beeld);
+}
+async function leesStuk(beeld, uitsnijden = true) {
   // Eerste keer lezen om te zien waar de tekst staat; staat er een buurkolom of rand omheen,
   // dan alleen de hoofdkolom uitsnijden en die opnieuw lezen. Dat scheelt het meest.
   let { data } = await ocrWorker.recognize(beeld, {}, { blocks: true });
-  const ruw = data.text.trim(), k = data.blocks?.length ? kolomVan(data.blocks, beeld.width, beeld.height) : null;
+  // (een losse kolom: Tesseract kiest zelf de indeling; kolomVan haalt flarden van de buurkolom weg)
+  const ruw = data.text.trim(), k = uitsnijden && data.blocks?.length ? kolomVan(data.blocks, beeld.width, beeld.height) : null;
   if (k) {
     setStatus("Hoofdkolom gevonden; die wordt apart gelezen…");
     const c = document.createElement("canvas"); c.width = k.x1 - k.x0; c.height = k.y1 - k.y0;
@@ -539,6 +565,151 @@ export function opschonen(blocks) {
   return { tekst: uit.join("\n\n").trim(), weggelaten: totaal - over };
 }
 
+// --- Krantenkolommen --------------------------------------------------------------
+// Tesseract leest een krant met meerdere kolommen vaak regel voor regel dwars over alle kolommen heen.
+// Daarom eerst de indeling bepalen uit de woordvakjes van een eerste leesbeurt (een kolomlijn, de zwarte
+// balk bij een streamer of een scheve foto zitten dan niet in de weg):
+//  1. Banden van een regel of acht hoog; in elke band de stroken waar geen enkel woord staat. Een goot
+//     tussen kolommen is zo'n strook die band na band terugkomt.
+//  2. Per goot een rechte lijn door de banden (x = a + b·y), zodat een scheef gefotografeerde krant ook klopt.
+//  3. Boven en onder: regels waarvan een woord over de goot heen loopt (de kop, een brede intro) horen bij
+//     een strook over de hele breedte, die apart en eerst gelezen wordt.
+const woordenVan = (blocks) => blocks.flatMap((b) => b.paragraphs ?? []).flatMap((p) => p.lines ?? []).flatMap((l) => l.words ?? [])
+  .filter((x) => alnum(x.text).length >= 2 && x.confidence >= 40).map((x) => x.bbox);
+export function krantIndeling(blocks, W, H) {
+  const ww = woordenVan(blocks); if (ww.length < 30) return null;
+  const h = med(ww.map((b) => b.y1 - b.y0)), band = 12 * h, stap = Math.max(1, Math.round(h / 4));
+  const gaten = [];
+  for (let y = 0; y < H; y += band / 2) {
+    const inBand = ww.filter((b) => (b.y0 + b.y1) / 2 >= y && (b.y0 + b.y1) / 2 < y + band);
+    if (new Set(inBand.map((b) => Math.round(b.y0 / (1.2 * h)))).size < 4) continue;   // minstens vier regels
+    const links = Math.min(...inBand.map((b) => b.x0)), rechts = Math.max(...inBand.map((b) => b.x1));
+    const n = Math.ceil((rechts - links) / stap), bezet = new Uint8Array(n);
+    for (const b of inBand) for (let i = Math.floor((b.x0 - links) / stap); i < Math.ceil((b.x1 - links) / stap); i++) bezet[i] = 1;
+    for (let i = 0; i < n;) {
+      if (bezet[i]) { i++; continue; }
+      let j = i; while (j < n && !bezet[j]) j++;
+      if ((j - i) * stap >= 0.9 * h && i > 0 && j < n) gaten.push({ x: links + ((i + j) / 2) * stap, y: y + band / 2, y0: y, y1: y + band });
+      i = j;
+    }
+  }
+  // gaten die onder elkaar liggen horen bij dezelfde goot
+  const goten = [];
+  for (const g of gaten.sort((a, b) => a.x - b.x)) {
+    const bij = goten.find((t) => Math.abs(t.at(-1).x - g.x) < 3 * h && !t.some((q) => q.y === g.y));
+    if (bij) bij.push(g); else goten.push([g]);
+  }
+  const lijnen = goten.filter((t) => t.length >= 3).map((t) => {
+    const my = t.reduce((s, q) => s + q.y, 0) / t.length, mx = t.reduce((s, q) => s + q.x, 0) / t.length;
+    const sxy = t.reduce((s, q) => s + (q.y - my) * (q.x - mx), 0), syy = t.reduce((s, q) => s + (q.y - my) ** 2, 0);
+    const b = syy ? sxy / syy : 0;
+    return { a: mx - b * my, b, y0: Math.min(...t.map((q) => q.y0)), y1: Math.max(...t.map((q) => q.y1)) };
+  }).sort((p, q) => p.a + p.b * H / 2 - (q.a + q.b * H / 2));
+  if (!lijnen.length) return null;
+  // Het kolomvlak: zo ver omhoog en omlaag als geen woord over een goot heen loopt.
+  const kruist = (b) => lijnen.some((l) => { const x = l.a + l.b * (b.y0 + b.y1) / 2; return b.x0 < x - 0.2 * h && b.x1 > x + 0.2 * h; });
+  let top = Math.min(...lijnen.map((l) => l.y0)), onder = Math.max(...lijnen.map((l) => l.y1));
+  const kruisers = ww.filter(kruist);
+  const boven = kruisers.filter((b) => b.y1 <= top + band / 2), beneden = kruisers.filter((b) => b.y0 >= onder - band / 2);
+  top = boven.length ? Math.max(...boven.map((b) => b.y1)) + 0.3 * h : Math.min(top, ...ww.map((b) => b.y0)) - 0.5 * h;
+  onder = beneden.length ? Math.min(...beneden.map((b) => b.y0)) - 0.3 * h : Math.max(onder, ...ww.map((b) => b.y1)) + 0.5 * h;
+  const links = Math.min(...ww.map((b) => b.x0)) - h, rechts = Math.max(...ww.map((b) => b.x1)) + h;
+  const delen = [];
+  if (boven.length) delen.push({ soort: "kop", y0: Math.max(0, Math.min(...ww.map((b) => b.y0)) - h) / H, y1: top / H });
+  delen.push({ soort: "kolommen", y0: Math.max(0, top) / H, y1: Math.min(H, onder) / H, links: Math.max(0, links) / W, rechts: Math.min(W, rechts) / W,
+    goten: lijnen.map((l) => ({ a: l.a / W, b: (l.b * H) / W })) });
+  if (beneden.length) delen.push({ soort: "staart", y0: onder / H, y1: Math.min(H, Math.max(...ww.map((b) => b.y1)) + h) / H });
+  return { delen, kolommen: lijnen.length + 1, regel: h / H };
+}
+/**
+ * Een kolom lezen op een foto van gebogen papier: de regels staan bovenaan anders scheef dan onderaan. Daarom de
+ * kolom in stukjes van een regel of tien knippen (in de witruimte tussen twee regels), elk stukje apart rechtzetten
+ * (de hoek waarbij de regels het scherpst horizontaal liggen) en als één blok tekst laten lezen.
+ */
+function inktPerRij(c) {
+  const d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data, r = new Float32Array(c.height);
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4] < 110) r[y]++;
+  return r;
+}
+function besteHoek(c) {
+  const s = Math.min(1, 400 / c.width), w = Math.max(1, Math.round(c.width * s)), h = Math.max(1, Math.round(c.height * s));
+  const t = document.createElement("canvas"); t.width = w; t.height = h; const ctx = t.getContext("2d", { willReadFrequently: true });
+  const maat = (a) => {
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate((a * Math.PI) / 180); ctx.drawImage(c, -w / 2, -h / 2, w, h); ctx.restore();
+    const p = inktPerRij(t); let m = 0, q = 0; for (const v of p) { m += v; q += v * v; } m /= p.length; return q / p.length - m * m;
+  };
+  let best = 0, bm = -1;
+  for (let a = -6; a <= 6; a += 0.5) { const v = maat(a); if (v > bm) { bm = v; best = a; } }
+  for (let a = best - 0.4; a <= best + 0.4; a += 0.1) { const v = maat(a); if (v > bm) { bm = v; best = a; } }
+  return best;
+}
+function draai(c, hoek) {
+  const r = (Math.abs(hoek) * Math.PI) / 180, w = Math.ceil(c.width * Math.cos(r) + c.height * Math.sin(r)), h = Math.ceil(c.height * Math.cos(r) + c.width * Math.sin(r));
+  const t = document.createElement("canvas"); t.width = w; t.height = h; const ctx = t.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.translate(w / 2, h / 2); ctx.rotate((hoek * Math.PI) / 180); ctx.drawImage(c, -c.width / 2, -c.height / 2);
+  return t;
+}
+export function kolomStukjes(c, regel) {
+  const p = inktPerRij(c), stap = Math.max(40, Math.round(regel * 14)), zoek = Math.round(regel * 1.5), sneden = [0];
+  for (let y = stap; y < c.height - stap / 2; y += stap) {
+    let beste = y; for (let k = Math.max(0, y - zoek); k < Math.min(c.height, y + zoek); k++) if (p[k] < p[beste]) beste = k;
+    sneden.push(beste); y = beste;
+  }
+  sneden.push(c.height);
+  const uit = [];
+  for (let i = 0; i + 1 < sneden.length; i++) {
+    const t = document.createElement("canvas"); t.width = c.width; t.height = sneden[i + 1] - sneden[i];
+    if (t.height < 10) continue;
+    t.getContext("2d").drawImage(c, 0, -sneden[i]); uit.push(draai(t, besteHoek(t)));
+  }
+  return uit;
+}
+/** Teksten van opeenvolgende stukjes aan elkaar: loopt een zin door over de snede, dan geen nieuwe alinea. */
+export function plakStukjes(teksten) {
+  let uit = "";
+  for (const t of teksten.filter(Boolean)) {
+    if (!uit) { uit = t; continue; }
+    if (/[A-Za-zÀ-ÿ]-$/.test(uit) && /^[a-zà-ÿ]/.test(t)) uit = uit.slice(0, -1) + t;
+    else if (!/[.!?”"’:]$/.test(uit) || /^[a-zà-ÿ]/.test(t)) uit += " " + t;
+    else uit += "\n\n" + t;
+  }
+  return uit;
+}
+/** Een verkleinde kopie van de foto met de gevonden indeling erop: kop en staart in blauw, kolommen in honingkleur, met hun volgnummer. */
+export async function krantPlaatje(bron, indeling) {
+  const s = Math.min(1, 900 / bron.width), W = Math.round(bron.width * s), H = Math.round(bron.height * s);
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const ctx = c.getContext("2d");
+  ctx.drawImage(bron, 0, 0, W, H); ctx.lineWidth = 4; ctx.font = "bold 28px sans-serif"; let n = 0;
+  const vlak = (punten, kleur) => { ctx.strokeStyle = kleur; ctx.fillStyle = kleur; ctx.beginPath(); punten.forEach(([x, y], i) => (i ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H))); ctx.closePath(); ctx.stroke(); ctx.globalAlpha = 0.12; ctx.fill(); ctx.globalAlpha = 1; ctx.fillText(String(++n), punten[0][0] * W + 8, punten[0][1] * H + 30); };
+  for (const d of indeling.delen) {
+    if (d.soort !== "kolommen") { vlak([[0.01, d.y0], [0.99, d.y0], [0.99, d.y1], [0.01, d.y1]], "#2563eb"); continue; }
+    const randen = [{ a: d.links, b: 0 }, ...d.goten, { a: d.rechts, b: 0 }], x = (g, y) => g.a + g.b * y;
+    for (let i = 0; i + 1 < randen.length; i++) vlak([[x(randen[i], d.y0), d.y0], [x(randen[i + 1], d.y0), d.y0], [x(randen[i + 1], d.y1), d.y1], [x(randen[i], d.y1), d.y1]], "#d97706");
+  }
+  return new Promise((r) => c.toBlob(r, "image/jpeg", 0.8));
+}
+/** Stukken om te lezen, in leesvolgorde: kop, de kolommen van links naar rechts, staart. Elke kolom is een veelhoek tussen twee goten. */
+export function krantStukken(bron, indeling) {
+  const W = bron.width, H = bron.height, stukken = [];
+  const knip = (punten) => {
+    const xs = punten.map((p) => p[0]), ys = punten.map((p) => p[1]);
+    const x0 = Math.max(0, Math.floor(Math.min(...xs))), x1 = Math.min(W, Math.ceil(Math.max(...xs))), y0 = Math.max(0, Math.floor(Math.min(...ys))), y1 = Math.min(H, Math.ceil(Math.max(...ys)));
+    if (x1 - x0 < 20 || y1 - y0 < 20) return;
+    const c = document.createElement("canvas"); c.width = x1 - x0; c.height = y1 - y0;
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.beginPath(); punten.forEach(([x, y], i) => (i ? ctx.lineTo(x - x0, y - y0) : ctx.moveTo(x - x0, y - y0))); ctx.closePath(); ctx.clip();
+    ctx.drawImage(bron, -x0, -y0); stukken.push(c);
+  };
+  for (const d of indeling.delen) {
+    const y0 = d.y0 * H, y1 = d.y1 * H;
+    if (d.soort !== "kolommen") { knip([[0, y0], [W, y0], [W, y1], [0, y1]]); continue; }
+    const xOp = (g, y) => (g.a + g.b * (y / H)) * W;
+    const randen = [{ a: d.links, b: 0 }, ...d.goten, { a: d.rechts, b: 0 }];
+    for (let i = 0; i + 1 < randen.length; i++) knip([[xOp(randen[i], y0), y0], [xOp(randen[i + 1], y0), y0], [xOp(randen[i + 1], y1), y1], [xOp(randen[i], y1), y1]]);
+  }
+  return stukken;
+}
+
 // --- Voorlezen (Piper) --------------------------------------------------------------
 // Twee stemmen. Nathalie (Piper, Vlaams) draait in de browser en levert een wav. De stem van het toestel klinkt
 // vaak natuurlijker, maar kan alleen afspelen: de browser geeft het geluid niet als bestand terug.
@@ -585,7 +756,16 @@ export const MODULES = [
   // Lezen
   { id: "ocr", groep: "lezen", naam: "Scan lezen", lev: "Tesseract (open)", in: ["beeld"], out: ["tekst"],
     uitleg: "Haalt de tekst uit een foto of scan van een brief of document. Nederlands getraind. Flarden van een buurkolom en vlekjes aan de rand worden weggelaten; afgebroken woorden worden weer heel.",
-    run: async (p) => { const r = await ocr(p.beeld.blob); return { tekst: r.tekst, zekerheid: r.zekerheid, weggelaten: r.weggelaten, uitgesneden: r.uitgesneden, ruw: r.ruw }; } },
+    run: async (p) => { const r = await ocr(p.beeld.blob, p.krant); return { tekst: r.tekst, kolommen: r.kolommen, zekerheid: r.zekerheid, weggelaten: r.weggelaten, uitgesneden: r.uitgesneden, ruw: r.ruw }; } },
+  { id: "kolommen", groep: "lezen", naam: "Krantenkolommen", lev: "Tesseract (open)", in: ["beeld"], out: ["krant"],
+    uitleg: "Zoekt op een foto van een krant of tijdschrift de kolommen: een eerste leesbeurt laat zien waar de woorden staan, en dus waar de witte goten ertussen lopen, ook op een scheve foto. Zet hem vóór Scan lezen; die leest dan elke kolom apart, van links naar rechts, in plaats van dwars over de kolommen heen.",
+    run: async (p) => {
+      await ocrWerker(); setStatus(tl("Foto klaarmaken en de indeling zoeken…", "Preparing the photo and finding the layout…"));
+      const beeld = await voorOcr(p.beeld.blob), { data } = await ocrWorker.recognize(beeld, {}, { blocks: true });
+      const k = data.blocks?.length ? krantIndeling(data.blocks, beeld.width, beeld.height) : null;
+      const krant = k ?? { delen: [{ soort: "kop", y0: 0, y1: 1 }], kolommen: 1 };
+      return { krant, kolomBeeld: await krantPlaatje(beeld, krant) };
+    } },
   // Luisteren
   { id: "voz", groep: "luisteren", naam: "Transcriberen", lev: "Desert Ant Voz", in: ["audio"], out: ["tekst", "woorden"],
     uitleg: "Spraak naar tekst, met per woord het tijdstip. 25 talen, raadt de taal zelf. Zijn de sprekers al bepaald, dan wordt de tekst per spreker ingedeeld.",
@@ -700,6 +880,7 @@ export const RECEPTEN = [
   { id: "teamgeheugen", naam: "Vraag aan een document", kralen: ["zoeken", "antwoord"], invoer: "tekst" },
   { id: "voorlezen", naam: "Besluit voorlezen", kralen: ["b1", "voorlezen"], invoer: "tekst" },
   { id: "zonder-eh", naam: "Opname zonder eh's", kralen: ["knip", "voz"], invoer: "audio" },
+  { id: "krant", naam: "Krantenknipsel", kralen: ["kolommen", "ocr", "samenvatten"], invoer: "beeld" },
   // een korf in plaats van een rij: alle testbijen naast elkaar, elk met de invoer als bron
   { id: "modellen", naam: "Kleine modellen vergelijken", kralen: TESTMODELLEN.map(([id]) => id), korf: TESTKORF, invoer: "tekst" },
 ];

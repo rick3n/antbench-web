@@ -1,6 +1,7 @@
 // Engelse namen en uitleg van de kralen, groepen en verhalen. Wordt bij het laden over de Nederlandse heen gelegd
 // als de interface Engels is (zie pasTaalToe in modules.js). De modellen zelf werken nog in het Nederlands.
 export const KRALEN_EN = {
+  kolommen: ["Newspaper columns", "Finds the columns on a photo of a newspaper or magazine: a first reading shows where the words are, and the white gutters between them, also on a skewed photo. Put it before Read a scan, which then reads each column separately, left to right, instead of straight across the columns."],
   ocr: ["Read a scan", "Pulls the text out of a photo or scan of a letter or document. Trained on Dutch. Fragments of a neighbouring column and specks at the edge are dropped; hyphenated words are joined again."],
   voz: ["Transcribe", "Speech to text, with a timestamp for every word. 25 languages, detects the language itself. If the speakers are already known, the text is split by speaker."],
   who: ["Speakers", "Who spoke when. If there is already a transcript, it is split by speaker."],
@@ -43,11 +44,12 @@ export const LEV_EN = {
 export const GROEPEN_EN = { lezen: "Read", luisteren: "Listen", kijken: "Look", begrijpen: "Understand", schrijven: "Write", vertalen: "Translate", spreken: "Speak", samen: "Together", buiten: "Off the device", test: "Test bees" };
 
 export const SLEUTELS_EN = {
-  tekst: "text", audio: "audio", beeld: "image", woorden: "timed words", sprekers: "speakers", stopwoorden: "filler words", toon: "tone",
+  krant: "columns", tekst: "text", audio: "audio", beeld: "image", woorden: "timed words", sprekers: "speakers", stopwoorden: "filler words", toon: "tone",
   taal: "language", onderwerpen: "topics", pgg: "personal data", tags: "keywords", spraak: "speech (wav)",
 };
 
 export const RECEPTEN_EN = {
+  krant: "Newspaper clipping",
   modellen: "Compare small models",
   notulen: "Meeting → minutes", brief: "Scanned letter", woo: "Redact an FOI document", inspraak: "Public consultation responses",
   inspectie: "Inspection photo", hoorzitting: "Hearing", idee: "Test an AI idea", memo: "Memo ready?", burgerbrief: "Letter to residents in B1",
