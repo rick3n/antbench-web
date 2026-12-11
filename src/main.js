@@ -4,6 +4,7 @@
 import { $, BASE, VERSION } from "./ui.js";
 import { tl } from "./i18n.js";
 
+$("da-versie").textContent = __DA_VERSION__;
 $("rt").textContent = `${VERSION} · ${navigator.gpu ? tl("WebGPU beschikbaar", "WebGPU available") : "WASM (CPU)"}`;
 import "./tekst.js";
 import "./audio.js";

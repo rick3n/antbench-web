@@ -4,166 +4,205 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1E2340">
-  <title data-i18n="ab.paginatitel">Hummingbees · AntBench</title>
+  <title>Hummingbees · kleine modellen op je eigen toestel</title>
+  <meta name="description" content="Kleine AI-modellen die zelfstandig in je browser draaien: losse modellen proberen in AntBench, of vaste taken als korf klaarzetten in de studio.">
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="/src/style.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <!-- Oude links naar AntBench (toen dat nog de voorpagina was) en de deel-ingang gaan door naar /antbench/. -->
+  <script>
+    (function () {
+      var h = location.hash.slice(1), q = location.search;
+      if (/^(tekst|audio|beeld|tekenen|project|vergadering)$/.test(h) || /[?&](text|title|url)=/.test(q)) location.replace("/antbench/" + q + location.hash);
+      try { var t = localStorage.getItem("hummingbees-thema"); if (t === "licht" || t === "donker") document.documentElement.dataset.thema = t; } catch (e) {}
+    })();
+  </script>
 </head>
-<body>
+<body class="start">
   <header class="merk">
     <a class="merk-logo" href="/"><img src="/logo.svg" alt="" width="66" height="35"><span>hummingbees</span></a>
     <button id="taal" class="taal" type="button" aria-label="English">EN</button>
   </header>
-  <header>
-    <h1>AntBench</h1>
-    <p class="sub"><span data-i18n="ab.sub">Desert Ant Labs on-device modellen · in de browser, niets verlaat dit toestel</span> <span id="net" class="net">● online</span></p>
-    <p class="sub"><a href="ketting/" data-i18n="ab.naarKetting">Korf: zet werkbijen aan het werk →</a> · <a href="werkbank/" data-i18n="ab.naarWerkbank">De twaalf klussen →</a></p>
-    <nav id="tabs">
-      <button data-tab="tekst" class="on" data-i18n="tab.tekst">Tekst</button>
-      <button data-tab="audio" data-i18n="tab.audio">Audio</button>
-      <button data-tab="beeld" data-i18n="tab.beeld">Beeld</button>
-      <button data-tab="tekenen" data-i18n="tab.tekenen">Tekenen</button>
-      <button data-tab="project" data-i18n="tab.project">Project</button>
-      <button data-tab="vergadering" data-i18n="tab.vergadering">Vergadering</button>
-    </nav>
-  </header>
 
-  <!-- ===================== Tekst ===================== -->
-  <section id="tab-tekst" class="tab on">
-    <textarea id="text-input" placeholder="Typ, plak of open een bestand…" data-i18n-attr="placeholder:ab.tekstPh"></textarea>
-    <div class="row">
-      <button id="text-pick" data-i18n="k.bestand">Bestand…</button>
-      <input id="text-file" type="file" accept=".txt,.md,.html,.htm,.docx,text/*,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-      <button id="text-clear" data-i18n="ab.wis">Wis</button>
-    </div>
-    <div class="row">
-      <button class="primary run" data-model="redact">Redact</button>
-      <button class="primary run" data-model="tongue" data-i18n="ab.taal">Taal</button>
-      <button class="primary run" data-model="emo">Emoji</button>
-      <button class="primary run" data-model="gist" data-i18n="ab.onderwerpen">Onderwerpen</button>
-      <button class="primary run" data-model="toxic" data-i18n="ab.toxic">Haatdragend?</button>
-    </div>
-    <p class="small" data-i18n="ab.tekstUitleg">Redact: PII maskeren · Tongue: taal uit een paar woorden · Emo: emoji-suggesties · Gist: onderwerpen (36 topics)</p>
-  </section>
+  <main>
+    <!-- ============ Opening ============ -->
+    <section class="opening">
+      <div class="opening-tekst">
+        <div data-taal="nl">
+          <h1>Kleine modellen die <em>op je eigen toestel</em> het werk doen</h1>
+          <p class="lead">Transcriberen, namen maskeren, een scan lezen, samenvatten: het kan met kleine AI-modellen die in je browser draaien. Je opname, foto of tekst verlaat het toestel niet.</p>
+          <p class="knoppen"><a class="knop vol" href="#korven">Kies een korf en begin</a><a class="knop" href="#waarom">Waarom kleine modellen?</a></p>
+        </div>
+        <div data-taal="en" hidden>
+          <h1>Small models that do the work <em>on your own device</em></h1>
+          <p class="lead">Transcribing, masking names, reading a scan, summarising: small AI models running in your browser can do it. Your recording, photo or text never leaves the device.</p>
+          <p class="knoppen"><a class="knop vol" href="#korven">Pick a hive and start</a><a class="knop" href="#waarom">Why small models?</a></p>
+        </div>
+      </div>
+      <!-- Plaat: een stukje raat met werkende cellen; de pulsjes lopen van cel naar cel. -->
+      <svg class="plaat raat" viewBox="0 0 420 330" role="img" aria-label="">
+        <g class="draden" fill="none" stroke-linecap="round">
+          <path id="d1" d="M105 95 L210 95"/><path id="d2" d="M210 95 L315 95"/>
+          <path id="d3" d="M105 95 L157 185"/><path id="d4" d="M210 95 L157 185"/><path id="d5" d="M210 95 L262 185"/><path id="d6" d="M315 95 L262 185"/>
+          <path id="d7" d="M157 185 L262 185"/><path id="d8" d="M157 185 L210 275"/><path id="d9" d="M262 185 L210 275"/>
+        </g>
+        <g class="cellen">
+          <g transform="translate(105 95)"><polygon class="cel vol" points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23"/><text y="12">🎙️</text></g>
+          <g transform="translate(210 95)"><polygon class="cel" points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23"/><text y="12">📝</text></g>
+          <g transform="translate(315 95)"><polygon class="cel vol" points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23"/><text y="12">🔍</text></g>
+          <g transform="translate(157 185)"><polygon class="cel" points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23"/><text y="12">📄</text></g>
+          <g transform="translate(262 185)"><polygon class="cel vol" points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23"/><text y="12">🔒</text></g>
+          <g transform="translate(210 275)"><polygon class="cel honing" points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23"/><text y="12">🍯</text></g>
+        </g>
+        <g class="pulsen">
+          <circle r="5"><animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#d1"/></animateMotion></circle>
+          <circle r="5"><animateMotion dur="2.9s" begin="-0.7s" repeatCount="indefinite"><mpath href="#d5"/></animateMotion></circle>
+          <circle r="5"><animateMotion dur="2.6s" begin="-1.3s" repeatCount="indefinite"><mpath href="#d6"/></animateMotion></circle>
+          <circle r="5"><animateMotion dur="3.1s" begin="-0.3s" repeatCount="indefinite"><mpath href="#d9"/></animateMotion></circle>
+          <circle r="5"><animateMotion dur="2.7s" begin="-1.8s" repeatCount="indefinite"><mpath href="#d8"/></animateMotion></circle>
+        </g>
+      </svg>
+    </section>
 
-  <!-- ===================== Audio ===================== -->
-  <section id="tab-audio" class="tab">
-    <div class="row">
-      <button id="rec" class="primary" data-i18n="k.opnemen">● Opnemen</button>
-      <button id="audio-pick" data-i18n="k.bestand">Bestand…</button>
-      <input id="audio-file" type="file" accept="audio/*,video/*">
-      <span id="audio-info" class="small"></span>
-    </div>
-    <audio id="audio-in" controls style="display:none"></audio>
-    <div class="row">
-      <button class="primary run" data-model="voz" data-i18n="ab.voz">Transcriptie</button>
-      <button class="primary run" data-model="who" data-i18n="ab.who">Wie sprak</button>
-      <button class="primary run" data-model="ear" data-i18n="ab.ear">Gesproken taal</button>
-      <button class="primary run" data-model="clear" data-i18n="ab.clear">Opschonen</button>
-      <button class="primary run" data-model="uhm" data-i18n="ab.uhm">Stopwoordjes</button>
-    </div>
-    <audio id="audio-out" controls style="display:none"></audio>
-    <p class="small" data-i18n="ab.audioUitleg">Voz: spraak-naar-tekst (25 talen) · Who: sprekers · Ear: taal uit ~30 s · Clear: ruis/galm weg, 48 kHz. Alles op dit toestel.</p>
-  </section>
+    <!-- ============ Twee ingangen ============ -->
+    <section class="ingangen" aria-label="AntBench en Studio">
+      <article class="ingang">
+        <svg class="plaat klein" viewBox="0 0 200 110" aria-hidden="true">
+          <rect class="venster" x="8" y="8" width="184" height="94" rx="10"/>
+          <rect class="tab aan" x="20" y="20" width="36" height="12" rx="6"/><rect class="tab" x="62" y="20" width="36" height="12" rx="6"/><rect class="tab" x="104" y="20" width="36" height="12" rx="6"/>
+          <rect class="regel" x="20" y="44" width="120" height="7" rx="3.5"/><rect class="regel" x="20" y="58" width="150" height="7" rx="3.5"/><rect class="regel kort" x="20" y="72" width="70" height="7" rx="3.5"/>
+          <rect class="lak" x="96" y="72" width="46" height="7" rx="3.5"/>
+          <polygon class="cel vol" points="166,22 180,30 180,46 166,54 152,46 152,30"/>
+        </svg>
+        <div data-taal="nl">
+          <h2><a href="/antbench/">AntBench <span class="pijl">→</span></a></h2>
+          <p>Probeer de modellen van Desert Ant Labs los, één voor één, in je browser: spraak naar tekst, sprekers, persoonsgegevens maskeren, onderwerpen, foto's beoordelen.</p>
+          <p class="klein">De kracht van Desert Ant zit ook in apps die je op telefoon of laptop installeert. Die bieden we hier niet aan; hier draait de browserversie.</p>
+        </div>
+        <div data-taal="en" hidden>
+          <h2><a href="/antbench/">AntBench <span class="pijl">→</span></a></h2>
+          <p>Try the Desert Ant Labs models one at a time in your browser: speech to text, speakers, masking personal data, topics, judging photos.</p>
+          <p class="klein">Desert Ant is just as strong in apps installed on a phone or laptop. We do not offer those here; this is the browser version.</p>
+        </div>
+        <p class="klein voet"><a href="https://desertant.com" rel="noopener">Desert Ant Labs</a> · SDK <span class="da-versie"></span></p>
+      </article>
+      <article class="ingang">
+        <svg class="plaat klein" viewBox="0 0 200 110" aria-hidden="true">
+          <g class="draden" fill="none" stroke-linecap="round"><path d="M40 40 H100 M100 40 H160 M70 82 H130 M40 40 L70 82 M100 40 L70 82 M100 40 L130 82 M160 40 L130 82"/></g>
+          <polygon class="cel vol" points="40,18 59,29 59,51 40,62 21,51 21,29"/><polygon class="cel" points="100,18 119,29 119,51 100,62 81,51 81,29"/><polygon class="cel vol" points="160,18 179,29 179,51 160,62 141,51 141,29"/>
+          <polygon class="cel leeg" points="70,60 89,71 89,93 70,104 51,93 51,71"/><polygon class="cel honing" points="130,60 149,71 149,93 130,104 111,93 111,71"/>
+          <text class="plus" x="70" y="88">＋</text>
+        </svg>
+        <div data-taal="nl">
+          <h2><a href="/ketting/">Studio <span class="pijl">→</span></a></h2>
+          <p>Een ontwikkelhulpmiddel. Zet werkbijen (modellen) in de vakjes van een korf en maak zo van een taak die vaak terugkomt één vaste set: opname erin, verslag eruit.</p>
+          <p class="klein">Is de korf goed, dan bewaar je hem en zet je hem hieronder op de startpagina. Wie hem gebruikt, heeft de studio niet nodig.</p>
+        </div>
+        <div data-taal="en" hidden>
+          <h2><a href="/ketting/">Studio <span class="pijl">→</span></a></h2>
+          <p>A development tool. Put worker bees (models) in the cells of a hive and turn a task that keeps coming back into one fixed set: recording in, report out.</p>
+          <p class="klein">Once the hive is right, save it and put it on the home page below. Whoever uses it does not need the studio.</p>
+        </div>
+        <p class="klein voet"><span data-taal="nl">Voor wie korven bouwt</span><span data-taal="en" hidden>For those who build hives</span></p>
+      </article>
+    </section>
 
-  <!-- ===================== Beeld ===================== -->
-  <section id="tab-beeld" class="tab">
-    <div class="row">
-      <button id="cam">Camera</button>
-      <button id="image-pick" data-i18n="ab.fotoKies">Foto…</button>
-      <input id="image-file" type="file" accept="image/*">
-      <span id="image-info" class="small"></span>
-    </div>
-    <canvas id="image-canvas" class="preview"></canvas>
-    <div class="row">
-      <button class="primary run" data-model="eye" data-i18n="ab.eye">Analyseer</button>
-      <button class="primary run" data-model="moderator" data-i18n="ab.moderator">Moderatie</button>
-      <button class="primary run" data-model="gezichten" data-i18n="ab.gezichten">Gezichten vervagen</button>
-    </div>
-    <div class="row small">
-      <label><span data-i18n="ab.drempel">NSFW-drempel</span> <select id="mod-threshold">
-        <option value="0.5" data-i18n="ab.d05">0,5 (SDK-standaard)</option>
-        <option value="0.7" data-i18n="ab.d07">0,7</option>
-        <option value="0.85" data-i18n="ab.d085">0,85</option>
-        <option value="0.95" data-i18n="ab.d095">0,95</option>
-      </select></label>
-      <label><input id="mod-topless" type="checkbox"> <span data-i18n="ab.topless">bloot bovenlijf toestaan</span></label>
-    </div>
-    <p class="small" data-i18n="ab.beeldUitleg">Eye: scènes, kwaliteit, gezichten, mensen, dieren · Moderator: NSFW-score = hoogste regio-score; vlag bij ≥ drempel. De foto blijft op dit toestel.</p>
-  </section>
+    <!-- ============ Jouw korven ============ -->
+    <section id="korven" class="korven">
+      <div data-taal="nl">
+        <h2>Kies een korf</h2>
+        <p class="sub">Een korf is een kant-en-klare taak: je geeft je opname, foto of tekst, tikt op Start en krijgt het resultaat. Vier voorbeelden staan klaar; je eigen korven uit de studio zet je erbij.</p>
+      </div>
+      <div data-taal="en" hidden>
+        <h2>Pick a hive</h2>
+        <p class="sub">A hive is a ready-made task: you give your recording, photo or text, tap Start and get the result. Four examples are ready; add your own hives from the studio.</p>
+      </div>
+      <div id="korflijst" class="korflijst"></div>
+      <p id="korf-melding" class="klein" role="status"></p>
+      <input id="korf-kies" type="file" accept=".json,application/json" multiple hidden>
+      <p class="klein">
+        <span data-taal="nl">Eigen korven staan alleen in deze browser, niet op een server. Een korfbestand maak je in de studio met <i>Bewaar korf</i>.</span>
+        <span data-taal="en" hidden>Your own hives are kept in this browser only, not on a server. You make a hive file in the studio with <i>Save hive</i>.</span>
+      </p>
+    </section>
 
-  <!-- ===================== Tekenen ===================== -->
-  <section id="tab-tekenen" class="tab">
-    <p class="small" data-i18n="ab.tekenUitleg">Teken een vorm, in één haal of in meer (cirkel, pijl, ster, hart, wolk…). Even wachten en Shapes maakt er een nette vorm van. Het herkent ook een vinkje, kruis, plus, haak, zigzag en een krabbel.</p>
-    <canvas id="draw-canvas" class="preview draw"></canvas>
-    <div class="row">
-      <button id="draw-clear" data-i18n="ab.wis">Wis</button>
-    </div>
-  </section>
+    <!-- ============ Waarom kleine modellen ============ -->
+    <section id="waarom" class="waarom">
+      <div data-taal="nl">
+        <h2>Waarom kleine modellen?</h2>
+        <p class="sub">Een klein taalmodel (SLM) kan minder dan een groot, maar het draait zelfstandig op gewone hardware. Dat opent de deur die voor publieke chatbots dicht blijft: vertrouwelijke stukken, persoonsgegevens, opnames.</p>
+      </div>
+      <div data-taal="en" hidden>
+        <h2>Why small models?</h2>
+        <p class="sub">A small language model (SLM) can do less than a large one, but it runs on its own on ordinary hardware. That opens the door that stays shut for public chatbots: confidential documents, personal data, recordings.</p>
+      </div>
 
-  <!-- ===================== Project ===================== -->
-  <section id="tab-project" class="tab">
-    <p class="small" data-i18n="ab.projectUitleg">Veel bestanden in één keer. Noem ze <code>&lt;project&gt;__&lt;naam&gt;.ext</code> — alles met hetzelfde voorvoegsel hoort bij elkaar. Resultaat komt als ZIP terug: foto's met trefwoorden in de metadata, transcripten, geredigeerde tekst, rapport.</p>
-    <div class="row">
-      <button id="project-pick" class="primary" data-i18n="ab.bestanden">Bestanden…</button>
-      <input id="project-files" type="file" multiple>
-      <button id="project-dir" style="display:none" data-i18n="ab.map">Map…</button>
-    </div>
-    <p id="project-empty" class="small" data-i18n="ab.projectLeeg">Nog geen bestanden. Selecteer er een paar uit je downloadmap (of sleep ze hierheen).</p>
-    <div id="project-list"></div>
-  </section>
+      <div class="punten">
+        <article>
+          <svg class="icoon" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="6" width="30" height="36" rx="5"/><path d="M18 26v-5a6 6 0 0 1 12 0v5"/><rect class="vul" x="15" y="25" width="18" height="12" rx="3"/></svg>
+          <div data-taal="nl"><h3>Zelfstandig en veilig</h3><p>Het model komt naar de gegevens, niet andersom. Na de eerste keer laden werkt een korf ook in vliegtuigmodus; AntBench en de studio laten zien welke netwerkverzoeken er waren.</p></div>
+          <div data-taal="en" hidden><h3>On its own, and safe</h3><p>The model comes to the data, not the other way round. After the first load a hive also works in airplane mode; AntBench and the studio show which network requests were made.</p></div>
+        </article>
+        <article>
+          <svg class="icoon" viewBox="0 0 48 48" aria-hidden="true"><polygon points="14,8 24,14 24,26 14,32 4,26 4,14"/><path class="stippel" d="M24 20h12"/><rect class="vul" x="36" y="10" width="9" height="26" rx="2"/><path d="M38.5 16h4M38.5 22h4M38.5 28h4"/></svg>
+          <div data-taal="nl"><h3>Verrijken met een eigen groot model</h3><p>Waar het kleine model tekortschiet, kan één bij in de korf een API-aanroep doen naar een groot taalmodel binnen de eigen organisatie. Het voorwerk (transcriberen, namen maskeren) is dan al lokaal gedaan, dus er gaat alleen naartoe wat nodig is.</p></div>
+          <div data-taal="en" hidden><h3>Enrich with your own large model</h3><p>Where the small model falls short, one bee in the hive can make an API call to a large language model inside your own organisation. The groundwork (transcribing, masking names) has then been done locally, so only what is needed goes there.</p></div>
+        </article>
+        <article>
+          <svg class="icoon" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="36" height="12" rx="3"/><rect x="6" y="26" width="36" height="12" rx="3"/><circle class="vul" cx="13" cy="14" r="2.5"/><circle class="vul" cx="13" cy="32" r="2.5"/><path d="M22 14h14M22 32h14"/></svg>
+          <div data-taal="nl"><h3>Alles binnen de eigen muren</h3><p>De hele opzet kan on-premises draaien. De modellen en hun updates staan dan op een interne server (een VM of een container), en de toestellen halen ze daar op in plaats van van internet.</p></div>
+          <div data-taal="en" hidden><h3>Everything within your own walls</h3><p>The whole set-up can run on premises. The models and their updates then sit on an internal server (a VM or a container), and the devices fetch them there instead of from the internet.</p></div>
+        </article>
+      </div>
 
-  <!-- ===================== Vergadering ===================== -->
-  <section id="tab-vergadering" class="tab">
-    <p class="small" data-i18n="ab.vergUitleg">Eén opname van een vergadering → notulen in één handeling: Voz transcribeert, Who onderscheidt de sprekers, en Ear, Tongue, Gist en Redact zetten de eigenschappen van de tekst bovenaan. Clear kan vooraf, maar in de praktijk haalt de ruisonderdrukking spraakdetail weg dat Voz nodig heeft. Alles op dit toestel.</p>
-    <div class="row">
-      <button id="verg-rec" class="primary" data-i18n="k.opnemen">● Opnemen</button>
-      <button id="verg-pick" data-i18n="k.bestand">Bestand…</button>
-      <input id="verg-file" type="file" accept="audio/*,video/*">
-      <span id="verg-info" class="small"></span>
-    </div>
-    <audio id="verg-audio" controls style="display:none"></audio>
-    <div class="row">
-      <button id="verg-go" class="primary run" disabled data-i18n="ab.maakNotulen">Maak notulen</button>
-      <label class="small"><input id="verg-clear" type="checkbox"> <span data-i18n="ab.vergClear">Clear vooraf (opschonen + niveau) — standaard uit: Voz transcribeert het origineel beter</span></label>
-    </div>
-    <div class="row" id="verg-export" style="display:none">
-      <label class="small"><span data-i18n="ab.notulenAls">Notulen opslaan als</span> <select id="verg-fmt"><option value="docx">Word (.docx)</option><option value="pdf">PDF</option><option value="md">Markdown (.md)</option></select></label>
-      <button id="verg-bewaar" data-i18n="k.opslaan">Opslaan</button>
-      <label class="small"><input id="verg-geredigeerd" type="checkbox"> <span data-i18n="ab.geredigeerd">geredigeerde versie</span></label>
-    </div>
-    <p class="small" data-i18n="ab.vergResultaat">Resultaat: notulen (.md), ondertitels (.srt) en een geredigeerde versie als ZIP via Download; de opgeschoonde audio (.wav, 16 kHz) als aparte knop.</p>
-  </section>
+      <!-- Plaat: hoe het in een organisatie in elkaar zit -->
+      <figure class="opzet">
+        <div class="blok server">
+          <svg viewBox="0 0 120 70" aria-hidden="true"><rect class="venster" x="24" y="8" width="72" height="22" rx="4"/><rect class="venster" x="24" y="38" width="72" height="22" rx="4"/><circle class="vulstip" cx="36" cy="19" r="3"/><circle class="vulstip" cx="36" cy="49" r="3"/><path class="lijn" d="M48 19h36M48 49h36"/></svg>
+          <b><span data-taal="nl">Interne modelserver</span><span data-taal="en" hidden>Internal model server</span></b>
+          <span><span data-taal="nl">Een VM of container die de modellen uitdeelt.</span><span data-taal="en" hidden>A VM or container that hands out the models.</span></span>
+        </div>
+        <div class="pijl-blok van-server">
+          <svg viewBox="0 0 120 24" aria-hidden="true"><path class="lijn" d="M4 12h104"/><path class="punt" d="M104 6l10 6-10 6"/></svg>
+          <span><span data-taal="nl">modellen en updates</span><span data-taal="en" hidden>models and updates</span></span>
+        </div>
+        <div class="blok toestel">
+          <svg viewBox="0 0 120 70" aria-hidden="true"><rect class="venster" x="14" y="4" width="92" height="52" rx="6"/><path d="M4 64h112" class="lijn"/><polygon class="cel vol" points="42,18 54,25 54,39 42,46 30,39 30,25"/><polygon class="cel" points="66,18 78,25 78,39 66,46 54,39 54,25"/><polygon class="cel honing" points="90,18 102,25 102,39 90,46 78,39 78,25"/></svg>
+          <b><span data-taal="nl">Je toestel</span><span data-taal="en" hidden>Your device</span></b>
+          <span><span data-taal="nl">De korf met kleine modellen. Hier blijven de gegevens.</span><span data-taal="en" hidden>The hive with small models. The data stays here.</span></span>
+        </div>
+        <div class="pijl-blok naar-llm">
+          <svg viewBox="0 0 120 24" aria-hidden="true"><path class="stippel" d="M4 12h104"/><path class="punt" d="M104 6l10 6-10 6"/></svg>
+          <span><span data-taal="nl">API-aanroep, alleen als je die bij inzet</span><span data-taal="en" hidden>API call, only if you use that bee</span></span>
+        </div>
+        <div class="blok llm">
+          <svg viewBox="0 0 120 70" aria-hidden="true"><rect class="venster" x="30" y="6" width="60" height="58" rx="5"/><path class="lijn" d="M42 20h36M42 32h36M42 44h36"/><circle class="vulstip" cx="76" cy="56" r="3"/></svg>
+          <b><span data-taal="nl">Eigen groot taalmodel</span><span data-taal="en" hidden>Your own large model</span></b>
+          <span><span data-taal="nl">Binnen de organisatie, voor wat het kleine model niet kan.</span><span data-taal="en" hidden>Inside the organisation, for what the small model cannot do.</span></span>
+        </div>
+      </figure>
 
-  <!-- ===================== Gedeeld ===================== -->
-  <progress id="progress" max="1" value="0"></progress>
-  <div id="status" data-i18n="ab.status">Klaar. Elk model laadt bij eerste gebruik; daarna werkt het offline.</div>
-  <div id="result"></div>
-  <div class="row" id="resultActions" style="display:none">
-    <button id="copy" data-i18n="k.kopieer">Kopieer</button>
-    <button id="share" data-i18n="ab.deel">Deel</button>
-    <a id="download" style="display:none"><button>Download</button></a>
-  </div>
-  <details id="vliegtuig">
-    <summary data-i18n="ab.vtKop">✈ Vliegtuigtest — bewijs dat het lokaal draait</summary>
-    <p class="small" data-i18n="ab.vtUitleg">Een webpagina kan vliegtuigmodus niet zelf aanzetten, maar wel laten zien dat ze offline is én dat er tijdens het verwerken geen enkel netwerkverzoek is gedaan. Eenmaal gebruikte modellen staan in de modelcache van de browser en blijven ook na herladen beschikbaar.</p>
-    <p class="small" id="cache-info">Modelcache: …</p>
-    <div class="row">
-      <button id="cache-persist" data-i18n="ab.persist">Opslag beschermen</button>
-      <button id="cache-clear" data-i18n="ab.cacheWis">Wis modelcache</button>
-    </div>
-    <ol class="small" id="vt-steps">
-      <li id="vt-1" data-i18n="ab.vt1">Gebruik een model terwijl je online bent (het model wordt gedownload en in de modelcache gezet).</li>
-      <li id="vt-2" data-i18n="ab.vt2">Zet vliegtuigmodus aan — de indicator bovenaan springt naar <b>✈ offline</b>.</li>
-      <li id="vt-3" data-i18n="ab.vt3">Gebruik hetzelfde model opnieuw. De status meldt dan <b>0 netwerkverzoeken</b>.</li>
-    </ol>
-    <p id="vt-verdict" class="small"></p>
-  </details>
-  <p class="small"><span id="rt"></span> · Desert Ant SDK 6.0.1 · LiteRT.js / ONNX Runtime Web</p>
-  <p class="small"><span data-i18n="voet.bron">Broncode:</span> <a href="https://github.com/rick3n/antbench-web">github.com/rick3n/antbench-web</a> (MIT). <span data-i18n="voet.proef">Een proef, zonder garantie.</span> <a href="/privacy/" data-i18n="voet.privacy">Privacy</a>.</p>
+      <div class="eerlijk">
+        <div data-taal="nl">
+          <h3>Hoe deze site dat laat zien</h3>
+          <p>In de studio zit één bij die naar buiten gaat: <i>Verslag door Claude</i>. Die doet een API-aanroep naar Anthropic, met je eigen sleutel, en laat eerst zien wat er verstuurd wordt. Hij staat er om het idee aanschouwelijk te maken; in een eigen omgeving wijst zo'n bij naar een model binnen de organisatie.</p>
+          <p>Deze site is een proef en geen on-premises installatie: de modellen komen hier bij het eerste gebruik van Hugging Face en blijven daarna in de browser staan. Welke verzoeken er gaan, staat in de <a href="/privacy/">privacyverklaring</a>.</p>
+        </div>
+        <div data-taal="en" hidden>
+          <h3>How this site shows it</h3>
+          <p>The studio has one bee that goes outside: <i>Report by Claude</i>. It makes an API call to Anthropic, with your own key, and first shows what will be sent. It is there to make the idea tangible; in your own environment such a bee points at a model inside the organisation.</p>
+          <p>This site is a trial and not an on-premises installation: here the models come from Hugging Face on first use and then stay in the browser. Which requests are made is in the <a href="/privacy/">privacy statement</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="voettekst">
+    <p><span id="versie"></span> · <a href="/antbench/">AntBench</a> · <a href="/ketting/">Studio</a> · <a href="/privacy/"><span data-taal="nl">Privacy</span><span data-taal="en" hidden>Privacy</span></a> · <a href="https://desertant.com" rel="noopener">Desert Ant Labs</a> · <a href="https://github.com/rick3n/antbench-web" rel="noopener"><span data-taal="nl">Broncode</span><span data-taal="en" hidden>Source code</span></a> (MIT)</p>
+    <p><span data-taal="nl">Een proef, aangeboden zoals hij is, zonder garantie. Hummingbees is een privé-initiatief en geen product van Desert Ant Labs.</span><span data-taal="en" hidden>A trial, offered as is, without warranty. Hummingbees is a private initiative and not a Desert Ant Labs product.</span></p>
+  </footer>
 
   <script type="module" src="/src/merk.js"></script>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="/src/start.js"></script>
 </body>
 </html>

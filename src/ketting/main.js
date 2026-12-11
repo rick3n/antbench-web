@@ -7,6 +7,7 @@ import { MODULES, GROEPEN, RECEPTEN, SLEUTELS, byId, startpakket, llmInstelling,
 import { fileToText } from "../engine.js";
 import { t, taal, tl } from "../i18n.js";
 import { stroomlaag } from "./stroom.js";
+import { hashVanData } from "../korfdeel.js";
 const LOC = taal === "en" ? "en-GB" : "nl-NL";
 import { fmt, grootte, geheugen, zetZuinig, geefAllesVrij, imageToPixels } from "../engine.js";
 // Kralen zonder model: die kosten geen geheugen en hoeven op een iPhone geen schone pagina.
@@ -162,7 +163,7 @@ function uitData(lijst) {
   for (const x of uit) while (uit.some((y) => y !== x && y.r === x.r && y.c === x.c && uit.indexOf(y) < uit.indexOf(x))) x.c++;
   return uit;
 }
-const korfHash = () => korfData().map((x) => `${x.id}.${x.r}.${x.c}.${x.van.join("+")}${x.auto ? "" : ".h"}`).join(",");
+const korfHash = () => hashVanData(korfData());
 function leesKorfHash(tekst) {
   return uitData((tekst ?? "").split(",").filter(Boolean).map((d) => { const [id, r, c, van, h] = d.split("."); return { id, r, c, van: (van ?? "in").split(/[+ ]/).filter((v) => v === "in" || /^c\d+$/.test(v)), auto: h !== "h" }; }));
 }
@@ -383,7 +384,7 @@ function zetModus() {
   document.body.classList.toggle("gebruik", gebruik);
   $("stappen").open = !gebruik; $("go").textContent = gebruik ? "Start" : tl("Aan het werk", "Get to work");
   if (!gebruik) return;
-  const extern = alleIds().some((id) => byId[id].extern), titel = receptVan()?.naam ?? tl("Korf", "Hive");
+  const extern = alleIds().some((id) => byId[id].extern), titel = new URLSearchParams(location.hash.slice(1)).get("n")?.slice(0, 80) || (receptVan()?.naam ?? tl("Korf", "Hive"));
   $("gebruik-titel").textContent = titel; document.title = titel;
   $("gebruik-uitleg").textContent = extern ? tl("Alles gebeurt op dit toestel, op één stap na: Verslag door Claude stuurt de tekst naar Anthropic. Je ziet eerst wat er verstuurd wordt.", "Everything happens on this device, except one step: Report by Claude sends the text to Anthropic. You see first what will be sent.") : tl("Alles gebeurt op dit toestel. Je opname, foto of tekst gaat niet naar een server.", "Everything happens on this device. Your recording, photo or text does not go to a server.");
   $("naar-studio").href = link(false);

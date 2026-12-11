@@ -1,0 +1,102 @@
+/* Voorpagina. Kleuren komen uit merk.css (thema licht en donker). */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pulsen { display: none; } }
+body.start { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.55;
+  max-width: 70rem; margin-inline: auto; padding: 1rem 1rem 3rem; }
+.start { --lijn: color-mix(in srgb, var(--tekst) 16%, transparent); --zacht: color-mix(in srgb, var(--tekst) 68%, transparent); }
+.start h1, .start h2, .start h3 { font-family: Fredoka, ui-rounded, system-ui, sans-serif; font-weight: 600; letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
+.start h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 1rem; }
+.start h1 em { font-style: normal; background: linear-gradient(transparent 84%, var(--honing) 84%); }
+.start h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 0 0 .4rem; }
+.start h3 { font-size: 1.15rem; margin: 0 0 .3rem; }
+.start a { color: inherit; }
+.start section { margin: 0 0 4rem; }
+.start .lead { font-size: 1.15rem; max-width: 36rem; margin: 0 0 1.4rem; }
+.start .sub { color: var(--zacht); max-width: 46rem; margin: 0 0 1.4rem; }
+.start .klein { font-size: .86rem; color: var(--zacht); }
+
+.knoppen { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; }
+.knop { display: inline-flex; align-items: center; min-height: 2.9rem; padding: .5rem 1.1rem; border-radius: 2rem; border: 1.5px solid var(--lijn);
+  text-decoration: none; font-weight: 600; }
+.knop:hover { border-color: var(--honing); }
+.knop.vol { background: var(--accent); color: var(--op-accent); border-color: var(--accent); }
+
+/* opening */
+.opening { display: grid; grid-template-columns: 1.15fr .85fr; gap: 2rem; align-items: center; margin-top: 2rem; }
+@media (max-width: 52rem) { .opening { grid-template-columns: 1fr; margin-top: 1rem; } .opening .raat { max-width: 20rem; justify-self: center; } }
+.plaat { width: 100%; height: auto; display: block; }
+.plaat .draden path, .plaat path.lijn { stroke: var(--stroom-lijn); stroke-width: 3; }
+.plaat .cel { fill: var(--raatvul); stroke: var(--raatlijn); stroke-width: 3; stroke-linejoin: round; }
+.plaat .cel.vol { fill: var(--was); stroke: var(--raatrand); }
+.plaat .cel.honing { fill: var(--honing); stroke: var(--raatrand); }
+.plaat .cel.leeg { stroke-dasharray: 5 5; }
+.plaat text { font-size: 30px; text-anchor: middle; }
+.plaat text.plus { font-size: 20px; fill: var(--raatlijn); }
+.plaat .pulsen circle { fill: var(--stroom-puls); filter: drop-shadow(0 0 5px var(--stroom-puls)); }
+.plaat .venster { fill: var(--paneel); stroke: var(--lijn); stroke-width: 2; }
+.plaat .tab { fill: var(--lijn); } .plaat .tab.aan { fill: var(--honing); }
+.plaat .regel { fill: var(--lijn); } .plaat .lak { fill: var(--raatrand); }
+
+/* de twee ingangen */
+.ingangen { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+@media (max-width: 46rem) { .ingangen { grid-template-columns: 1fr; } }
+.ingang { position: relative; display: flex; flex-direction: column; gap: .2rem; padding: 1.2rem 1.3rem 1.1rem; border-radius: 1.2rem;
+  background: var(--paneel); border: 1.5px solid var(--lijn); transition: border-color .15s, transform .15s; }
+.ingang:hover, .ingang:focus-within { border-color: var(--honing); transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .ingang { transition: none; } .ingang:hover { transform: none; } }
+.ingang .plaat.klein { max-width: 13rem; margin-bottom: .8rem; }
+.ingang h2 a { text-decoration: none; }
+.ingang h2 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }   /* de hele kaart is de link */
+.ingang h2 a:focus-visible { outline: none; } .ingang:focus-within { outline: 3px solid var(--honing); outline-offset: 2px; }
+.ingang .pijl { display: inline-block; transition: transform .15s; } .ingang:hover .pijl { transform: translateX(.25rem); }
+.ingang p { margin: .2rem 0 .5rem; }
+.ingang .voet { margin-top: auto; padding-top: .6rem; border-top: 1px dashed var(--lijn); }
+.ingang .voet a { position: relative; z-index: 1; }
+
+/* korven */
+.korven { scroll-margin-top: 1rem; padding: 1.6rem 1.4rem; border-radius: 1.4rem; background: var(--raatveld); }
+.korflijst { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .8rem; margin-bottom: .8rem; }
+.korfkaart-start { position: relative; display: flex; border-radius: 1rem; background: var(--paneel); border: 1.5px solid var(--lijn); color: inherit; font: inherit; text-align: left; }
+.korfkaart-start:hover, .korfkaart-start:focus-within { border-color: var(--raatrand); }
+.korf-open, button.korfkaart-start { display: flex; gap: .8rem; align-items: center; padding: .8rem .9rem; text-decoration: none; flex: 1; min-height: 5.2rem; cursor: pointer; }
+.korfkaart-start .hex { flex: none; width: 3rem; height: 3.4rem; display: grid; place-items: center; font-size: 1.35rem; background: var(--was); color: var(--inkt);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.korfkaart-start .tekst { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.korfkaart-start .tekst b { overflow-wrap: anywhere; } .korfkaart-start .tekst span { font-size: .84rem; color: var(--zacht); }
+.korfkaart-start .weg { flex: none; align-self: stretch; width: 2.75rem; border: 0; border-left: 1px dashed var(--lijn); background: none; color: var(--zacht); cursor: pointer; font: inherit; border-radius: 0 1rem 1rem 0; }
+.korfkaart-start .weg:hover { color: var(--tekst); background: color-mix(in srgb, var(--tekst) 8%, transparent); }
+.korfkaart-start.erbij { border-style: dashed; background: transparent; }
+.korfkaart-start.erbij .hex { background: transparent; box-shadow: none; color: var(--raatlijn); font-size: 1.6rem; }
+#korf-melding:empty { display: none; }
+
+/* waarom */
+.waarom { scroll-margin-top: 1rem; }
+.punten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem; margin-bottom: 2rem; }
+@media (max-width: 52rem) { .punten { grid-template-columns: 1fr; } }
+.punten p { margin: 0; color: var(--zacht); }
+.icoon { width: 3rem; height: 3rem; margin-bottom: .5rem; fill: none; stroke: var(--raatrand); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.icoon .vul { fill: var(--honing); } .icoon .stippel { stroke-dasharray: 3 4; }
+
+.opzet { margin: 0 0 2rem; padding: 1.4rem; border-radius: 1.4rem; border: 1.5px solid var(--lijn); display: grid; gap: .8rem; align-items: stretch;
+  grid-template-columns: 1fr minmax(5rem, .55fr) 1.15fr minmax(5rem, .55fr) 1fr; }
+.opzet .blok { display: flex; flex-direction: column; gap: .15rem; padding: .9rem 1rem; border-radius: 1rem; background: var(--paneel); border: 1.5px solid var(--lijn); }
+.opzet .blok.toestel { border-color: var(--raatrand); background: var(--raatveld); }
+.opzet .blok svg { width: 6.5rem; height: auto; margin-bottom: .3rem; }
+.opzet .blok > span { font-size: .88rem; color: var(--zacht); }
+.opzet svg .venster { fill: var(--paneel); stroke: var(--raatrand); stroke-width: 2; } .opzet svg .lijn { stroke: var(--raatrand); stroke-width: 2; fill: none; stroke-linecap: round; }
+.opzet svg .cel { fill: var(--raatvul); stroke: var(--raatrand); stroke-width: 2; } .opzet svg .cel.vol { fill: var(--was); } .opzet svg .cel.honing { fill: var(--honing); }
+.opzet svg .vulstip { fill: var(--honing); stroke: var(--raatrand); stroke-width: 1.5; }
+.opzet svg .stippel { stroke: var(--raatlijn); stroke-width: 2.5; stroke-dasharray: 5 6; fill: none; stroke-linecap: round; }
+.opzet .pijl-blok svg .lijn, .opzet svg .punt { stroke: var(--raatlijn); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pijl-blok { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .3rem; font-size: .82rem; color: var(--zacht); }
+.pijl-blok svg { width: 100%; max-width: 8rem; }
+@media (max-width: 56rem) {
+  .opzet { grid-template-columns: 1fr; }
+  .pijl-blok { flex-direction: row; gap: .8rem; } .pijl-blok svg { transform: rotate(90deg); width: 2.6rem; margin: .5rem 0; }
+}
+.eerlijk { max-width: 46rem; padding-left: 1rem; border-left: 4px solid var(--honing); }
+.eerlijk p { margin: 0 0 .6rem; color: var(--zacht); }
+
+.voettekst { border-top: 1px solid var(--lijn); padding-top: 1rem; font-size: .86rem; color: var(--zacht); }
+.voettekst p { margin: 0 0 .3rem; }
