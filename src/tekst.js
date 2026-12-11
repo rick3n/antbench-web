@@ -53,6 +53,6 @@ $("text-clear").onclick = () => { input.value = ""; clearResult(); };
 // Tekst via het Delen-menu (PWA share_target, GET).
 const q = new URLSearchParams(location.search);
 const shared = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n");
-if (shared) { input.value = shared; setStatus(tl(`Tekst ontvangen via Delen (${shared.length} tekens).`, `Text received via Share (${shared.length} characters).`)); history.replaceState(null, "", BASE + location.hash); }
+if (shared) { input.value = shared; setStatus(tl(`Tekst ontvangen via Delen (${shared.length} tekens).`, `Text received via Share (${shared.length} characters).`)); history.replaceState(null, "", location.pathname + location.hash); }
 else if (!input.value)
   input.value = "Bel Anna Kovács op 06-12345678 of mail anna@example.nl. IBAN NL91ABNA0417164300, Prinses Beatrixlaan 2, Den Haag.";

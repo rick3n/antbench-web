@@ -11,12 +11,16 @@ export default defineConfig({
   base: "/",
   // Versie uit package.json; zichtbaar in de voettekst en in rapporten/notulen.
   // Bump hem in elke PR die de app verandert.
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    // Versie van de Desert Ant-pakketten zoals geïnstalleerd; staat op de voorpagina en in de voettekst van AntBench.
+    __DA_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL("./node_modules/@desert-ant-labs/core/package.json", import.meta.url), "utf8")).version),
+  },
   // De Voz-worker (src/voz-worker.js) laadt zijn model met dynamische imports; dat vraagt ES-modules.
   worker: { format: "es" },
   build: {
     outDir: "dist", emptyOutDir: true, target: "es2022",
-    // Vier pagina's: de app zelf, de menukaart (werkbank/), de ketting (ketting/) en de privacyverklaring.
-    rollupOptions: { input: { main: "index.html", werkbank: "werkbank/index.html", ketting: "ketting/index.html", privacy: "privacy/index.html" } },
+    // Vier pagina's: de voorpagina, AntBench (antbench/), de studio met de korf (ketting/) en de privacyverklaring.
+    rollupOptions: { input: { main: "index.html", antbench: "antbench/index.html", ketting: "ketting/index.html", privacy: "privacy/index.html" } },
   },
 });

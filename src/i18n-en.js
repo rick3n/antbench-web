@@ -3,10 +3,9 @@
 export const EN = {
   "ab.sub": "Desert Ant Labs on-device models · in the browser, nothing leaves this device",
   "ab.naarKetting": "Hive: put worker bees to work →",
-  "ab.naarWerkbank": "The twelve tasks →",
   "tab.tekst": "Text", "tab.audio": "Audio", "tab.beeld": "Image", "tab.tekenen": "Drawing", "tab.project": "Project", "tab.vergadering": "Meeting",
   "voet.bron": "Source code:", "voet.proef": "A trial, without warranty.", "voet.privacy": "Privacy",
-  "k.titel": "Hive", "k.naarWerkbank": "The twelve tasks", "k.naarAntbench": "AntBench (single models)",
+  "k.titel": "Hive", "k.naarStart": "← Home", "ab.naarStart": "← Home", "k.naarAntbench": "AntBench (single models)",
   "w.titel": "Small models, big tasks", "w.paginatitel": "Hummingbees · Small models, big tasks",
   "raat.invoer": "input", "raat.uit": "from", "raat.oordeel": "verdict", "raat.mist": "missing",
   "raat.kiesKraal": "Pick a bead from the stock for a side cell after {na}.",
@@ -163,7 +162,7 @@ export const EN = {
   "k.versturen": "Send",
   "k.naarStudio": "Adjust this hive in the studio",
   "k.credits": "Bees by <a href=\"https://desertant.com\">Desert Ant Labs</a> (Voz, Who, Ear, Clear, Eye, Moderator, Tongue, Gist, Redact) and open models: <a href=\"https://github.com/naptha/tesseract.js\">Tesseract</a> (OCR), <a href=\"https://huggingface.co/Xenova/opus-mt-nl-en\">Opus-MT</a> via Transformers.js (translation), <a href=\"https://github.com/mlc-ai/web-llm\">Qwen3 via WebLLM</a> (writing), <a href=\"https://github.com/rhasspy/piper\">Piper</a> (reading aloud), <a href=\"https://huggingface.co/google/embeddinggemma-2\">EmbeddingGemma 2</a> (search by meaning). The <em>Report by Claude</em> bee uses the <a href=\"https://www.anthropic.com\">Anthropic</a> API with your own key. The <em>want/may/can</em>, <em>checklist</em> and <em>search with sources</em> bees are based on ideas by Michiel Buisman (AI Usecase Explorer, AIbaarAI). Source code: <a href=\"https://github.com/rick3n/antbench-web\">github.com/rick3n/antbench-web</a>. A trial, without warranty.",
-  "nav.werkbank": "Menu", "nav.ketting": "Hive", "nav.bron": "Source code",
+  "nav.start": "Home", "nav.ketting": "Hive", "nav.bron": "Source code",
 };
 
 // Korte vaste woorden (tabelkoppen, labels), met het Nederlands als sleutel; zie w() in i18n.js.
