@@ -1,4 +1,4 @@
-:root { color-scheme: light dark; --accent: #1f2a44; --line: #8884; --ok: #22c55e; --fout: #ef4444; --bg: Canvas; --kaart: #8881; }
+:root { color-scheme: light dark; --line: #8884; --ok: #22c55e; --fout: #ef4444; --bg: Canvas; --kaart: #8881; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.45; padding: 1rem 1rem 3rem; max-width: 80rem; margin-inline: auto; }
 h1 { margin: .3rem 0 0; font-size: 1.6rem; }
@@ -7,7 +7,7 @@ h1 { margin: .3rem 0 0; font-size: 1.6rem; }
 .net { display: inline-block; margin-left: .5rem; padding: .05rem .5rem; border-radius: 1rem; font-size: .78rem; background: #2a7; color: #fff; }
 .net.off { background: #c60; }
 button { font: inherit; padding: .5rem .9rem; border-radius: .5rem; border: 1px solid #8886; background: transparent; color: inherit; cursor: pointer; }
-button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+button.primary { background: var(--accent); color: var(--op-accent, #fff); border-color: var(--accent); font-weight: 600; }
 button.rec { background: #b3261e; border-color: #b3261e; color: #fff; }
 button:disabled { opacity: .45; cursor: default; }
 .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
@@ -47,7 +47,7 @@ mark { color: #b3261e; background: #b3261e22; font-weight: 600; border-radius: .
 #ketting.over { border-color: var(--accent); }
 .startkraal, .eindkraal, .bead { flex: none; width: 7.2rem; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .2rem; position: relative; }
 .startkraal .bol, .eindkraal .bol, .bead .bol { width: 3.4rem; height: 3.4rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; background: #8884; box-shadow: 0 2px 6px #0003; transition: transform .2s; }
-.startkraal.on .bol { background: #fff; outline: 3px solid var(--accent); }
+.startkraal.on .bol { background: var(--paneel, #fff); outline: 3px solid var(--accent); }
 .bead .bol { background: var(--c); color: #fff; }
 .bead .naam, .startkraal .naam, .eindkraal .naam { font-size: .82rem; font-weight: 600; line-height: 1.15; }
 .bead .sub { font-size: .7rem; opacity: .7; line-height: 1.15; min-height: 1.6em; }
@@ -72,7 +72,7 @@ mark { color: #b3261e; background: #b3261e22; font-weight: 600; border-radius: .
 .cellen { display: flex; flex-wrap: wrap; gap: .6rem; }
 .cel { width: 8.4rem; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .15rem; padding: .35rem .25rem; border-radius: .7rem; cursor: pointer; position: relative; }
 .cel:hover, .cel.gekozen { background: #8882; }
-.cel .hex { width: 3.4rem; height: 3.9rem; display: grid; place-items: center; font-size: 1.4rem; background: var(--inkt, #1E2340);
+.cel .hex { width: 3.4rem; height: 3.9rem; display: grid; place-items: center; font-size: 1.4rem; background: var(--raatrand, #1E2340);
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .cel .hex > span { width: calc(100% - 6px); height: calc(100% - 7px); display: grid; place-items: center; background: var(--c);
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
@@ -126,7 +126,7 @@ footer a { color: inherit; }
 #claude-paneel input[type=password] { font: inherit; padding: .35rem .5rem; border-radius: .4rem; border: 1px solid var(--line); background: transparent; color: inherit; width: 16rem; max-width: 100%; }
 #claude-paneel .veld { display: block; margin-top: .5rem; } #claude-paneel .veld span { opacity: .65; margin-left: .3rem; }
 #claude-paneel textarea { width: 100%; min-height: 4.5rem; margin-top: .2rem; } #claude-sjabloon { min-height: 9rem !important; font-family: ui-monospace, monospace; font-size: .82rem; }
-#claude-dialoog { max-width: min(46rem, 94vw); border: 1px solid var(--line); border-radius: .8rem; padding: 1rem 1.2rem; background: Canvas; color: CanvasText; }
+#claude-dialoog { max-width: min(46rem, 94vw); border: 1px solid var(--line); border-radius: .8rem; padding: 1rem 1.2rem; background: var(--paneel, Canvas); color: var(--tekst, CanvasText); }
 #claude-dialoog::backdrop { background: rgba(0, 0, 0, .5); }
 #claude-dialoog h2 { margin: 0 0 .4rem; font-size: 1.1rem; }
 #claude-dialoog pre { max-height: 45vh; overflow: auto; white-space: pre-wrap; font: inherit; font-size: .9rem; border: 1px solid var(--line); border-radius: .5rem; padding: .6rem; }
@@ -188,7 +188,7 @@ body.gebruik #knip-rij label { display: flex; flex-direction: column; gap: .2rem
 #uitkomst table, #eindresultaat table { max-width: 100%; } #uitkomst td, #eindresultaat td { overflow-wrap: anywhere; } #uitkomst td:first-child, #eindresultaat td:first-child { white-space: nowrap; }
 
 /* iPhone: knop om de volgende stap in een nieuw tabblad te laten lopen */
-#verder-rij { flex-basis: 100%; } a.knop { display: block; text-align: center; padding: .9rem 1rem; border-radius: .7rem; background: var(--accent); color: #fff; text-decoration: none; font-weight: 700; font-size: 1.08rem; }
+#verder-rij { flex-basis: 100%; } a.knop { display: block; text-align: center; padding: .9rem 1rem; border-radius: .7rem; background: var(--accent); color: var(--op-accent, #fff); text-decoration: none; font-weight: 700; font-size: 1.08rem; }
 
 /* korf: een rooster van vakjes; oneven rijen schuiven een half vakje op, zoals in een raat */
 .korf { display: flex; flex-direction: column; gap: .2rem; padding-bottom: .3rem; }
@@ -196,9 +196,9 @@ body.gebruik #knip-rij label { display: flex; flex-direction: column; gap: .2rem
 .korfrij.oneven { margin-left: 4.35rem; }
 .vak { flex: none; }
 .vak.cel { min-height: 7.4rem; }
-.vak.leeg { width: 8.4rem; min-height: 7.4rem; display: flex; flex-direction: column; align-items: center; padding: .35rem .25rem; border-radius: .7rem; cursor: pointer; opacity: .45; }
-.vak.leeg .hex { width: 3.4rem; height: 3.9rem; display: grid; place-items: center; background: #8888; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.vak.leeg .hex > span { width: calc(100% - 4px); height: calc(100% - 5px); display: grid; place-items: center; background: Canvas; color: #888; font-size: 1.1rem;
+.vak.leeg { width: 8.4rem; min-height: 7.4rem; display: flex; flex-direction: column; align-items: center; padding: .35rem .25rem; border-radius: .7rem; cursor: pointer; opacity: .8; }
+.vak.leeg .hex { width: 3.4rem; height: 3.9rem; display: grid; place-items: center; background: var(--raatlijn, #8888); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.vak.leeg .hex > span { width: calc(100% - 4px); height: calc(100% - 5px); display: grid; place-items: center; background: var(--raatvul, Canvas); color: var(--raatlijn, #888); font-size: 1.1rem;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .vak.leeg:hover, .vak.leeg.doel, .vak.leeg.over { opacity: 1; }
 .vak.leeg.doel .hex, .vak.leeg.over .hex { background: var(--honing, #F6B73C); }
@@ -217,24 +217,27 @@ body.gebruik .vak.cel .naam { grid-area: naam; } body.gebruik .vak.cel .sub { gr
 .vak.cel.isbron, .startkraal.isbron { outline-style: solid; background: color-mix(in srgb, var(--honing, #F6B73C) 25%, transparent); }
 .vak.cel .knoppen { flex-wrap: wrap; justify-content: center; max-width: 8rem; }
 .vak.cel .knoppen button { min-width: 1.75rem; min-height: 1.75rem; padding: 0 .3rem; }
-body.gebruik .vak.cel.past-niet .hex { background: var(--inkt, #1E2340); }
+body.gebruik .vak.cel.past-niet .hex { background: var(--raatrand, #1E2340); }
 
 /* korf als kaart: een venster waarin het rooster schuift en zoomt */
 #ketting .korfkaart { position: relative; align-self: stretch; height: 26rem; overflow: hidden; touch-action: none; cursor: grab; border-radius: .6rem;
-  background: color-mix(in srgb, var(--was, #FCE3A8) 18%, transparent); user-select: none; }
+  background: var(--raatveld, #F9E7BC); box-shadow: inset 0 0 0 1px var(--stroom-lijn, #8884); user-select: none; }
+/* stroomlaag: draden en pulsjes achter de vakjes (stroom.js) */
+#ketting .korfkaart .stroom { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+body.gebruik .stroom { display: none; }
 #ketting .korfkaart.schuift { cursor: grabbing; }
 #ketting .korfkaart .korf { position: absolute; left: 0; top: 0; transform-origin: 0 0; gap: .2rem; padding: 0; will-change: transform; }
 .vak { height: 8.4rem; box-sizing: border-box; position: relative; }
 .vak.cel { min-height: 0; }
 .vak.leeg { min-height: 0; }
-.vak.cel .knoppen { display: none; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); z-index: 3; margin-top: -.6rem; padding: .2rem; border-radius: .5rem; background: Canvas; box-shadow: 0 2px 8px #0003; width: max-content; }
+.vak.cel .knoppen { display: none; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); z-index: 3; margin-top: -.6rem; padding: .2rem; border-radius: .5rem; background: var(--paneel, Canvas); box-shadow: 0 2px 8px #0003; width: max-content; }
 .vak.cel.actief { z-index: 4; background: #8883; }
 .vak.cel.actief .knoppen { display: flex; }
 .vak.cel .sub { max-height: 2.3em; overflow: hidden; }
 /* "uit: invoer + ⬡1 Scan lezen" op één regel; de hele lijst staat in de tooltip */
 .vak.cel .van { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .kaartknoppen { position: absolute; right: .5rem; top: .5rem; display: flex; gap: .25rem; z-index: 5; }
-.kaartknoppen button { min-width: 2rem; min-height: 2rem; padding: 0 .4rem; border-radius: .5rem; background: Canvas; }
+.kaartknoppen button { min-width: 2rem; min-height: 2rem; padding: 0 .4rem; border-radius: .5rem; background: var(--paneel, Canvas); }
 body.gebruik #ketting .korfkaart { height: auto; overflow: visible; background: none; cursor: default; touch-action: auto; }
 body.gebruik #ketting .korfkaart .korf { position: static; transform: none !important; }
 body.gebruik .vak { height: auto; }

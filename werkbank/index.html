@@ -18,7 +18,7 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .9rem; }
     article { border: 1px solid var(--line); border-radius: .8rem; padding: .9rem 1rem; display: flex; flex-direction: column; gap: .4rem; }
     article h2 { margin: 0; font-size: 1.05rem; display: flex; align-items: baseline; gap: .5rem; }
-    .nr { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: #fff; font-size: .85rem; flex: none; }
+    .nr { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: var(--op-accent, #fff); font-size: .85rem; flex: none; }
     .chip { font-size: .72rem; padding: .1rem .5rem; border-radius: 1rem; color: #fff; align-self: flex-start; }
     .chip.nu { background: var(--nu); } .chip.deels { background: var(--deels); } .chip.komt { background: var(--komt); }
     dl { margin: 0; font-size: .88rem; display: grid; grid-template-columns: 6.2rem 1fr; gap: .15rem .5rem; }
@@ -26,7 +26,7 @@
     .waarde { font-size: .88rem; border-top: 1px dashed var(--line); padding-top: .4rem; margin-top: .2rem; }
     .acts { margin-top: auto; display: flex; flex-wrap: wrap; gap: .4rem; padding-top: .4rem; }
     a.btn { text-decoration: none; font-size: .9rem; padding: .45rem .85rem; border-radius: .5rem; border: 1px solid #8886; color: inherit; }
-    a.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    a.btn.primary { background: var(--accent); color: var(--op-accent, #fff); border-color: var(--accent); }
     a.btn.komt { opacity: .5; pointer-events: none; }
     footer { margin-top: 1.6rem; font-size: .85rem; opacity: .75; }
     footer a { color: inherit; }
