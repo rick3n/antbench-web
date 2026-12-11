@@ -6,6 +6,7 @@ import { $, BASE, VERSION, setStatus, setProgress, netSummary, volgNetwerk, vero
 import { MODULES, GROEPEN, RECEPTEN, SLEUTELS, byId, startpakket, llmInstelling, kiesLlm, claudeInstelling, zetClaude, CLAUDE_MODELLEN, VOORBEELD_SJABLOON, stemInstelling, STEMMEN, kiesStem, ontgrendelToestelstem, toestelstem, KNIPSTANDEN, knipInstelling, kiesKnip, TESTOPDRACHTEN, testInstelling, kiesTest, eigenInstelling, zetEigen } from "./modules.js";
 import { fileToText } from "../engine.js";
 import { t, taal, tl } from "../i18n.js";
+import { stroomlaag } from "./stroom.js";
 const LOC = taal === "en" ? "en-GB" : "nl-NL";
 import { fmt, grootte, geheugen, zetZuinig, geefAllesVrij, imageToPixels } from "../engine.js";
 // Kralen zonder model: die kosten geen geheugen en hoeven op een iPhone geen schone pagina.
@@ -187,6 +188,8 @@ const korfUit = (s) => (s.korf ? uitData(s.korf) : uitKetting((s.ketting ?? []).
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 /** Afstand tussen vakjes in px bij zoom 1: dezelfde maten als in style.css (.vak en de tussenruimte). */
 const maat = () => ({ pw: 8.7 * rem(), ph: 8.6 * rem() });
+// Eén stroomlaag voor de hele sessie; tekenKetting hangt hem telkens in het nieuwe venster.
+const stroom = stroomlaag({ zicht: () => zicht, maat, rem });
 let geschoven = false;
 let pasAan = true;       // na laden: de hele korf in beeld zetten   // net geschoven: de klik die daarop volgt telt niet
 function zichtbaar() {
@@ -285,6 +288,7 @@ function tekenKetting() {
   // Het rooster is een kaart: getekend wordt wat in beeld is, plus een rand. Uitzoomen of schuiven laat
   // dus vanzelf lege rijen en kolommen boven, onder en naast de bijen zien.
   const venster = document.createElement("div"); venster.className = "korfkaart"; box.append(venster);
+  if (!gebruik) venster.append(stroom);
   const raster = document.createElement("div"); raster.className = "korf"; venster.append(raster);
   const { r0, r1, c0, c1 } = gebruik ? { r0: Math.min(0, ...cellen.map((x) => x.r)), r1: Math.max(0, ...cellen.map((x) => x.r)), c0: Math.min(0, ...cellen.map((x) => x.c)), c1: Math.max(0, ...cellen.map((x) => x.c)) } : zichtbaar();
   if (!gebruik) { raster.dataset.r0 = r0; raster.dataset.c0 = c0; plaatsKaart(raster); venster.append(kaartKnoppen()); }
