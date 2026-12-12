@@ -4,6 +4,7 @@
 import "./start.css";
 import { tl } from "./i18n.js";
 import { hashVanData } from "./korfdeel.js";
+import { haalBerichten, kaart as nieuwskaart } from "./nieuws.js";
 
 const VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
 document.getElementById("versie").textContent = `Hummingbees v${VERSION}`;
@@ -77,4 +78,11 @@ document.getElementById("korf-kies").onchange = async (e) => {
 
 teken();
 addEventListener("taal", teken);
+
+// De drie nieuwste berichten; lukt het ophalen niet, dan blijft het blok leeg en verdwijnt het.
+{
+  const doel = document.getElementById("laatste-nieuws");
+  const toon = (lijst) => { doel.replaceChildren(...lijst.slice(0, 3).map((b) => nieuwskaart(b, { kort: true }))); document.getElementById("nieuws").hidden = !lijst.length; };
+  haalBerichten().then((lijst) => { toon(lijst); addEventListener("taal", () => toon(lijst)); }).catch(() => { document.getElementById("nieuws").hidden = true; });
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

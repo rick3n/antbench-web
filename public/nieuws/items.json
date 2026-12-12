@@ -1,0 +1,211 @@
+[
+ {
+  "id": "2026-12-10-tether-transcribepsy2",
+  "date": "2026-12-10",
+  "kind": "nieuws",
+  "source": "Unite.AI",
+  "url": "https://www.unite.ai/tether-ai-research-releases-two-speech-models-for-phones-and-gpus/",
+  "title": {
+   "nl": "Tether brengt twee open spraakmodellen uit, het kleinste met Nederlands in 180 MB",
+   "en": "Tether releases two open speech models, the smallest with Dutch in 180 MB"
+  },
+  "summary": {
+   "nl": "Tether AI Research publiceerde TranscribePsy2 onder Apache 2.0: een model van 627 miljoen parameters voor 25 Europese talen en een van 254 miljoen voor acht talen, waaronder Nederlands. De kleinste bestanden voor lokaal gebruik zijn 411 en 180 MiB. Volgens Tether maakt het grote model 17 tot 19 procent minder fouten dan NVIDIA's Parakeet v3 van dezelfde grootte; de plaats op de openbare ranglijst is nog niet bevestigd en het technisch rapport moet nog komen. Het werkt op hele fragmenten, niet op een lopende stroom.",
+   "en": "Tether AI Research published TranscribePsy2 under Apache 2.0: a 627-million-parameter model for 25 European languages and a 254-million one for eight languages, Dutch among them. The smallest files for local use are 411 and 180 MiB. Tether says the large model makes 17 to 19 percent fewer errors than NVIDIA's Parakeet v3 of the same size; its place on the public leaderboard is not yet confirmed and the technical report is still to come. It works on whole clips, not on a live stream."
+  },
+  "korf": {
+   "nl": "Transcriberen is de zwaarste bij in de korf (nu ruim 1 GB). Een Nederlands model van 180 MB zou de korf op telefoons haalbaar maken; of het in de browser draait, is nog niet aangetoond.",
+   "en": "Transcribing is the heaviest bee in the hive (over 1 GB today). A 180 MB model with Dutch would bring the hive within reach of phones; whether it runs in a browser has not been shown yet."
+  }
+ },
+ {
+  "id": "2026-12-09-desert-ant-6-1",
+  "date": "2026-12-09",
+  "kind": "nieuws",
+  "source": "npm · Desert Ant Labs",
+  "url": "https://www.npmjs.com/package/@desert-ant-labs/core",
+  "title": {
+   "nl": "Desert Ant SDK 6.1.0 verschenen; Groove (muziekanalyse) nieuw op de site",
+   "en": "Desert Ant SDK 6.1.0 is out; Groove (music analysis) new on the site"
+  },
+  "summary": {
+   "nl": "Op 9 december verscheen versie 6.1.0 van alle JavaScript-pakketten van Desert Ant Labs, zes dagen na 6.0.1. Wat er veranderd is, staat niet in een changelog die wij konden lezen. Op desertant.com staat nu ook Groove, een model dat beats, maten en drumslagen in muziek vindt; als JavaScript-pakket is het er nog niet. Title, Schemer en Clips staan eveneens op de site maar niet op npm.",
+   "en": "On 9 December version 6.1.0 of all Desert Ant Labs JavaScript packages appeared, six days after 6.0.1. What changed is not in a changelog we could read. desertant.com now also lists Groove, a model that finds beats, bars and drum hits in music; it is not yet available as a JavaScript package. Title, Schemer and Clips are also on the site but not on npm."
+  },
+  "korf": {
+   "nl": "Hummingbees draait op 6.0.1. Title (een titel bij een tekst) en Schemer (gestructureerde gegevens uit tekst) zouden direct een bij kunnen worden zodra ze voor de browser beschikbaar zijn.",
+   "en": "Hummingbees runs on 6.0.1. Title (a title for a text) and Schemer (structured data from text) could each become a bee as soon as they are available for the browser."
+  }
+ },
+ {
+  "id": "2026-12-07-cohere-transcribe-2-nano",
+  "date": "2026-12-07",
+  "kind": "nieuws",
+  "source": "TechCrunch",
+  "url": "https://techcrunch.com/2026/12/07/cohere-updates-its-open-source-transcription-model-launches-a-nano-version/",
+  "title": {
+   "nl": "Cohere vernieuwt zijn open transcriptiemodel en voegt een Nano-versie toe",
+   "en": "Cohere updates its open transcription model and adds a Nano version"
+  },
+  "summary": {
+   "nl": "Cohere bracht Transcribe 2 uit (2 miljard parameters) en een Nano-versie van 450 miljoen parameters die volgens het bedrijf op gewone apparaten draait. Cohere zegt dat Transcribe 2 het hoogst genoteerde open model op de OpenASR-ranglijst is en beter omgaat met achtergrondgeluid, sprekers op afstand en echo. Er is een letterlijke en een opgeschoonde stand. Het artikel noemt geen licentie en zegt niet of Nederlands wordt ondersteund.",
+   "en": "Cohere released Transcribe 2 (2 billion parameters) and a Nano version of 450 million parameters that the company says runs on consumer devices. Cohere says Transcribe 2 is the highest-ranked open model on the OpenASR leaderboard and copes better with background noise, far-field speech and echo. There is a verbatim and a clean mode. The article names no licence and does not say whether Dutch is supported."
+  },
+  "korf": {
+   "nl": "Sprekers op afstand en echo zijn precies het probleem van een vergaderopname in een zaal. De opgeschoonde stand doet wat in de korf nu een aparte bij doet (stopwoordjes wegknippen).",
+   "en": "Far-field speech and echo are exactly the problem of a meeting recorded in a room. The clean mode does what a separate bee does in the hive today (cutting filler words)."
+  }
+ },
+ {
+  "id": "2026-11-mobilellm-r2",
+  "date": "2026-11",
+  "kind": "onderzoek",
+  "source": "arXiv · Meta AI",
+  "url": "https://arxiv.org/abs/2611.39870",
+  "title": {
+   "nl": "MobileLLM-R2: een model van 2,5 miljard parameters dat grotere modellen verslaat op programmeertaken",
+   "en": "MobileLLM-R2: a 2.5-billion-parameter model that beats larger ones on coding tasks"
+  },
+  "summary": {
+   "nl": "Onderzoekers van Meta AI trainden een model van 2,5 miljard parameters vanaf nul op 1,2 biljoen tokens, grotendeels openbare data. Volgens het artikel scoort het het best van alle geteste modellen tot 7,3 miljard parameters op vijf maatstaven voor redeneren en programmeren, met een voorsprong van 15,3 procentpunt op SWE-Bench Verified. De gewichten zijn vrijgegeven.",
+   "en": "Researchers at Meta AI trained a 2.5-billion-parameter model from scratch on 1.2 trillion tokens, mostly public data. According to the paper it scores best of all tested models up to 7.3 billion parameters on five reasoning and coding benchmarks, with a 15.3-point lead on SWE-Bench Verified. The checkpoints are released."
+  },
+  "korf": {
+   "nl": "Laat zien dat grootte en kunnen uit elkaar lopen: een model dat op een laptop past, kan taken aan die een jaar eerder een veel groter model vroegen.",
+   "en": "Shows that size and ability are drifting apart: a model that fits on a laptop can handle tasks that needed a much larger model a year earlier."
+  }
+ },
+ {
+  "id": "2026-11-harness-ladder",
+  "date": "2026-11",
+  "kind": "onderzoek",
+  "source": "arXiv",
+  "url": "https://arxiv.org/abs/2611.21407",
+  "title": {
+   "nl": "Bij kleine modellen doet de omlijsting ertoe: vijf agent-opzetten vergeleken van 0,75 tot 4,7 miljard parameters",
+   "en": "With small models the harness matters: five agent set-ups compared from 0.75 to 4.7 billion parameters"
+  },
+  "summary": {
+   "nl": "Twee onderzoekers (USTB en Honor) lieten vier open modellen 18 taken uitvoeren in vijf bestaande agent-opzetten. De opzet die zelf bewaakt of het werk af is, scoorde bij elke modelgrootte het hoogst. Eén regel weghalen, die herhaling blokkeert, kostte bij het kleinste model 0,41 punt en liet acht van de 18 taken zonder resultaat. Opvallend: in 127 van 357 runs kwam er niets uit, en 85 daarvan sloten gewoon af alsof het gelukt was.",
+   "en": "Two researchers (USTB and Honor) had four open models carry out 18 tasks in five existing agent harnesses. The harness that itself checks whether the work is finished scored highest at every model size. Removing one rule, which blocks repetition, cost 0.41 points at the smallest model and left eight of the 18 tasks with no result. Notably, 127 of 357 runs produced nothing, and 85 of those exited normally as if they had succeeded."
+  },
+  "korf": {
+   "nl": "Steunt het idee van de korf: een klein model in een vaste opzet met controles presteert beter dan hetzelfde model los. En een stap die \"klaar\" meldt zonder resultaat is een reëel risico; de korf moet dat laten zien.",
+   "en": "Supports the idea of the hive: a small model in a fixed set-up with checks does better than the same model on its own. And a step that reports \"done\" without a result is a real risk; the hive has to show it."
+  }
+ },
+ {
+  "id": "2026-10-per-call-site",
+  "date": "2026-10",
+  "kind": "onderzoek",
+  "source": "arXiv · University of West Attica",
+  "url": "https://arxiv.org/abs/2610.09021",
+  "title": {
+   "nl": "Niet elke aanroep vraagt een topmodel: lokaal waar het kan, groot waar het moet",
+   "en": "Not every call needs a frontier model: local where possible, large where needed"
+  },
+  "summary": {
+   "nl": "Onderzoekers maten negen modellen, van 0,8 miljard parameters tot een gehost topmodel, op vijf plekken in een werkend systeem voor huisautomatisering. Op vier van de vijf plekken was het beste lokale model statistisch niet te onderscheiden van de gehoste modellen; alleen bij code schrijven niet. Alleen de twee generatieve plekken naar een gehost model sturen gaf hetzelfde resultaat als alles hosten, voor 28 procent van de kosten. Wel een waarschuwing: het kleinste model voerde 87 procent van de opdrachten uit voor apparaten die niet bestonden.",
+   "en": "Researchers measured nine models, from 0.8 billion parameters to a hosted frontier model, at five call sites in a deployed home-automation system. At four of five sites the best local model was statistically indistinguishable from the hosted ones; only code generation was not. Sending only the two generative sites to a hosted model matched hosting everything, for 28 percent of the spend. One warning: the smallest model acted on 87 percent of requests for devices that did not exist."
+  },
+  "korf": {
+   "nl": "Dit is de opzet van de korf in cijfers: kleine modellen doen het meeste werk, één bij roept een groot model aan waar dat nodig is. De waarschuwing telt ook: een gemiddelde score verbergt fouten die ertoe doen.",
+   "en": "This is the hive set-up in numbers: small models do most of the work, one bee calls a large model where needed. The warning counts too: an average score hides errors that matter."
+  }
+ },
+ {
+  "id": "2026-10-embeddinggemma-2",
+  "date": "2026-10",
+  "kind": "nieuws",
+  "source": "Google",
+  "url": "https://blog.google/innovation-and-ai/technology/developers-tools/embeddinggemma-2/",
+  "title": {
+   "nl": "EmbeddingGemma 2: tekst, beeld en geluid in één zoekruimte, op het toestel",
+   "en": "EmbeddingGemma 2: text, image and audio in one search space, on the device"
+  },
+  "summary": {
+   "nl": "Google bracht in oktober EmbeddingGemma 2 uit, een model van 740 miljoen parameters dat tekst, beeld en geluid naar dezelfde zoekruimte vertaalt en bedoeld is om op het toestel te draaien.",
+   "en": "In October Google released EmbeddingGemma 2, a 740-million-parameter model that maps text, image and audio into the same search space and is meant to run on the device."
+  },
+  "korf": {
+   "nl": "Maakt zoeken over opnames, foto's en teksten tegelijk mogelijk zonder dat ze het toestel verlaten, bijvoorbeeld in het lokale archief van de korf.",
+   "en": "Makes searching across recordings, photos and texts at once possible without them leaving the device, for instance in the hive's local archive."
+  }
+ },
+ {
+  "id": "2026-09-22-slm-agentic-future",
+  "date": "2026-09-22",
+  "kind": "onderzoek",
+  "source": "arXiv · NVIDIA Research",
+  "url": "https://arxiv.org/abs/2506.02153",
+  "title": {
+   "nl": "NVIDIA: kleine taalmodellen zijn de toekomst van AI-agents (derde versie)",
+   "en": "NVIDIA: small language models are the future of agentic AI (third version)"
+  },
+  "summary": {
+   "nl": "Het standpuntartikel van NVIDIA Research, voor het eerst verschenen in juni 2025 en in september 2026 herzien, stelt dat kleine modellen krachtig genoeg zijn voor veel agent-taken, die vaak smal en repetitief zijn, en daarvoor geschikter en goedkoper dan grote. Waar brede gespreksvaardigheid nodig is, pleiten de auteurs voor gemengde systemen: standaard een klein model, en alleen waar nodig een groot. Het artikel beschrijft ook hoe je een agent van groot naar klein omzet.",
+   "en": "The position paper from NVIDIA Research, first published in June 2025 and revised in September 2026, argues that small models are powerful enough for many agent tasks, which are often narrow and repetitive, and more suitable and cheaper for them than large ones. Where broad conversational ability is needed, the authors favour mixed systems: a small model by default, a large one only where needed. The paper also outlines how to convert an agent from large to small."
+  },
+  "korf": {
+   "nl": "Het uitgangspunt van deze site, opgeschreven door een chipfabrikant: klein als standaard, groot als uitzondering.",
+   "en": "The premise of this site, written down by a chip maker: small by default, large as the exception."
+  }
+ },
+ {
+  "id": "2026-09-07-cpu-tool-calling",
+  "date": "2026-09-07",
+  "kind": "onderzoek",
+  "source": "arXiv · UWE Bristol",
+  "url": "https://arxiv.org/abs/2609.07370",
+  "title": {
+   "nl": "Kunnen modellen onder 2 miljard parameters betrouwbaar gereedschap aanroepen? Alleen met vangnet",
+   "en": "Can models under 2 billion parameters call tools reliably? Only with a safety net"
+  },
+  "summary": {
+   "nl": "Vijf open modellen onder 2 miljard parameters kregen 100 opdrachten met vijf gereedschappen, op een gewone processor. De beste (Qwen2.5 van 1,5 miljard) haalde 75 tot 79 procent, maar alleen nadat de uitvoer achteraf was hersteld: van 1.000 antwoorden waren er 5 direct als JSON te lezen. Drie van de vijf modellen haalden 7 procent of minder. De auteurs raden aan de uitvoer af te dwingen en te controleren, met minimale rechten te werken en bij gevolgen een mens of groter model in te schakelen. Ze maten niet op echte randapparatuur.",
+   "en": "Five open models under 2 billion parameters were given 100 prompts with five tools, on an ordinary CPU. The best (Qwen2.5 at 1.5 billion) reached 75 to 79 percent, but only after the output was repaired afterwards: of 1,000 responses, 5 were directly readable as JSON. Three of the five models scored 7 percent or less. The authors recommend constraining and validating the output, working with least privilege and escalating consequential actions to a human or a larger model. They did not measure on real edge boards."
+  },
+  "korf": {
+   "nl": "Nuchtere tegenhanger van het enthousiasme: de kleinste modellen zijn nog niet te vertrouwen met vrije acties. In de korf doet elke bij daarom één afgebakende taak met een vaste vorm van uitvoer.",
+   "en": "A sober counterpart to the enthusiasm: the smallest models cannot yet be trusted with free actions. In the hive each bee therefore does one bounded task with a fixed form of output."
+  }
+ },
+ {
+  "id": "2026-09-parakeet-redux",
+  "date": "2026-09",
+  "kind": "nieuws",
+  "source": "AlphaSignal",
+  "url": "https://alphasignal.ai/news/moondream-shrinks-parakeet-redux-speech-recognition-to-178-mb",
+  "title": {
+   "nl": "Moondream krimpt het spraakmodel Parakeet tot 178 MB",
+   "en": "Moondream shrinks the Parakeet speech model to 178 MB"
+  },
+  "summary": {
+   "nl": "Moondream bracht in september Parakeet Redux uit, een sterk verkleinde versie van NVIDIA's Parakeet-spraakmodel van 178 MB. Het is zwakker bij ruis dan het origineel.",
+   "en": "In September Moondream released Parakeet Redux, a heavily shrunk 178 MB version of NVIDIA's Parakeet speech model. It is weaker in noise than the original."
+  },
+  "korf": {
+   "nl": "De transcriptiebij van de korf is op hetzelfde Parakeet gebaseerd en is ruim 1 GB. Een versie van 178 MB zou het geheugenprobleem op iPhones kunnen oplossen; de browserroute is nog niet bewezen.",
+   "en": "The hive's transcription bee is based on the same Parakeet and is over 1 GB. A 178 MB version could solve the memory problem on iPhones; the browser route is not yet proven."
+  }
+ },
+ {
+  "id": "2026-06-11-vlam-chat",
+  "date": "2026-06-11",
+  "kind": "nieuws",
+  "source": "ICT Magazine",
+  "url": "https://www.ictmagazine.nl/nieuws/nederlandse-overheid-houdt-ai-binnen-eigen-muren-met-vlam-chat/",
+  "title": {
+   "nl": "Rijksoverheid houdt AI binnen eigen muren met Vlam-chat, maar niet voor vertrouwelijke stukken",
+   "en": "Dutch government keeps AI within its own walls with Vlam-chat, but not for confidential documents"
+  },
+  "summary": {
+   "nl": "Vlam-chat draait volledig in een overheidsdatacenter op Europese open-source taalmodellen, gebouwd en beheerd door SSC-ICT. Acht ministeries begonnen met ongeveer 26.500 rijksambtenaren; de brede uitrol stond gepland voor de tweede helft van 2026. Vertrouwelijke, staatsgeheime en privacygevoelige informatie mag er niet in worden verwerkt.",
+   "en": "Vlam-chat runs entirely in a government data centre on European open-source language models, built and operated by SSC-ICT. Eight ministries started with about 26,500 civil servants; the broad roll-out was planned for the second half of 2026. Confidential, state-secret and privacy-sensitive information may not be processed in it."
+  },
+  "korf": {
+   "nl": "Zelfs de eigen assistent van het Rijk stopt bij vertrouwelijk en persoonsgegevens. Dat is de ruimte waar een model op het eigen toestel wél kan helpen.",
+   "en": "Even the government's own assistant stops at confidential and personal data. That is the space where a model on your own device can help."
+  }
+ }
+]

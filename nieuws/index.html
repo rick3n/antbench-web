@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1E2340">
+  <title>Hummingbees · nieuws en onderzoek over kleine modellen</title>
+  <meta name="description" content="Nieuws en onderzoek over kleine taalmodellen (SLM's) die zelfstandig op eigen hardware draaien, dagelijks bijgewerkt.">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <script>try { var t = localStorage.getItem("hummingbees-thema"); if (t === "licht" || t === "donker") document.documentElement.dataset.thema = t; } catch (e) {}</script>
+</head>
+<body class="start nieuws">
+  <header class="merk">
+    <a class="merk-logo" href="/"><img src="/logo.svg" alt="" width="66" height="35"><span>hummingbees</span></a>
+    <button id="taal" class="taal" type="button" aria-label="English">EN</button>
+  </header>
+  <main>
+    <section class="nieuwskop">
+      <div data-taal="nl">
+        <h1>Nieuws en onderzoek over <em>kleine modellen</em></h1>
+        <p class="lead">Wat er verschijnt aan kleine taalmodellen die zelfstandig draaien, en wat onderzoek zegt over wat ze wel en niet kunnen. Per bericht de feiten uit de bron, en apart wat het voor een korf betekent.</p>
+      </div>
+      <div data-taal="en" hidden>
+        <h1>News and research on <em>small models</em></h1>
+        <p class="lead">What appears in small language models that run on their own, and what research says about what they can and cannot do. For each item the facts from the source, and separately what it means for a hive.</p>
+      </div>
+      <p class="filter" role="group" aria-label="Soort">
+        <button type="button" class="knop" data-soort="" aria-pressed="true"><span data-taal="nl">Alles</span><span data-taal="en" hidden>All</span></button>
+        <button type="button" class="knop" data-soort="nieuws" aria-pressed="false"><span data-taal="nl">Nieuws</span><span data-taal="en" hidden>News</span></button>
+        <button type="button" class="knop" data-soort="onderzoek" aria-pressed="false"><span data-taal="nl">Onderzoek</span><span data-taal="en" hidden>Research</span></button>
+      </p>
+      <p id="nieuws-stand" class="klein" role="status"></p>
+    </section>
+    <section id="nieuwslijst" class="nieuwslijst" aria-live="polite"></section>
+    <section class="eerlijk">
+      <div data-taal="nl"><h3>Hoe deze pagina tot stand komt</h3><p>De berichten worden dagelijks verzameld en samengevat door een AI-assistent (Claude), zonder redactie vooraf. Elke samenvatting verwijst naar de bron; lees die voor je erop bouwt. De regel <i>Voor de korf</i> is een duiding van deze site, geen bewering van de bron. Zie je een fout, meld het via de <a href="https://github.com/rick3n/antbench-web/issues" rel="noopener">broncode</a>.</p></div>
+      <div data-taal="en" hidden><h3>How this page is made</h3><p>The items are collected and summarised daily by an AI assistant (Claude), without prior editing. Each summary links to its source; read that before you build on it. The line <i>For the hive</i> is this site's interpretation, not a claim by the source. If you spot an error, report it via the <a href="https://github.com/rick3n/antbench-web/issues" rel="noopener">source code</a>.</p></div>
+    </section>
+  </main>
+  <footer class="voettekst">
+    <p><a href="/"><span data-taal="nl">Startpagina</span><span data-taal="en" hidden>Home</span></a> · <a href="/antbench/">AntBench</a> · <a href="/ketting/">Studio</a> · <a href="/privacy/">Privacy</a></p>
+  </footer>
+  <script type="module" src="/src/merk.js"></script>
+  <script type="module" src="/src/nieuws.js"></script>
+</body>
+</html>
