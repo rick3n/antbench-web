@@ -252,6 +252,29 @@ export const TESTMODELLEN = [
   ["t-llama32-1", "Llama 3.2 1B", "Llama-3.2-1B-Instruct-q4f16_1-MLC", "Meta", 0.9],
   ["t-llama32-3", "Llama 3.2 3B", "Llama-3.2-3B-Instruct-q4f16_1-MLC", "Meta", 2.3],
   ["t-qwen25-15", "Qwen2.5 1.5B", "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", "Alibaba Qwen", 1.6],
+  // Derde ronde (12 dec 2026): het kleinste model uit het onderzoek naar gereedschap aanroepen op een gewone processor
+  // (arXiv 2609.07370, zie /nieuws/), om naast zijn grotere broer van 1,5B te leggen.
+  ["t-qwen25-05", "Qwen2.5 0.5B", "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", "Alibaba Qwen", 0.9],
+];
+// Kandidaten uit het nieuws (/nieuws/) die nog NIET in de browser draaien. Ze staan in het hoekje met het label
+// "komt", met erbij wat er ontbreekt; nagekeken op Hugging Face en npm op 12 december 2026. Zodra er een
+// uitvoering is die hier past (WebLLM voor tekst, Transformers.js voor spraak), wordt het een gewone testbij.
+export const KANDIDATEN = [
+  { id: "k-cohere-nano", naam: "Cohere Transcribe 2 Nano", lev: "Cohere · 450M · Apache 2.0 · spraak", in: ["audio"], out: ["tekst", "woorden"],
+    nl: "Spraakmodel van 450 miljoen parameters met Nederlands, woordtijden en een opgeschoonde stand. Er is een ONNX-versie voor Transformers.js (ongeveer 540 MB), maar die vraagt een nieuwere Transformers.js dan er nu is uitgebracht (4.3.2 kent dit model nog niet).",
+    en: "Speech model of 450 million parameters with Dutch, word timestamps and a clean mode. There is an ONNX build for Transformers.js (about 540 MB), but it needs a newer Transformers.js than has been released (4.3.2 does not know this model yet)." },
+  { id: "k-transcribepsy2", naam: "TranscribePsy2 250M", lev: "Tether · 254M · Apache 2.0 · spraak", in: ["audio"], out: ["tekst"],
+    nl: "Het kleinste nieuwe spraakmodel met Nederlands: 180 MB. Uitgebracht voor NeMo en als GGUF; een uitvoering voor de browser is er nog niet.",
+    en: "The smallest new speech model with Dutch: 180 MB. Released for NeMo and as GGUF; there is no browser build yet." },
+  { id: "k-parakeet-redux", naam: "Parakeet Redux", lev: "Moondream · 178 MB · CC BY 4.0 · spraak", in: ["audio"], out: ["tekst"],
+    nl: "Verkleinde versie van het model waar Transcriberen op draait (178 MB tegen ruim 1 GB). Er zijn LiteRT- en ONNX-uitvoeringen van derden, maar geen kant-en-klare koppeling voor de browser.",
+    en: "Shrunk version of the model behind Transcribe (178 MB against over 1 GB). There are third-party LiteRT and ONNX builds, but no ready-made binding for the browser." },
+  { id: "k-mobilellm-r2", naam: "MobileLLM-R2 2.5B", lev: "Meta · 2,5B · alleen onderzoek · tekst", in: ["tekst"], out: ["tekst"],
+    nl: "Taalmodel van 2,5 miljard parameters dat volgens Meta grotere modellen verslaat op redeneren en programmeren. Alleen als GGUF uitgebracht, niet voor WebLLM, en onder een licentie voor niet-commercieel onderzoek.",
+    en: "Language model of 2.5 billion parameters that, according to Meta, beats larger models at reasoning and coding. Released as GGUF only, not for WebLLM, and under a non-commercial research licence." },
+  { id: "k-atlantic-lite", naam: "Atlantic Lite 4B", lev: "Krummholz AI · 4B · Apache 2.0 · tekst", in: ["tekst"], out: ["tekst"],
+    nl: "Taalmodel van 4 miljard parameters, bedoeld voor telefoon en laptop. Alleen als GGUF uitgebracht, niet voor WebLLM.",
+    en: "Language model of 4 billion parameters, meant for phone and laptop. Released as GGUF only, not for WebLLM." },
 ];
 /** Korf met alle testbijen, vier per rij, elk met de invoer als bron. Voor een link: #korf=TESTKORF */
 export const TESTKORF = TESTMODELLEN.map(([id], i) => `${id}.${2 * Math.floor(i / 4)}.${i % 4}.in.h`).join(",");
@@ -795,6 +818,8 @@ export const MODULES = [
   ...TESTMODELLEN.map(([id, naam, model, wie, gb]) => ({ id, groep: "test", naam: `Test: ${naam}`, lev: `${model.replace(/-q4f16_1-MLC$/, "")} via WebLLM${gb ? ` · ±${gb} GB` : ""}`, in: ["tekst"], out: ["tekst"], test: true,
     uitleg: tl(`Testbij. Voert de testopdracht uit (te kiezen bij de invoer: samenvatten, compact, actiepunten, eigen opdracht…) met ${naam} (${wie}), om kleine taalmodellen te vergelijken. Het model laadt bij eerste gebruik (honderden MB tot een paar GB) en blijft in de modelcache.`, `Test bee. Carries out the test instruction (chosen at the input: summarise, compact, action items, your own…) with ${naam} (${wie}), to compare small language models. The model loads on first use (hundreds of MB to a few GB) and stays in the model cache.`),
     run: async (p) => { const t0 = performance.now(); const k = testInstelling.opdracht, o = TESTOPDRACHTEN[k][1](); const r = await schrijf(p.tekst, { ...o, model }); return { tekst: r.tekst, origineel: p.tekst, delen: r.delen, testmodel: model, testsec: (performance.now() - t0) / 1000, testopdracht: k === "eigen" ? o.opdracht : TESTOPDRACHTEN[k][0] }; } })),
+  ...KANDIDATEN.map((k) => ({ id: k.id, groep: "test", naam: tl(`Kandidaat: ${k.naam}`, `Candidate: ${k.naam}`), lev: k.lev, in: k.in, out: k.out, komt: true,
+    uitleg: tl(`Kandidaat uit het nieuws, draait nog niet in de browser. ${k.nl}`, `Candidate from the news, does not run in the browser yet. ${k.en}`) })),
   // Lezen
   { id: "ocr", groep: "lezen", naam: "Scan lezen", lev: "Tesseract (open)", in: ["beeld"], out: ["tekst"],
     uitleg: "Haalt de tekst uit een foto of scan van een brief of document. Nederlands getraind. Flarden van een buurkolom en vlekjes aan de rand worden weggelaten; afgebroken woorden worden weer heel.",

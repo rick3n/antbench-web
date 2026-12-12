@@ -79,10 +79,11 @@ document.getElementById("korf-kies").onchange = async (e) => {
 teken();
 addEventListener("taal", teken);
 
-// De drie nieuwste berichten; lukt het ophalen niet, dan blijft het blok leeg en verdwijnt het.
+// Het nieuwste bericht van elke soort; lukt het ophalen niet, dan blijft het blok leeg en verdwijnt het.
 {
   const doel = document.getElementById("laatste-nieuws");
-  const toon = (lijst) => { doel.replaceChildren(...lijst.slice(0, 3).map((b) => nieuwskaart(b, { kort: true }))); document.getElementById("nieuws").hidden = !lijst.length; };
+  // van elke soort het nieuwste, zodat een dag met veel eigen berichten het nieuws van elders niet wegdrukt
+  const toon = (lijst) => { const kies = ["nieuws", "onderzoek", "hummingbees"].map((k) => lijst.find((b) => b.kind === k)).filter(Boolean); doel.replaceChildren(...kies.map((b) => nieuwskaart(b, { kort: true }))); document.getElementById("nieuws").hidden = !lijst.length; };
   haalBerichten().then((lijst) => { toon(lijst); addEventListener("taal", () => toon(lijst)); }).catch(() => { document.getElementById("nieuws").hidden = true; });
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

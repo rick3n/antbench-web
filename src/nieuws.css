@@ -18,3 +18,8 @@
 .laatste-nieuws { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1rem; }
 @media (max-width: 52rem) { .laatste-nieuws { grid-template-columns: 1fr; } }
 .laatste-nieuws .bericht h3 { font-size: 1.02rem; margin: 0; }
+.bericht.hummingbees { border-left-color: var(--stroom-puls); background: var(--raatveld); }
+.bericht.hummingbees .soort { background: var(--honing); color: var(--inkt); }
+.bericht.hummingbees .voor-korf { background: var(--paneel); }
+.bericht .overgenomen { padding: .45rem .7rem; border-radius: .6rem; border: 1.5px solid var(--raatlijn); font-size: .93rem; }
+.bericht .overgenomen.kort { display: inline-block; padding: .05rem .55rem; border-radius: 1rem; font-size: .78rem; font-weight: 600; margin: .4rem 0 0; }
