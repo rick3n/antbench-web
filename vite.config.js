@@ -20,7 +20,7 @@ export default defineConfig({
   worker: { format: "es" },
   build: {
     outDir: "dist", emptyOutDir: true, target: "es2022",
-    // Vier pagina's: de voorpagina, AntBench (antbench/), de studio met de korf (ketting/) en de privacyverklaring.
-    rollupOptions: { input: { main: "index.html", antbench: "antbench/index.html", ketting: "ketting/index.html", privacy: "privacy/index.html" } },
+    // Vijf pagina's: de voorpagina, AntBench (antbench/), nieuws (nieuws/), de studio met de korf (ketting/) en de privacyverklaring.
+    rollupOptions: { input: { main: "index.html", antbench: "antbench/index.html", nieuws: "nieuws/index.html", ketting: "ketting/index.html", privacy: "privacy/index.html" } },
   },
 });

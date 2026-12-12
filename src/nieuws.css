@@ -1,0 +1,20 @@
+/* Nieuwspagina en het nieuwsblokje op de startpagina; bouwt op start.css. */
+.nieuwskop { margin-top: 1.5rem; margin-bottom: 1.5rem !important; }
+.nieuwskop h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
+.filter { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .6rem; }
+.filter .knop { background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.filter .knop[aria-pressed="true"] { background: var(--accent); color: var(--op-accent); border-color: var(--accent); }
+.nieuwslijst { display: grid; gap: 1rem; max-width: 50rem; }
+.bericht { padding: 1.1rem 1.2rem; border-radius: 1rem; background: var(--paneel); border: 1.5px solid var(--lijn); border-left: .35rem solid var(--honing); }
+.bericht.onderzoek { border-left-color: var(--raatrand); }
+.bericht-kop { margin: 0 0 .3rem; font-size: .82rem; color: var(--zacht); }
+.bericht .soort { display: inline-block; padding: .05rem .55rem; border-radius: 1rem; background: var(--was); color: var(--inkt); font-weight: 600; margin-right: .3rem; }
+.bericht.onderzoek .soort { background: var(--raatrand); color: var(--vlak); }
+.bericht h3 { margin: 0 0 .5rem; font-size: 1.2rem; }
+.bericht h3 a { text-decoration: none; } .bericht h3 a:hover { text-decoration: underline; }
+.bericht p { margin: 0 0 .6rem; }
+.bericht .voor-korf { padding: .5rem .7rem; border-radius: .6rem; background: var(--raatveld); font-size: .93rem; }
+.bericht p:last-child { margin-bottom: 0; }
+.laatste-nieuws { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1rem; }
+@media (max-width: 52rem) { .laatste-nieuws { grid-template-columns: 1fr; } }
+.laatste-nieuws .bericht h3 { font-size: 1.02rem; margin: 0; }
