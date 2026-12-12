@@ -941,6 +941,7 @@ export const byId = Object.fromEntries(MODULES.map((m) => [m.id, m]));
 
 // --- Kant-en-klare kettingen (het verhaal) ---------------------------------------
 export const RECEPTEN = [
+  { id: "scan-voorlezen", naam: "Scan voorlezen", kralen: ["ocr", "voorlezen"], invoer: "beeld" },
   { id: "notulen", naam: "Overleg → notulen", kralen: ["voz", "who", "gist", "redact", "actiepunten"], invoer: "audio" },
   { id: "brief", naam: "Gescande brief", kralen: ["ocr", "redact", "gist", "samenvatten", "b1"], invoer: "beeld" },
   { id: "woo", naam: "Woo-stuk lakken", kralen: ["redact", "pgg-eigen", "gist"], invoer: "tekst" },
