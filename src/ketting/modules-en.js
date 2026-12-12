@@ -49,6 +49,7 @@ export const SLEUTELS_EN = {
 };
 
 export const RECEPTEN_EN = {
+  "scan-voorlezen": "Read a scan aloud",
   krant: "Newspaper clipping",
   modellen: "Compare small models",
   notulen: "Meeting → minutes", brief: "Scanned letter", woo: "Redact an FOI document", inspraak: "Public consultation responses",

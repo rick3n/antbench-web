@@ -1,5 +1,5 @@
 // Voorpagina: uitleg, de twee ingangen (AntBench en Studio) en de korven om meteen te gebruiken.
-// De vier voorbeelden staan vast; eigen korven komen uit een korfbestand van de studio (Bewaar korf)
+// De voorbeelden staan vast; eigen korven komen uit een korfbestand van de studio (Bewaar korf)
 // en staan alleen in deze browser (localStorage).
 import "./start.css";
 import { tl } from "./i18n.js";
@@ -12,6 +12,7 @@ for (const el of document.querySelectorAll(".da-versie")) el.textContent = typeo
 
 // Voorbeelden: verhalen die de studio al kent (#r=…), elk met wat erin gaat en wat eruit komt.
 const VOORBEELDEN = [
+  { r: "scan-voorlezen", icoon: "🔊", naam: ["Scan voorlezen", "Read a scan aloud"], wat: ["Foto van een brief of pagina erin; de tekst wordt gelezen en voorgelezen. Snel, en het best met een scherpe foto.", "Photo of a letter or page in; the text is read and read aloud. Quick, and best with a sharp photo."] },
   { r: "notulen", icoon: "🎙️", naam: ["Overleg → notulen", "Meeting → minutes"], wat: ["Opname erin; transcript per spreker, onderwerpen, namen gemaskeerd en actiepunten eruit.", "Recording in; transcript per speaker, topics, names masked and action items out."] },
   { r: "brief", icoon: "📄", naam: ["Gescande brief", "Scanned letter"], wat: ["Foto van een brief erin; gelezen tekst, gemaskeerd, samengevat en in eenvoudige taal eruit.", "Photo of a letter in; text read, masked, summarised and in plain language out."] },
   { r: "woo", icoon: "🔒", naam: ["Woo-stuk lakken", "Redact an FOI document"], wat: ["Tekst erin; persoonsgegevens en eigen labels gemarkeerd om te lakken.", "Text in; personal data and your own labels marked for redaction."] },
