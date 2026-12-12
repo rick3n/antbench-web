@@ -35,9 +35,15 @@ body { background: var(--vlak); color: var(--tekst); }
 .merk-logo img { height: 2.2rem; width: auto; background: var(--was); border-radius: .6rem; padding: .15rem .35rem; }
 .merk-logo span { font-family: Fredoka, ui-rounded, system-ui, sans-serif; font-weight: 600; font-size: 1.45rem; letter-spacing: -.01em; }
 .merk-knoppen { display: inline-flex; align-items: center; gap: .4rem; }
+/* Directe weg naar het nieuwsoverzicht, in de kop van de startpagina. */
+.taal.merk-nieuws { display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; text-decoration: none;
+               border-color: var(--honing); font-weight: 600; }
+.taal.merk-nieuws:hover, .taal.merk-nieuws:focus-visible { background: var(--honing); color: #1E2340; }
 .taal { font: inherit; font-size: .85rem; padding: .3rem .7rem; border-radius: 1rem; border: 1px solid #8886;
         background: transparent; color: inherit; cursor: pointer; min-height: 2.75rem; min-width: 2.75rem; }
 select.taal { background: var(--vlak); }
 .taal:hover { border-color: var(--honing); }
 .deels-vertaald { font-size: .82rem; opacity: .75; margin: 0 0 .6rem; }
 @media (max-width: 26rem) { .merk { gap: .4rem; } .merk-logo span { font-size: 1.15rem; } .merk-logo img { height: 1.9rem; } .taal { padding: .3rem .5rem; } }
+/* Smal scherm: de knop krijgt een eigen regel onder het logo, zodat de kop niet buiten beeld loopt. */
+@media (max-width: 30rem) { .merk:has(.merk-nieuws) { flex-wrap: wrap; } .taal.merk-nieuws { order: 3; flex: 1 0 100%; justify-content: center; margin-left: 0; } }
