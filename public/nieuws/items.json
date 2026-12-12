@@ -1,5 +1,81 @@
 [
  {
+  "id": "2026-12-12-hummingbees-0-32",
+  "date": "2026-12-12",
+  "kind": "hummingbees",
+  "source": "Hummingbees",
+  "url": "https://hummingbees.eu/ketting/#r=modellen",
+  "title": {
+   "nl": "Hummingbees 0.32: Desert Ant 6.1.0, en de nieuwe kandidaten in het testhoekje",
+   "en": "Hummingbees 0.32: Desert Ant 6.1.0, and the new candidates in the test corner"
+  },
+  "summary": {
+   "nl": "De Desert Ant-modellen draaien nu op versie 6.1.0. In de studio staat bij de testbijen een nieuw klein taalmodel, Qwen2.5 van 0,5 miljard parameters, het kleinste uit het onderzoek naar gereedschap aanroepen. Vijf kandidaten uit het nieuws staan er met het label \"komt\": Cohere Transcribe 2 Nano, TranscribePsy2, Parakeet Redux, MobileLLM-R2 en Atlantic Lite. Ze draaien nog niet in de browser; per kandidaat staat erbij wat er ontbreekt.",
+   "en": "The Desert Ant models now run on version 6.1.0. Among the test bees in the studio there is a new small language model, Qwen2.5 at 0.5 billion parameters, the smallest from the research on tool calling. Five candidates from the news are listed with the label \"coming\": Cohere Transcribe 2 Nano, TranscribePsy2, Parakeet Redux, MobileLLM-R2 and Atlantic Lite. They do not run in the browser yet; each candidate says what is missing."
+  },
+  "korf": {
+   "nl": "Voor de drie spraakkandidaten is het wachten op een uitvoering voor de browser; de Cohere-kandidaat is het dichtst bij, daar ontbreekt alleen een nieuwe versie van Transformers.js.",
+   "en": "For the three speech candidates we are waiting for a browser build; the Cohere candidate is closest, all it lacks is a new version of Transformers.js."
+  }
+ },
+ {
+  "id": "2026-12-12-hummingbees-0-31",
+  "date": "2026-12-12",
+  "kind": "hummingbees",
+  "source": "Hummingbees",
+  "url": "https://hummingbees.eu/nieuws/",
+  "title": {
+   "nl": "Hummingbees 0.31: deze nieuwspagina",
+   "en": "Hummingbees 0.31: this news page"
+  },
+  "summary": {
+   "nl": "De site heeft een pagina met nieuws en onderzoek over kleine modellen, dagelijks bijgewerkt door een AI-assistent, met per bericht de bron. De startpagina toont de drie nieuwste berichten.",
+   "en": "The site has a page with news and research on small models, updated daily by an AI assistant, with the source for each item. The home page shows the three newest items."
+  },
+  "korf": {
+   "nl": "Berichten die de site zelf overneemt, krijgen dat erbij: \"In Hummingbees\".",
+   "en": "Items the site itself adopts are marked: \"In Hummingbees\"."
+  }
+ },
+ {
+  "id": "2026-12-11-hummingbees-0-30",
+  "date": "2026-12-11",
+  "kind": "hummingbees",
+  "source": "Hummingbees",
+  "url": "https://hummingbees.eu/",
+  "title": {
+   "nl": "Hummingbees 0.30: nieuwe startpagina met korven om meteen te gebruiken",
+   "en": "Hummingbees 0.30: new home page with hives ready to use"
+  },
+  "summary": {
+   "nl": "De startpagina legt uit wat kleine modellen op het eigen toestel kunnen en heeft twee ingangen: AntBench (de Desert Ant-modellen los proberen) en de studio (korven bouwen). Onder \"Kies een korf\" staan vier voorbeelden en zet je je eigen korven uit de studio erbij. AntBench staat sindsdien op /antbench/.",
+   "en": "The home page explains what small models on your own device can do and has two entrances: AntBench (try the Desert Ant models one by one) and the studio (build hives). Under \"Pick a hive\" there are four examples and you add your own hives from the studio. AntBench has since lived at /antbench/."
+  },
+  "korf": {
+   "nl": "Wie een korf gebruikt, heeft de studio niet nodig: een bewaarde korf opent direct in het eenvoudige scherm.",
+   "en": "Whoever uses a hive does not need the studio: a saved hive opens straight in the simple screen."
+  }
+ },
+ {
+  "id": "2026-12-11-hummingbees-0-29",
+  "date": "2026-12-11",
+  "kind": "hummingbees",
+  "source": "Hummingbees",
+  "url": "https://hummingbees.eu/ketting/",
+  "title": {
+   "nl": "Hummingbees 0.29: licht en donker thema, en een korf met stroompulsjes",
+   "en": "Hummingbees 0.29: light and dark theme, and a hive with current pulses"
+  },
+  "summary": {
+   "nl": "In de kop van elke pagina kies je een licht of donker thema, of je laat de site het toestel volgen. De korf in de studio heeft een eigen achtergrond waarop de raat ook in het lichte thema goed te zien is, met pulsjes die van vakje naar vakje lopen.",
+   "en": "In the header of every page you choose a light or dark theme, or let the site follow the device. The hive in the studio has its own background on which the comb is also clearly visible in the light theme, with pulses running from cell to cell."
+  },
+  "korf": {
+   "nl": "De pulsjes staan stil voor wie op het toestel minder beweging heeft ingesteld.",
+   "en": "The pulses stand still for anyone who has set reduced motion on their device."
+  }
+ },
+ {
   "id": "2026-12-10-tether-transcribepsy2",
   "date": "2026-12-10",
   "kind": "nieuws",
@@ -29,12 +105,18 @@
    "en": "Desert Ant SDK 6.1.0 is out; Groove (music analysis) new on the site"
   },
   "summary": {
-   "nl": "Op 9 december verscheen versie 6.1.0 van alle JavaScript-pakketten van Desert Ant Labs, zes dagen na 6.0.1. Wat er veranderd is, staat niet in een changelog die wij konden lezen. Op desertant.com staat nu ook Groove, een model dat beats, maten en drumslagen in muziek vindt; als JavaScript-pakket is het er nog niet. Title, Schemer en Clips staan eveneens op de site maar niet op npm.",
-   "en": "On 9 December version 6.1.0 of all Desert Ant Labs JavaScript packages appeared, six days after 6.0.1. What changed is not in a changelog we could read. desertant.com now also lists Groove, a model that finds beats, bars and drum hits in music; it is not yet available as a JavaScript package. Title, Schemer and Clips are also on the site but not on npm."
+   "nl": "Op 9 december verscheen versie 6.1.0 van alle JavaScript-pakketten van Desert Ant Labs, zes dagen na 6.0.1. Een changelog konden wij niet lezen; in de pakketten zelf is te zien dat een vrijgegeven model nu ook zijn registratie in de gedeelde kern opruimt. De koppeling met de app is niet veranderd. Op desertant.com staat nu ook Groove, een model dat beats, maten en drumslagen in muziek vindt; als JavaScript-pakket is het er nog niet. Title, Schemer en Clips staan eveneens op de site maar niet op npm.",
+   "en": "On 9 December version 6.1.0 of all Desert Ant Labs JavaScript packages appeared, six days after 6.0.1. We could not read a changelog; the packages themselves show that a released model now also clears its registration in the shared core. The interface to the app has not changed. desertant.com now also lists Groove, a model that finds beats, bars and drum hits in music; it is not yet available as a JavaScript package. Title, Schemer and Clips are also on the site but not on npm."
   },
   "korf": {
-   "nl": "Hummingbees draait op 6.0.1. Title (een titel bij een tekst) en Schemer (gestructureerde gegevens uit tekst) zouden direct een bij kunnen worden zodra ze voor de browser beschikbaar zijn.",
-   "en": "Hummingbees runs on 6.0.1. Title (a title for a text) and Schemer (structured data from text) could each become a bee as soon as they are available for the browser."
+   "nl": "Title (een titel bij een tekst) en Schemer (gestructureerde gegevens uit tekst) zouden direct een bij kunnen worden zodra ze voor de browser beschikbaar zijn.",
+   "en": "Title (a title for a text) and Schemer (structured data from text) could each become a bee as soon as they are available for the browser."
+  },
+  "hummingbees": {
+   "since": "0.32.0",
+   "date": "2026-12-12",
+   "nl": "AntBench en de studio draaien op Desert Ant 6.1.0.",
+   "en": "AntBench and the studio run on Desert Ant 6.1.0."
   }
  },
  {
@@ -130,6 +212,10 @@
   "korf": {
    "nl": "Maakt zoeken over opnames, foto's en teksten tegelijk mogelijk zonder dat ze het toestel verlaten, bijvoorbeeld in het lokale archief van de korf.",
    "en": "Makes searching across recordings, photos and texts at once possible without them leaving the device, for instance in the hive's local archive."
+  },
+  "hummingbees": {
+   "nl": "De bij Zoeken op betekenis gebruikt het tekstdeel van EmbeddingGemma 2 (op toestellen met WebGPU).",
+   "en": "The bee Search by meaning uses the text part of EmbeddingGemma 2 (on devices with WebGPU)."
   }
  },
  {

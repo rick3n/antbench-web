@@ -11,6 +11,8 @@ export function datum(d) {
   if (!j || !naam) return String(d);
   return dag ? (taal === "en" ? `${dag} ${naam} ${j}` : `${dag} ${naam} ${j}`) : `${naam} ${j}`;
 }
+// "hummingbees": wat de site zelf heeft veranderd of overgenomen.
+const SOORTEN = ["nieuws", "onderzoek", "hummingbees"];
 const tekst = (v) => (typeof v === "string" ? v : v?.[taal] ?? v?.nl ?? "");
 const veilig = (u) => { try { const x = new URL(u); return x.protocol === "https:" ? x.href : null; } catch { return null; } };
 
@@ -19,21 +21,29 @@ export async function haalBerichten() {
   const r = await fetch("/nieuws/items.json", { cache: "no-cache" });
   if (!r.ok) throw new Error(`items.json ${r.status}`);
   const lijst = await r.json();
-  return (Array.isArray(lijst) ? lijst : []).filter((b) => b && tekst(b.title) && veilig(b.url) && /^\d{4}-\d{2}(-\d{2})?$/.test(b.date ?? "") && ["nieuws", "onderzoek"].includes(b.kind))
+  return (Array.isArray(lijst) ? lijst : []).filter((b) => b && tekst(b.title) && veilig(b.url) && /^\d{4}-\d{2}(-\d{2})?$/.test(b.date ?? "") && SOORTEN.includes(b.kind))
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
 export function kaart(b, { kort = false } = {}) {
   const el = document.createElement("article"); el.className = `bericht ${b.kind}`;
   const kop = document.createElement("p"); kop.className = "bericht-kop";
-  const soort = document.createElement("span"); soort.className = "soort"; soort.textContent = b.kind === "onderzoek" ? tl("Onderzoek", "Research") : tl("Nieuws", "News");
+  const soort = document.createElement("span"); soort.className = "soort"; soort.textContent = b.kind === "onderzoek" ? tl("Onderzoek", "Research") : b.kind === "hummingbees" ? "Hummingbees" : tl("Nieuws", "News");
   kop.append(soort, ` ${datum(b.date)}${b.source ? " · " + b.source : ""}`);
   const h = document.createElement("h3"), a = document.createElement("a"); a.href = veilig(b.url); a.rel = "noopener"; a.textContent = tekst(b.title); h.append(a);
   el.append(kop, h);
+  // Een bericht van elders dat de site inmiddels heeft overgenomen, krijgt dat erbij (veld "hummingbees").
+  const over = b.hummingbees && tekst(b.hummingbees);
+  if (over && kort) { const m = document.createElement("p"); m.className = "overgenomen kort"; m.textContent = tl("✓ in Hummingbees", "✓ in Hummingbees"); el.append(m); }
   if (!kort) {
+    if (over) {
+      const m = document.createElement("p"); m.className = "overgenomen"; const l = document.createElement("b");
+      const sinds = typeof b.hummingbees.since === "string" && /^[\d.]{3,12}$/.test(b.hummingbees.since) ? b.hummingbees.since : "";
+      l.textContent = sinds ? tl(`✓ In Hummingbees sinds ${sinds}: `, `✓ In Hummingbees since ${sinds}: `) : tl("✓ In Hummingbees: ", "✓ In Hummingbees: "); m.append(l, over); el.append(m);
+    }
     const s = document.createElement("p"); s.textContent = tekst(b.summary); el.append(s);
     if (tekst(b.korf)) { const k = document.createElement("p"); k.className = "voor-korf"; const l = document.createElement("b"); l.textContent = tl("Voor de korf: ", "For the hive: "); k.append(l, tekst(b.korf)); el.append(k); }
-    const bron = document.createElement("p"); bron.className = "klein"; const ba = document.createElement("a"); ba.href = veilig(b.url); ba.rel = "noopener"; ba.textContent = tl("Lees de bron →", "Read the source →"); bron.append(ba); el.append(bron);
+    const bron = document.createElement("p"); bron.className = "klein"; const ba = document.createElement("a"); ba.href = veilig(b.url); ba.rel = "noopener"; ba.textContent = b.kind === "hummingbees" ? tl("Bekijk het op de site →", "See it on the site →") : tl("Lees de bron →", "Read the source →"); bron.append(ba); el.append(bron);
   }
   return el;
 }
