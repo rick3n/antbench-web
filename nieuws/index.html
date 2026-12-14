@@ -30,6 +30,11 @@
         <button type="button" class="knop" data-soort="onderzoek" aria-pressed="false"><span data-taal="nl">Onderzoek</span><span data-taal="en" hidden>Research</span></button>
         <button type="button" class="knop" data-soort="hummingbees" aria-pressed="false">Hummingbees</button>
       </p>
+      <p class="volgorde"><label for="nieuws-volgorde"><span data-taal="nl">Volgorde</span><span data-taal="en" hidden>Order</span></label>
+        <select id="nieuws-volgorde">
+          <option value="geplaatst" selected data-nl="Laatst geplaatst op Hummingbees" data-en="Latest posted on Hummingbees">Laatst geplaatst op Hummingbees</option>
+          <option value="bron" data-nl="Datum van de bron" data-en="Date of the source">Datum van de bron</option>
+        </select></p>
       <p id="nieuws-stand" class="klein" role="status"></p>
     </section>
     <section id="nieuwslijst" class="nieuwslijst" aria-live="polite"></section>
