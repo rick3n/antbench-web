@@ -6,7 +6,7 @@ import Testing
 /// Zet het pad naar een Nederlandse opname in TEST_RUNNER_OPNAME; zonder pad wordt de test overgeslagen.
 @MainActor
 struct HerhaalTest {
-    static let opname = ProcessInfo.processInfo.environment["OPNAME"]
+    nonisolated static let opname = ProcessInfo.processInfo.environment["OPNAME"]
 
     @Test(.enabled(if: opname != nil), .timeLimit(.minutes(30)))
     func vijfKeerHetzelfdeBestand() async throws {
