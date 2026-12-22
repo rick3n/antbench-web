@@ -7,7 +7,7 @@
 // dubbele underscore hoort bij elkaar; zonder voorvoegsel → project "los".
 import JSZip from "jszip";
 import { $, run, setStatus, setProgress, showResult, table, VERSION } from "./ui.js";
-import { modality, fileToText, decodeAudio, imageToPixels, actions, MODEL_LABELS } from "./engine.js";
+import { modality, fileToText, imageToPixels, leesOpname, actions, MODEL_LABELS } from "./engine.js";
 import { xmpPacket, jpegWithXmp } from "./xmp.js";
 import { tl, w, taal } from "./i18n.js";
 
@@ -85,7 +85,7 @@ async function processProject(name) {
     let input;
     try {
       input = m === "tekst" ? { text: await fileToText(f) }
-            : m === "audio" ? { audio: await decodeAudio(f) }
+            : m === "audio" ? { audio: await leesOpname(f) }
             : { pixels: await imageToPixels(f) };
     } catch (e) { out._decode = { error: e.message, summary: "" }; p.results.set(f, out); done++; continue; }
     for (const id of p.models[m]) {
