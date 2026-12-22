@@ -1,0 +1,31 @@
+name: iPhone-app
+on:
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bouw-en-test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults: { run: { working-directory: ios } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: which xcodegen || brew install xcodegen
+      - run: xcodegen generate
+      - name: Bouwen voor een echt toestel, zonder ondertekening
+        run: >
+          xcodebuild build -project Hummingbees.xcodeproj -scheme Hummingbees -configuration Release
+          -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Nederlandse testopname maken
+        run: |
+          say -v '?' | grep nl_ || true
+          say -v Xander -o /tmp/opname.m4a "Goedemorgen allemaal. We beginnen de vergadering met het verslag van vorige week. Daarna bespreken we de begroting en de planning voor het nieuwe jaar."
+          afinfo /tmp/opname.m4a
+      - name: Vijf keer hetzelfde bestand in de simulator
+        env:
+          TEST_RUNNER_OPNAME: /tmp/opname.m4a
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcodebuild test -project Hummingbees.xcodeproj -scheme Hummingbees -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO

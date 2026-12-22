@@ -1,0 +1,66 @@
+# Xcode-project van de iPhone-app. Maak het project met `xcodegen` in deze map; het .xcodeproj staat niet in git.
+name: Hummingbees
+options:
+  bundleIdPrefix: eu.hummingbees
+  deploymentTarget:
+    iOS: "18.0"          # de Core ML-modellen van Voz vragen iOS 18
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
+packages:
+  DesertAntCore:
+    url: https://github.com/Desert-Ant-Labs/desert-ant-core.git
+    exactVersion: 7.0.3
+targets:
+  Hummingbees:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: DesertAntCore
+        product: Voz
+      - package: DesertAntCore
+        product: DesertAnt
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Hummingbees
+        CFBundleDevelopmentRegion: nl
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        DAL_API_KEY: $(DAL_API_KEY)
+        ITSAppUsesNonExemptEncryption: false
+        LSSupportsOpeningDocumentsInPlace: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        # Hummingbees verschijnt in het deelmenu bij geluidsbestanden, bijvoorbeeld in Dictafoon.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Geluid
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.audio]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: eu.hummingbees.voz
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+  HummingbeesTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Hummingbees
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
+schemes:
+  Hummingbees:
+    build:
+      targets: { Hummingbees: all }
+    test:
+      targets: [HummingbeesTests]

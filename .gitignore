@@ -6,3 +6,7 @@ public/ort/
 public/tess/
 public/ort-tf/
 public/piper/
+
+ios/*.xcodeproj/
+ios/Info.plist
+ios/Secrets.xcconfig
