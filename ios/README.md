@@ -18,8 +18,21 @@ De simulator zegt niets over het geheugen of de snelheid van een echte iPhone.
 
 ## Op een iPhone zetten
 
-1. Een betaald account bij het Apple Developer Program, voor TestFlight. Met een gratis account en een Mac kan het ook,
-   maar dan verloopt de app na zeven dagen.
-2. Een gratis API-sleutel van [platform.desertant.com](https://platform.desertant.com), soort *iOS or desktop*.
-   Zet hem in `ios/Secrets.xcconfig` (staat niet in git): `DAL_API_KEY=dal_...`
-3. Ondertekenen en uploaden naar TestFlight. Die stap is nog niet ingericht.
+**Eerste test, met een eigen Mac en een gratis Apple-account.** De app verloopt na zeven dagen; daarna zet je hem er
+opnieuw op.
+
+1. Nodig: Xcode 26, dus macOS 15.6 of nieuwer. Loopt de iPhone op een nieuwere iOS dan Xcode kent, neem dan de nieuwste
+   Xcode; vanaf Xcode 26.4 vraagt die macOS 26.2. Een Mac Pro uit 2019 of 2023 kan dat, een oudere niet.
+2. `brew install xcodegen`, en in deze map `xcodegen generate && open Hummingbees.xcodeproj`.
+3. Xcode > Settings > Accounts: log in met je Apple-account.
+4. Kies bij het doel *Hummingbees* > *Signing & Capabilities* je eigen naam (*Personal Team*). Is de bundel-id bezet,
+   maak hem dan uniek.
+5. Sluit de iPhone aan, zet daarop *Ontwikkelaarsmodus* aan (Instellingen > Privacy en beveiliging), kies hem boven in
+   Xcode en druk op ▶.
+6. Vertrouw jezelf op de iPhone bij Instellingen > Algemeen > VPN- en apparaatbeheer.
+
+Voor een eigen test is geen API-sleutel nodig.
+
+**Demo en delen, via TestFlight.** Nodig: een betaald account bij het Apple Developer Program en een gratis API-sleutel
+van [platform.desertant.com](https://platform.desertant.com), soort *iOS or desktop*. De sleutel hoort in
+`ios/Secrets.xcconfig` (staat niet in git): `DAL_API_KEY=dal_...` Ondertekenen en uploaden is nog niet ingericht.
