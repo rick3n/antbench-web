@@ -4,6 +4,7 @@
 import JSZip from "jszip";
 import { BASE, setProgress, setStatus } from "./ui.js";
 import { spoor } from "./spoor.js";
+import { maakOpname, transcribeer, uitgepakt } from "./opname.js";
 import { tl, w, taal } from "./i18n.js";
 
 const litert = () => ({ litertWasmDir: `${BASE}litert/`, onProgress: setProgress });
@@ -57,17 +58,21 @@ export async function geefVrij(name) {
   try { await m.dispose(); spoor(`model ${name}: vrijgegeven`); } catch (e) { console.warn("vrijgeven", name, e); spoor(`model ${name}: vrijgeven mislukt (${e.message})`); }
   return true;
 }
+/** Voz op een opname: het bestand zelf in stukjes, of de samples als die er al zijn (zie opname.js). */
+export const voz = async (audio, opties) => { const m = await model("voz"); return transcribeer(audio, (x, o) => m.transcribe(x, o), opties, spoor); };
+export const vozApart = (audio) => transcribeer(audio, vozWorker, undefined, spoor);
 /**
- * Transcriberen in een eigen worker, die daarna stopt. De samples gaan zonder kopie heen en komen terug.
- * Geeft { text, words } en zet audio.samples terug.
+ * Transcriberen in een eigen worker, die daarna stopt. Een bestand gaat als verwijzing mee; samples gaan zonder kopie
+ * heen en komen terug. Geeft { text, words } en zet audio.samples terug.
  */
-export function vozApart(audio) {
+function vozWorker(audio) {
   return new Promise((ok, fout) => {
-    spoor(`voz apart: worker starten (${(audio.samples.length / audio.sampleRate).toFixed(0)} s audio)`);
+    const bestand = audio instanceof Blob ? audio : null;
+    spoor(`voz apart: worker starten (${bestand ? `bestand van ${grootte(bestand.size)}` : `${(audio.samples.length / audio.sampleRate).toFixed(0)} s audio`})`);
     const w = new Worker(new URL("./voz-worker.js", import.meta.url), { type: "module" });
     let stap = -1; const mijlpaal = (wat, f) => { const s = Math.floor(f * 4); if (s !== stap) { stap = s; spoor(`voz apart: ${wat} ${Math.round(f * 100)} %`); } };
-    const heel = audio.samples.byteOffset === 0 && audio.samples.byteLength === audio.samples.buffer.byteLength;
-    const samples = heel ? audio.samples : audio.samples.slice();
+    const heel = !bestand && audio.samples.byteOffset === 0 && audio.samples.byteLength === audio.samples.buffer.byteLength;
+    const samples = bestand ? null : heel ? audio.samples : audio.samples.slice();
     const klaar = (f, v) => { w.terminate(); spoor("voz apart: worker beëindigd"); f(v); };
     w.onmessage = ({ data: d }) => {
       if (d.t === "info") spoor(`voz apart: ${d.m}`);
@@ -77,7 +82,7 @@ export function vozApart(audio) {
       else if (d.t === "fout") { spoor(`voz apart: fout: ${d.m}`); if (heel && d.samples) audio.samples = d.samples; klaar(fout, new Error(d.m)); }
     };
     w.onerror = (e) => { spoor(`voz apart: worker-fout: ${e.message}`); klaar(fout, new Error(tl(`transcriberen in de achtergrond mislukte: ${e.message || "onbekende fout"}`, `transcribing in the background failed: ${e.message || "unknown error"}`))) };
-    w.postMessage({ samples, sampleRate: audio.sampleRate, wasmDir: new URL(`${BASE}ort/`, location.href).href }, [samples.buffer]);
+    w.postMessage({ bestand, samples, sampleRate: audio.sampleRate, wasmDir: new URL(`${BASE}ort/`, location.href).href }, samples ? [samples.buffer] : []);
   });
 }
 /** Welke modellen nu in het geheugen van de pagina staan. */
@@ -156,6 +161,9 @@ export async function decodeAudio(blob) {
     return { samples: mono, sampleRate: buf.sampleRate, duration: buf.duration };
   } finally { ctx.close(); }
 }
+
+/** Opname die pas uitpakt als een model de samples nodig heeft. */
+export const leesOpname = (blob) => maakOpname(blob, decodeAudio);
 
 /** Mono Float32 naar een lagere samplerate (blokgemiddelde + lineaire interpolatie).
  *  Clear levert 48 kHz; Voz, Who en Ear werken intern op 16 kHz. Terugbrengen scheelt
@@ -267,16 +275,16 @@ export const actions = {
   tongue: async ({ text }) => { const d = (await model("tongue")).detect(text); return { summary: `taal ${d.language}`, language: d.language, reliability: d.reliability }; },
   emo:    async ({ text }) => { const s = await (await model("emo")).suggestions(text, { limit: 5 }); return { summary: s.map((x) => x.emoji).join(" "), emoji: s.map((x) => x.emoji) }; },
   gist:   async ({ text }) => { const t = await (await model("gist")).classify(text, { topK: 5 }); return { summary: t.map((x) => x.name).join(", "), topics: t.map((x) => ({ name: x.name, score: x.score })) }; },
-  voz:    async ({ audio }) => { const r = await (await model("voz")).transcribe(audio); return { summary: `${r.words.length} woorden, ${fmt(r.duration)}`, text: r.text, words: r.words }; },
-  who:    async ({ audio }) => { const d = await (await model("who")).diarize(audio); return { summary: `${d.speakerCount} sprekers, ${d.turns.length} beurten`, speakerCount: d.speakerCount, turns: d.turns }; },
-  ear:    async ({ audio }) => { const d = await (await model("ear")).identify(audio.samples, audio.sampleRate); return { summary: tl(`gesproken taal ${d.language ?? "?"}`, `spoken language ${d.language ?? "?"}`), language: d.language, isReliable: d.isReliable }; },
-  clear:  async ({ audio }) => { const r = await (await model("clear")).enhance(audio.samples, audio.sampleRate); return { summary: `opgeschoond, ${fmt(r.durationSec)}`, wav: toWav(r.samples, r.sampleRate), lufs: r.measuredLUFS }; },
+  voz:    async ({ audio }) => { const r = await voz(audio); return { summary: `${r.words.length} woorden, ${fmt(r.duration)}`, text: r.text, words: r.words }; },
+  who:    async ({ audio }) => { await uitgepakt(audio); const d = await (await model("who")).diarize(audio); return { summary: `${d.speakerCount} sprekers, ${d.turns.length} beurten`, speakerCount: d.speakerCount, turns: d.turns }; },
+  ear:    async ({ audio }) => { await uitgepakt(audio); const d = await (await model("ear")).identify(audio.samples, audio.sampleRate); return { summary: tl(`gesproken taal ${d.language ?? "?"}`, `spoken language ${d.language ?? "?"}`), language: d.language, isReliable: d.isReliable }; },
+  clear:  async ({ audio }) => { await uitgepakt(audio); const r = await (await model("clear")).enhance(audio.samples, audio.sampleRate); return { summary: `opgeschoond, ${fmt(r.durationSec)}`, wav: toWav(r.samples, r.sampleRate), lufs: r.measuredLUFS }; },
   eye:    async ({ pixels }) => {
     const a = await (await model("eye")).analyze(pixels);
     return { summary: `${a.kind ?? "foto"}: ${a.tags().slice(0, 6).join(", ")}`, kind: a.kind, tags: a.tags(), scores: a.scores,
              people: a.people?.length ?? 0, faces: a.faces?.length ?? 0, pets: a.pets?.length ?? 0, rotation: a.rotation ?? 0 };
   },
-  uhm:    async ({ audio }) => { const r = await (await model("uhm")).detect(audio.samples, audio.sampleRate); return { summary: tl(`${r.fillers.length} stopwoordjes in ${fmt(r.audioDuration)}`, `${r.fillers.length} filler words in ${fmt(r.audioDuration)}`), fillers: r.fillers.map((f) => ({ start: f.start, end: f.end, confidence: f.confidence })), audioDuration: r.audioDuration }; },
+  uhm:    async ({ audio }) => { await uitgepakt(audio); const r = await (await model("uhm")).detect(audio.samples, audio.sampleRate); return { summary: tl(`${r.fillers.length} stopwoordjes in ${fmt(r.audioDuration)}`, `${r.fillers.length} filler words in ${fmt(r.audioDuration)}`), fillers: r.fillers.map((f) => ({ start: f.start, end: f.end, confidence: f.confidence })), audioDuration: r.audioDuration }; },
   toxic:  async ({ text }) => { const r = await (await model("toxic")).analyze(text); return { summary: r.isToxic ? `${w("let op")}: ${r.content.map((k) => TOXIC_NL[k] ?? k).join(", ")}` : tl("geen haatdragende taal gevonden", "no hate speech found"), isToxic: r.isToxic, content: r.content, targets: r.targets, scores: r.scores }; },
   moderator: async ({ pixels }) => { const m = await (await model("moderator")).analyze(pixels, moderation); return { summary: `NSFW ${m.isNSFW ? "ja" : "nee"} (${Math.round(m.score * 100)}%, drempel ${moderation.threshold})`, isNSFW: m.isNSFW, score: m.score, regions: m.regions, threshold: moderation.threshold }; },
 };

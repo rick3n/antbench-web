@@ -14,7 +14,8 @@ import { herhalingWeg } from "./herhaling.js";
 import { regelVondsten, maskeerSpans, glinerVondsten, leesLabels, STANDAARD_LABELS } from "./eigenlabels.js";
 import { KRALEN_EN, LEV_EN, GROEPEN_EN, SLEUTELS_EN, RECEPTEN_EN, KNIPSTANDEN_EN, STEMMEN_EN, BEWARING_EN } from "./modules-en.js";
 import { metTijden, leesNamenlijst, maskeerNamenlijst } from "./transcript.js";
-import { model, actions, geheugen, vozApart, decodeAudio, downsample, toWav, imageToPixels, voorOcr, fileToText, fmt, vervaagGezichten, TOXIC_NL } from "../engine.js";
+import { model, actions, geheugen, voz, vozApart, leesOpname, downsample, toWav, imageToPixels, voorOcr, fileToText, fmt, vervaagGezichten, TOXIC_NL } from "../engine.js";
+import { uitgepakt } from "../opname.js";
 
 // --- Sleutels van het doorgeefpakket (voor uitleg en kleur) ---------------------
 export const SLEUTELS = {
@@ -62,6 +63,7 @@ export function kiesKnip(s) { if (!KNIPSTANDEN[s]) return; knipInstelling.stand 
 async function knipStopwoordjes(p) {
   // Met de woorden uit het transcript erbij schuift het model de grenzen zo dat een knip nooit door een echt woord
   // gaat, en vallen de eh's ook uit de tekst. Zonder transcript knipt het op het geluid alleen.
+  await uitgepakt(p.audio);
   const r = await (await model("uhm")).detect(p.audio.samples, p.audio.sampleRate, { bias: knipInstelling.stand, ...(p.woorden?.length ? { words: p.woorden.map((w) => ({ start: w.start, end: w.end, text: w.text })) } : {}) });
   const k = knipUit(p.audio, r.fillers);
   const uit = { audio: { samples: k.samples, sampleRate: k.sampleRate, duration: k.duration }, spraak: toWav(k.samples, k.sampleRate),
@@ -836,13 +838,13 @@ export const MODULES = [
   // Luisteren
   { id: "voz", groep: "luisteren", naam: "Transcriberen", lev: "Desert Ant Voz", in: ["audio"], out: ["tekst", "woorden"],
     uitleg: "Spraak naar tekst, met per woord het tijdstip. 25 talen, raadt de taal zelf. Zijn de sprekers al bepaald, dan wordt de tekst per spreker ingedeeld.",
-    run: async (p) => { const r = geheugen.zuinig && !geheugen.apple ? await vozApart(p.audio) : await (await model("voz")).transcribe(p.audio, { onProgress: mijlpalen("transcriberen") }); return { tekst: p.sprekers ? sprekerTekst(r.words, p.sprekers) : r.text.trim(), woorden: r.words }; } },
+    run: async (p) => { const r = geheugen.zuinig && !geheugen.apple ? await vozApart(p.audio) : await voz(p.audio, { onProgress: mijlpalen("transcriberen") }); return { tekst: p.sprekers ? sprekerTekst(r.words, p.sprekers) : r.text.trim(), woorden: r.words }; } },
   { id: "who", groep: "luisteren", naam: "Sprekers", lev: "Desert Ant Who", in: ["audio"], out: ["sprekers", "tekst"],
     uitleg: "Wie sprak wanneer. Staat er al een transcript, dan wordt het per spreker ingedeeld.",
-    run: async (p) => { const w = (await (await model("who")).diarize(p.audio)).keepingSpeakers({ minimumShare: 0.08 }); const out = { sprekers: w.turns, sprekerAantal: w.speakerCount }; if (p.woorden) out.tekst = sprekerTekst(p.woorden, w.turns); return out; } },
+    run: async (p) => { await uitgepakt(p.audio); const w = (await (await model("who")).diarize(p.audio)).keepingSpeakers({ minimumShare: 0.08 }); const out = { sprekers: w.turns, sprekerAantal: w.speakerCount }; if (p.woorden) out.tekst = sprekerTekst(p.woorden, w.turns); return out; } },
   { id: "ear", groep: "luisteren", naam: "Gesproken taal", lev: "Desert Ant Ear", in: ["audio"], out: ["taal"],
     uitleg: "Welke taal er gesproken wordt, uit de eerste halve minuut.",
-    run: async (p) => { const r = await (await model("ear")).identify(p.audio.samples, p.audio.sampleRate); return { taal: r.language ?? "onbekend" }; } },
+    run: async (p) => { await uitgepakt(p.audio); const r = await (await model("ear")).identify(p.audio.samples, p.audio.sampleRate); return { taal: r.language ?? "onbekend" }; } },
   { id: "uhm", groep: "luisteren", naam: "Stopwoordjes", lev: "Desert Ant Uhm", in: ["audio"], out: ["stopwoorden"],
     uitleg: "Telt de eh's en uhm's in een opname en geeft aan waar ze zitten. Een label erbij; audio en tekst gaan ongewijzigd door.",
     run: async (p) => { const r = await actions.uhm({ audio: p.audio }); return { stopwoorden: r.fillers, stopDuur: r.audioDuration }; } },
@@ -851,7 +853,7 @@ export const MODULES = [
     run: knipStopwoordjes },
   { id: "clear", groep: "luisteren", naam: "Opschonen", lev: "Desert Ant Clear", in: ["audio"], out: ["audio", "spraak"],
     uitleg: "Ruis en galm weg, niveau naar −16 LUFS. Voor mensen, niet vóór transcriberen (dat wordt er slechter van).",
-    run: async (p) => { const r = await (await model("clear")).enhance(p.audio.samples, p.audio.sampleRate, { targetLUFS: -16, maxGainDB: 40 }); const a = downsample(r.samples, r.sampleRate, 16000); return { audio: { ...a, duration: p.audio.duration }, spraak: toWav(a.samples, a.sampleRate) }; } },
+    run: async (p) => { await uitgepakt(p.audio); const r = await (await model("clear")).enhance(p.audio.samples, p.audio.sampleRate, { targetLUFS: -16, maxGainDB: 40 }); const a = downsample(r.samples, r.sampleRate, 16000); return { audio: { ...a, duration: p.audio.duration }, spraak: toWav(a.samples, a.sampleRate) }; } },
   // Kijken
   { id: "gezichten", groep: "kijken", naam: "Gezichten vervagen", lev: "Desert Ant Face", in: ["beeld"], out: ["beeld"],
     uitleg: "Zoekt gezichten in de foto en maakt ze onherkenbaar (grove blokken). De bewerkte foto gaat door naar de volgende bij. Het model zoekt alleen wáár een gezicht zit; het herkent niet wie het is.",
@@ -981,7 +983,7 @@ async function leesInvoer({ file, tekst }) {
   if (tekst?.trim()) return { tekst: tekst.trim(), bron: "tekst" };
   if (!file) throw new Error(tl("Geen invoer.", "No input."));
   const n = file.name.toLowerCase(), t = file.type || "";
-  if (t.startsWith("audio/") || t.startsWith("video/") || /\.(wav|mp3|m4a|aac|ogg|opus|flac|mp4|mov|webm|3gp)$/.test(n)) return { audio: await decodeAudio(file), bron: file.name };
+  if (t.startsWith("audio/") || t.startsWith("video/") || /\.(wav|mp3|m4a|aac|ogg|opus|flac|mp4|mov|webm|3gp)$/.test(n)) return { audio: await leesOpname(file), bron: file.name };
   if (t.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/.test(n)) return { beeld: { blob: file, pixels: await imageToPixels(file) }, bron: file.name };
   return { tekst: await fileToText(file), bron: file.name };
 }

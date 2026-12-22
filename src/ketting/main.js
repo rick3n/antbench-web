@@ -556,7 +556,7 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
     }
   }
   catch (e) { setStatus(tl(`Invoer mislukt: ${e.message}`, `Input failed: ${e.message}`)); spoorKlaar(`invoer mislukt: ${e.message}`); bezig = false; stopNet(); tekenKetting(); return; }
-  spoor(`invoer gelezen${pakket.audio ? `: ${fmt(pakket.audio.duration)} audio op ${pakket.audio.sampleRate} Hz` : ""}${cellen.length ? ` · ${cellen.length} bijen` : ""}`);
+  spoor(`invoer gelezen${pakket.audio ? `: ${fmt(pakket.audio.duration)} audio${pakket.audio.sampleRate ? ` op ${pakket.audio.sampleRate} Hz` : ", in stukjes te lezen"}` : ""}${cellen.length ? ` · ${cellen.length} bijen` : ""}`);
   const kaal = (i) => document.querySelector(`.cel[data-i="${i}"]`);
   for (let i = vanaf; i < alle.length; i++) {
     const st = alle[i], m = byId[st.id]; const tb = performance.now();
