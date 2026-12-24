@@ -1,6 +1,6 @@
 // Tekenen-tabblad: een of meer halen op het canvas → Shapes maakt er een nette vorm van.
 // Shapes 2 (SDK 5.0) leest ook vormen uit meerdere halen en zes tekens (vinkje, kruis, plus, haak, zigzag, krabbel).
-import { $, run, loadOptions, showResult, setStatus } from "./ui.js";
+import { $, run, antOpties, showResult, setStatus } from "./ui.js";
 import { tl, w, taal } from "./i18n.js";
 
 const canvas = $("draw-canvas"), ctx = canvas.getContext("2d");
@@ -40,7 +40,7 @@ async function herken() {
   const invoer = halen; halen = [];
   if (invoer.reduce((n, h) => n + h.points.length, 0) < 8) return;
   await run("Shapes (vorm)", async () => {
-    if (!shapes) { setStatus(tl("Shapes: model laden (eerste keer)…", "Shapes: loading model (first time)…")); shapes = await (await import("@desert-ant-labs/shapes")).Shapes.load(loadOptions()); }
+    if (!shapes) { setStatus(tl("Shapes: model laden (eerste keer)…", "Shapes: loading model (first time)…")); shapes = await (await import("@desert-ant-labs/shapes")).Shapes.load(antOpties()); }
     const s = await shapes.recognize(invoer);
     if (!s) { showResult(tl(`Geen vorm herkend (${invoer.length} ${invoer.length === 1 ? "haal" : "halen"}); de tekening blijft staan.`, `No shape recognised (${invoer.length} ${invoer.length === 1 ? "stroke" : "strokes"}); the drawing stays.`)); return; }
     wis(); stijl("#1f2a44", 4);

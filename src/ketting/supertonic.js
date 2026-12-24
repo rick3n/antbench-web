@@ -21,7 +21,7 @@ async function laad() {
   if (motor) return motor;
   const ui = await import("../ui.js"); ({ setStatus, setProgress } = ui);
   const ort = await import("onnxruntime-web");
-  ort.env.wasm.wasmPaths = `${ui.BASE}ort/`;
+  ui.ortKlaar(ort.env);
   const json = async (pad) => { const r = await fetch(`${BRON}/${pad}`); if (!r.ok) throw new Error(`Supertonic: ${pad} niet te halen (HTTP ${r.status})`); return r.json(); };
   setStatus("Stem laden (Supertonic 3, ±400 MB bij het eerste gebruik)…");
   const [cfg, indexer] = await Promise.all([json("onnx/tts.json"), json("onnx/unicode_indexer.json")]);
