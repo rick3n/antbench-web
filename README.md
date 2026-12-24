@@ -297,8 +297,9 @@ Redact + Gist + Tongue). Het resultaat komt als `<project>__antbench.zip`:
 
 ## Techniek en bouwen
 
-De Desert Ant-modellen draaien op WebAssembly met LiteRT.js (Voz op ONNX Runtime
-Web). Elk model laadt pas bij de eerste klik; de gewichten komen met een
+De Desert Ant-modellen draaien op de Ant Kernels: WebAssembly in een eigen Web Worker per
+model (Voz gebruikt WebGPU waar dat sneller is). Alleen op een pagina met de headers COOP en COEP
+rekenen ze met meer dan één processorkern; `modules/antbench.nix` in 3n-infra zet die. Elk model laadt pas bij de eerste klik; de gewichten komen met een
 SHA-256-controle van Hugging Face. Voz is traag zonder WebGPU.
 
 De app is gewone HTML en JavaScript, gebouwd met Vite, in vier pagina's:
@@ -314,7 +315,7 @@ Voor de uitrol op hummingbees.eu bouwt Nix de app (`buildNpmPackage`).
 
 ## Bronnen en dank
 
-- [Desert Ant Labs](https://desertant.com): Voz, Who, Ear, Clear, Uhm, Eye, Moderator, Face, Tongue, Gist, Redact, Toxic, Emo, Shapes (SDK 6.0.1).
+- [Desert Ant Labs](https://desertant.com): Voz, Who, Ear, Clear, Uhm, Eye, Moderator, Face, Tongue, Gist, Redact, Toxic, Emo, Shapes, Title, Clips (SDK 7.1.1).
 - [Tesseract](https://github.com/naptha/tesseract.js) (OCR), [Opus-MT](https://huggingface.co/Helsinki-NLP) via [Transformers.js](https://github.com/huggingface/transformers.js) (vertalen), [Qwen3](https://huggingface.co/Qwen) via [WebLLM](https://github.com/mlc-ai/web-llm) (schrijven), [Piper](https://github.com/rhasspy/piper) en [Supertonic 3](https://github.com/supertone-inc/supertonic) (voorlezen; rekencode naar het MIT-voorbeeld van Supertone, model onder [OpenRAIL-M](https://huggingface.co/supertone-oss-archive/supertonic-3/blob/main/LICENSE) met gebruiksbeperkingen die gebruikers moeten kennen: onder meer geen misleiding, niemand nabootsen zonder toestemming, en bij publiceren vermelden dat de spraak door een computer is gemaakt), [GLiNER](https://github.com/urchade/GLiNER) (eigen labels; model [gliner_multi_pii-v1](https://huggingface.co/urchade/gliner_multi_pii-v1) onder Apache 2.0, ONNX-versie van onnx-community, voor- en nabewerking naar het MIT-pakket [gliner](https://github.com/Ingvarstep/GLiNER.js)), [EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2) en [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) (zoeken).
 - Michiel Buisman (AI Usecase Explorer, AIbaarAI): de ideeën achter *Willen/mogen/kunnen*, *Checklist* en *Zoeken met bronvermelding*.
 
@@ -374,6 +375,7 @@ een gebruiker direct te zien welke versie die draaide.
 | 0.20.0 | De raat: zijcellen. Met ⑂ op een kraal of cel tak je af naar een zijcel die een tussenresultaat oplevert; met ＋ laat je een cel uit meer bronnen putten (samenvoegen, verschillende teksten komen onder elkaar met een kop per bron). Zijcellen lopen na de hoofdtak, één voor één; een mislukte zijcel stopt de rest niet. Zit in de link (`&z=`), het archief en de tussenstand op iPhone |
 | 0.21.0 | Engelse versie: alle kralen, verhalen, het ketting-scherm, de menukaart en de AntBench-tabbladen in het Engels (taalknop rechtsboven, of `?lang=en`). Wisselen herlaadt de pagina; de ketting blijft staan. Kralen die schrijven (Samenvatten, B1, Checklist, Antwoord geven) antwoorden nog in het Nederlands. |
 | 0.22.0 | Korf in plaats van ketting: werkbijen in de zeshoekige vakjes van een korf. Een bij haalt honing (gegevens) uit zijn buurvakje links, anders erboven; met ＋ kies je zelf extra bronnen (samenvoegen) of haal je er een weg. Bijen slepen naar elk vakje, of met ‹ ˄ ˅ › één vakje verplaatsen. Een korf deel je als link (`#korf=`) of als bestand (`.korf.json`, Bewaar korf / Open korf). Oude kettinglinks (`#k=`, `#z=`), verhalen en het archief openen als korf. |
+| 0.37.0 | Desert Ant-pakketten van 6.1.0 naar 7.1.1: geen LiteRT meer maar hun eigen rekenkern (Ant Kernels, `ant-web`), elk model in een eigen worker, en opruimen werkt nu ook voor Voz. Daarvoor moet de site afgeschermd draaien (COOP `same-origin`, COEP `require-corp`). Modellen van Desert Ant worden na deze versie eenmalig opnieuw opgehaald. Studio: elke bij waar iets in te stellen valt heeft een knop ⚙ met instellingen en, waar het model dat aankan, eigen context of aanwijzing; ze gaan mee in de link (`.o…` achter het vakje), het korfbestand en het archief, en staan bij de uitkomst. Nieuwe bijen: *Titel en omschrijving* (Title), *Beste fragmenten* (Clips); testbijen Cohere Transcribe 2 Nano en Granite 4.0 1B. De modellen zelf zijn met deze versie nog niet in een echte browser gedraaid. |
 | 0.34.0 | Knop *Nieuws* in de kop van de startpagina: in één keer naar het overzicht van nieuws en onderzoek. |
 | 0.36.0 | Transcriberen leest een audiobestand in stukjes in plaats van het eerst helemaal uit te pakken; dat scheelt geheugen, vooral bij lange opnames en op de iPhone. Een opname wordt pas uitgepakt als een ander model (Sprekers, Taal, Opschonen, Stopwoordjes) dat nodig heeft, of als de browser het bestand niet in stukjes kan lezen. Het tabblad Vergadering is niet veranderd. Op een echte iPhone nog niet getest. |
 | 0.35.0 | Nieuws: je kiest de volgorde. Standaard staat bovenaan wat het laatst op Hummingbees is geplaatst (nieuw veld `added` per bericht; ontbreekt het, dan geldt de datum van de bron); de andere keuze is de datum van de bron. Een bericht dat later is geplaatst dan de bron verscheen, zegt dat erbij. |

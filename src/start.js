@@ -87,4 +87,4 @@ addEventListener("taal", teken);
   const toon = (lijst) => { const kies = ["nieuws", "onderzoek", "hummingbees"].map((k) => lijst.find((b) => b.kind === k)).filter(Boolean); doel.replaceChildren(...kies.map((b) => nieuwskaart(b, { kort: true }))); document.getElementById("nieuws").hidden = !lijst.length; };
   haalBerichten().then((lijst) => { toon(lijst); addEventListener("taal", () => toon(lijst)); }).catch(() => { document.getElementById("nieuws").hidden = true; });
 }
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register(`/sw.js?ant=${__ANT_WEB_VERSION__}`).catch(() => {});

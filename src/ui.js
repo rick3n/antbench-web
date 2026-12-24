@@ -158,17 +158,28 @@ export function netSummary(t0) {
 }
 
 // --- Modelcache ------------------------------------------------------------------
+// Twee plekken: Cache Storage (service worker) en, sinds SDK 7, de privéopslag van de site (OPFS) waar Desert Ant zijn
+// modellen zelf bewaart. "desert-ant-models" is de map van SDK 6.
+const DA_MAPPEN = ["desert-ant", "desert-ant-models"];
+async function desertAntModellen() {
+  try { let n = 0; const map = await (await navigator.storage.getDirectory()).getDirectoryHandle(DA_MAPPEN[0]); for await (const naam of map.keys()) if (/^[0-9a-f]{64}$/.test(naam)) n++; return n; }
+  catch { return 0; }   // map bestaat nog niet, of geen OPFS
+}
+async function wisDesertAnt() {
+  const wortel = await navigator.storage?.getDirectory?.().catch(() => null);
+  for (const m of DA_MAPPEN) await wortel?.removeEntry(m, { recursive: true }).catch(() => {});
+}
 async function cacheInfo() {
   const el = $("cache-info"); if (!el) return;
   try {
-    const n = (await (await caches.open("antbench-modellen-v1")).keys()).length;
+    const n = (await (await caches.open("antbench-modellen-v1")).keys()).length + await desertAntModellen();
     const est = await navigator.storage?.estimate?.();
     const persisted = await navigator.storage?.persisted?.();
     el.textContent = tl(`Modelcache: ${n} bestanden, ${est ? `${(est.usage / 1e6).toFixed(0)} MB in gebruik van ${(est.quota / 1e9).toFixed(1)} GB` : "omvang onbekend"}${persisted ? " · beschermd tegen opruimen" : ""}`, `Model cache: ${n} files, ${est ? `${(est.usage / 1e6).toFixed(0)} MB used of ${(est.quota / 1e9).toFixed(1)} GB` : "size unknown"}${persisted ? " · protected from clean-up" : ""}`);
   } catch { el.textContent = tl("Modelcache: niet beschikbaar in deze browser.", "Model cache: not available in this browser."); }
 }
 if ($("cache-persist")) $("cache-persist").onclick = async () => { const ok = await navigator.storage?.persist?.(); setStatus(ok ? tl("Opslag beschermd: de browser ruimt de modelcache niet vanzelf op.", "Storage protected: the browser will not clear the model cache by itself.") : tl("Browser weigert bescherming (installeer de app of gebruik hem vaker).", "The browser refuses protection (install the app or use it more often).")); cacheInfo(); };
-if ($("cache-clear")) $("cache-clear").onclick = async () => { await caches.delete("antbench-modellen-v1"); setStatus(tl("Modelcache gewist.", "Model cache cleared.")); cacheInfo(); };
+if ($("cache-clear")) $("cache-clear").onclick = async () => { await caches.delete("antbench-modellen-v1"); await wisDesertAnt(); setStatus(tl("Modelcache gewist.", "Model cache cleared.")); cacheInfo(); };
 cacheInfo(); navigator.serviceWorker?.ready.then(cacheInfo);
 // Stap 1 overleeft herladen (modelcache!), dus onthouden in localStorage.
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -201,10 +212,21 @@ export async function run(label, fn) {
   vliegtuigtest(label, net, ok); cacheInfo();
 }
 
-/** Laadopties die elk LiteRT-model deelt: eigen wasm-map, voortgang naar de balk. */
-export const loadOptions = () => ({
-  litertWasmDir: `${BASE}litert/`,
+/** ONNX Runtime klaarzetten (`omgeving` is ort.env): de wasm uit de eigen map, en op iPhone en iPad één rekendraad.
+ *  Sinds de site afgeschermd draait (COOP/COEP, voor Desert Ant 7) zou ONNX daar anders meer draden en dus meer geheugen nemen. */
+export function ortKlaar(omgeving, map = "ort") {
+  omgeving.wasm.wasmPaths = `${BASE}${map}/`;
+  if (APPLE) omgeving.wasm.numThreads = 1;
+}
+
+/**
+ * Laadopties die elk Desert Ant-model deelt. `assetsUrl` wijst naar onze eigen kopie van de motor (scripts/ant-web.mjs);
+ * `lowMemory` laat het model minder tegelijk vasthouden. Zonder waarde kiest de SDK zelf: aan op telefoons.
+ */
+export const antOpties = (zuinig = false) => ({
+  assetsUrl: new URL(`${BASE}ant-web/${__ANT_WEB_VERSION__}/`, location.href).href,
   onProgress: (f) => setProgress(f),
+  ...(zuinig ? { lowMemory: true } : {}),
 });
 
 if ($("copy")) $("copy").onclick = async () => { await navigator.clipboard.writeText(lastText); setStatus(tl("Resultaat gekopieerd.", "Result copied.")); };

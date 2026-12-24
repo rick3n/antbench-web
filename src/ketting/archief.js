@@ -52,7 +52,7 @@ export async function bewaarSessie({ titel, ketting, zij = [], korf = [], invoer
   const f = invoer.file, isAudio = f && (/^(audio|video)\//.test(f.type) || /\.(wav|mp3|m4a|aac|ogg|opus|flac|mp4|mov|webm|3gp)$/i.test(f.name));
   const houd = f && (!isAudio || archiefInstelling.audio);
   const s = {
-    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, datum: Date.now(), titel, korf: korf.map((x) => ({ id: x.id, r: x.r, c: x.c, van: [...x.van], auto: !!x.auto })), ketting: [...ketting], zij: zij.map((z) => ({ id: z.id, van: [...z.van] })), versie,
+    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, datum: Date.now(), titel, korf: korf.map((x) => ({ id: x.id, r: x.r, c: x.c, van: [...x.van], auto: !!x.auto, ...(x.opties ? { opties: x.opties } : {}) })), ketting: [...ketting], zij: zij.map((z) => ({ id: z.id, van: [...z.van] })), versie,
     invoer: { tekst: invoer.tekst ?? "", vraag: invoer.vraag ?? "", naam: f?.name ?? null, type: f?.type ?? null, file: houd ? f : null, nietBewaard: !!f && !houd },
     uitkomsten: uitkomsten.map((u) => (u ? afslanken({ id: u.id, ok: u.ok, samenvatting: u.samenvatting, pakket: u.pakket, ms: u.ms, kreeg: u.kreeg, door: u.door, nieuw: u.nieuw, labels: u.labels }) : null)),
     eindpakket: afslanken(eindpakket ?? {}), claude: claude ?? null,
@@ -72,7 +72,7 @@ export async function lijst() { return ((await tx("readonly", (st) => st.getAll(
 const VERVOLG = "__vervolg";
 export async function bewaarVervolg({ korf = [], ketting, zij = [], invoer, uitkomsten, vanaf, reden = "geheugen" }) {
   const f = invoer.file;
-  const klaar = await inpakken({ id: VERVOLG, datum: Date.now(), korf: korf.map((x) => ({ id: x.id, r: x.r, c: x.c, van: [...x.van], auto: !!x.auto })), ketting: [...ketting], zij: zij.map((z) => ({ id: z.id, van: [...z.van] })), vanaf, reden,
+  const klaar = await inpakken({ id: VERVOLG, datum: Date.now(), korf: korf.map((x) => ({ id: x.id, r: x.r, c: x.c, van: [...x.van], auto: !!x.auto, ...(x.opties ? { opties: x.opties } : {}) })), ketting: [...ketting], zij: zij.map((z) => ({ id: z.id, van: [...z.van] })), vanaf, reden,
     invoer: { tekst: invoer.tekst ?? "", vraag: invoer.vraag ?? "", naam: f?.name ?? null, type: f?.type ?? null, file: f ?? null },
     uitkomsten: uitkomsten.map((u) => (u ? afslanken({ id: u.id, ok: u.ok, samenvatting: u.samenvatting, pakket: u.pakket, ms: u.ms, kreeg: u.kreeg, door: u.door, nieuw: u.nieuw, labels: u.labels }) : null)) });
   await tx("readwrite", (st) => st.put(klaar));
