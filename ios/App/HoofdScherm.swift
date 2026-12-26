@@ -1,86 +1,79 @@
 import SwiftUI
-import UIKit
-import UniformTypeIdentifiers
 
 struct HoofdScherm: View {
-    let transcriptie: Transcriptie
-    @State private var kiezen = false
+    let korf: Korf
+    @Binding var pad: [Route]
+    @State private var instellen = false
+
+    var body: some View {
+        NavigationStack(path: $pad) {
+            List {
+                Section("Routes") { ForEach(Route.routes) { rij($0, bijen: true) } }
+                Section("Losse bijen") { ForEach(Route.losseBijen) { rij($0, bijen: false) } }
+                Section {} footer: {
+                    Text("Spraak en namen: [Voz en Redact van Desert Ant Labs](https://desertant.com/models/). Voz is gebaseerd op NVIDIA Parakeet (CC BY 4.0).")
+                }
+            }
+            .navigationTitle("Hummingbees")
+            .navigationDestination(for: Route.self) { RouteScherm(korf: korf, route: $0) }
+            .toolbar { Button("Instellingen", systemImage: "gearshape") { instellen = true } }
+            .sheet(isPresented: $instellen) { InstellingenScherm(instellingen: korf.instellingen) }
+        }
+    }
+
+    private func rij(_ route: Route, bijen: Bool) -> some View {
+        NavigationLink(value: route) {
+            VStack(alignment: .leading, spacing: 6) {
+                if bijen {
+                    Text(route.naam).font(.headline)
+                    HStack(spacing: 8) {
+                        ForEach(route.bijen) { bij in
+                            if bij != route.bijen.first { Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary) }
+                            Image(systemName: bij.symbool)
+                        }
+                    }
+                    .foregroundStyle(.tint)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(route.bijen.map(\.naam).joined(separator: ", daarna "))
+                } else {
+                    Label(route.naam, systemImage: route.bijen[0].symbool).font(.headline)
+                }
+                Text(route.uitleg).font(.subheadline).foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 4)
+        }
+    }
+}
+
+struct InstellingenScherm: View {
+    @Bindable var instellingen: Instellingen
+    @Environment(\.dismiss) private var sluit
 
     var body: some View {
         NavigationStack {
-            inhoud
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .navigationTitle("Hummingbees")
-                .safeAreaInset(edge: .bottom) { onderkant }
-        }
-        .fileImporter(isPresented: $kiezen, allowedContentTypes: [.audio, .movie]) { keuze in
-            switch keuze {
-            case .success(let url): transcriptie.start(url)
-            case .failure(let fout): transcriptie.meldFout(fout)
-            }
-        }
-    }
-
-    @ViewBuilder private var inhoud: some View {
-        switch transcriptie.fase {
-        case .rust:
-            ContentUnavailableView("Kies een opname", systemImage: "waveform",
-                                   description: Text("De opname blijft op je toestel. De eerste keer wordt het spraakmodel opgehaald (ongeveer 340 MB)."))
-        case .downloaden(let deel):
-            voortgang("Spraakmodel ophalen, eenmalig", deel)
-        case .voorbereiden:
-            ProgressView("Voz voorbereiden. De eerste keer kan dit een halve minuut duren.")
-                .multilineTextAlignment(.center).padding()
-        case .bezig(let deel):
-            voortgang("Transcriberen", deel)
-        case .klaar(let u):
-            uitkomst(u)
-        case .mislukt(let uitleg):
-            ContentUnavailableView("Dat ging niet goed", systemImage: "exclamationmark.triangle", description: Text(uitleg))
-        }
-    }
-
-    private func voortgang(_ titel: String, _ deel: Double) -> some View {
-        ProgressView(value: deel) { Text(titel) } currentValueLabel: { Text(deel, format: .percent.precision(.fractionLength(0))) }
-            .padding(32)
-    }
-
-    private func uitkomst(_ u: Transcriptie.Uitkomst) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(u.bestand).font(.headline)
-                Text("\(tijd(u.duur)) audio in \(u.verwerkt.formatted(.number.precision(.fractionLength(1)))) s")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Text(u.tekst.isEmpty ? "Geen spraak gevonden." : u.tekst).textSelection(.enabled)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-        }
-        .toolbar {
-            if !u.tekst.isEmpty {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button("Kopieer", systemImage: "doc.on.doc") { UIPasteboard.general.string = u.tekst }
-                    ShareLink(item: u.tekst)
+            Form {
+                Section {
+                    Picker("Taalmodel", selection: $instellingen.keuze) { ForEach(Instellingen.Keuze.allCases) { Text($0.naam).tag($0) } }
+                        .pickerStyle(.segmented)
+                    if instellingen.keuze == .claude {
+                        SecureField("API-sleutel van Anthropic", text: $instellingen.claudeSleutel)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    } else if let bezwaar = ToestelModel.bezwaar {
+                        Label(bezwaar, systemImage: "exclamationmark.triangle")
+                    }
+                } header: { Text("Wie schrijft?") } footer: {
+                    Text(instellingen.keuze == .claude
+                         ? "De tekst met codes gaat naar Anthropic. Je ziet eerst wat er verstuurd wordt. De sleutel en de echte namen blijven op dit toestel."
+                         : "Apple Intelligence schrijft op dit toestel. Er gaat geen tekst naar een server.")
+                }
+                Section {
+                    TextField("Eén naam per regel", text: $instellingen.namenlijst, axis: .vertical).lineLimit(4...10).autocorrectionDisabled()
+                } header: { Text("Altijd verbergen") } footer: {
+                    Text("Bijvoorbeeld de deelnemers aan een overleg. Handig voor namen die het model mist.")
                 }
             }
+            .navigationTitle("Instellingen").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Klaar") { sluit() } }
         }
-    }
-
-    private var onderkant: some View {
-        VStack(spacing: 8) {
-            Button { kiezen = true } label: {
-                Label("Kies audiobestand", systemImage: "folder").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent).controlSize(.large)
-            .foregroundStyle(Color(uiColor: .systemBackground))
-            .disabled(transcriptie.isBezig)
-            Text("Spraakherkenning: [Voz van Desert Ant Labs](https://desertant.com/models/voz/), gebaseerd op NVIDIA Parakeet (CC BY 4.0)")
-                .font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        }
-        .padding().background(.bar)
-    }
-
-    private func tijd(_ s: TimeInterval) -> String {
-        Duration.seconds(s).formatted(.time(pattern: s >= 3600 ? .hourMinuteSecond : .minuteSecond))
     }
 }

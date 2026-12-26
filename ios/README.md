@@ -1,9 +1,23 @@
 # Hummingbees voor iPhone
 
-Een kleine app: kies een audiobestand, Voz zet het op het toestel om in tekst, en je kopieert of deelt de tekst.
-De app gebruikt de Swift-versie van Voz en loopt niet in een browser, dus de geheugengrens van een tabblad geldt niet.
-Voz leest een opname in stukken. De opname verlaat het toestel niet; het model komt de eerste keer van Hugging Face
-en de SDK stuurt een licentieverzoek naar Desert Ant.
+Bijen die op het toestel werken en in een route aan elkaar doorgeven:
+
+- **Opname naar verslag:** transcriberen (Voz), namen verbergen, verslag schrijven, namen terugzetten.
+- **Fotoscan naar nette tekst:** scan lezen (Vision van Apple), namen verbergen, tekst verbeteren, namen terugzetten.
+- Transcriberen, scan lezen en namen verbergen werken ook los.
+
+**Namen verbergen** vervangt elk persoonsgegeven door een code zoals `[VOORNAAM-7F3A]`. De code is het begin van een
+HMAC-SHA256 met een willekeurige sleutel per stuk, zodat hij niet met een namenlijst terug te rekenen is. Redact van Desert
+Ant zoekt namen en adressen; vaste regels vinden BSN, IBAN, kenteken, postcode, e-mail, telefoon, datum en zaaknummer
+(dezelfde als in `src/ketting/eigenlabels.js`); een eigen namenlijst bij Instellingen gaat altijd mee. Geen van drieën is
+waterdicht, dus lees de tekst na voordat hij weggaat.
+
+**Het taalmodel** ziet alleen de tekst met codes. Standaard is dat Apple Intelligence op het toestel (iOS 26 en een
+geschikt toestel). Bij Instellingen kun je Claude kiezen, met een eigen API-sleutel; de app laat dan eerst zien wat er
+verstuurd wordt en vraagt akkoord. De app wisselt nooit vanzelf naar Claude.
+
+De opname, de scan en de lijst met namen verlaten het toestel niet. De modellen van Desert Ant komen de eerste keer van
+Hugging Face en de SDK stuurt een licentieverzoek naar Desert Ant.
 
 Vereist iOS 18 of nieuwer.
 
@@ -13,7 +27,8 @@ Met Xcode 26 en [xcodegen](https://github.com/yonaskolb/XcodeGen):
 
     cd ios && xcodegen generate && open Hummingbees.xcodeproj
 
-GitHub bouwt de app bij elke PR die `ios/` raakt en transcribeert in de simulator vijf keer hetzelfde bestand.
+GitHub bouwt de app bij elke PR die `ios/` raakt en draait in de simulator beide routes, met een nagebootst taalmodel, en
+vijf keer dezelfde opname. Apple Intelligence en Claude zelf worden daar niet getest.
 De simulator zegt niets over het geheugen of de snelheid van een echte iPhone.
 
 ## Op een iPhone zetten

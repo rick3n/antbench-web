@@ -24,13 +24,15 @@ jobs:
       - name: Nederlandse testopname maken
         run: |
           say -v '?' | grep nl_ || true
-          say -v Xander -o /tmp/opname.m4a "Goedemorgen allemaal. We beginnen de vergadering met het verslag van vorige week. Daarna bespreken we de begroting en de planning voor het nieuwe jaar."
+          say -v Xander -o /tmp/opname.m4a "Goedemorgen allemaal. We beginnen de vergadering met het verslag van vorige week. Daarna bespreekt mevrouw Jansen uit Utrecht de begroting en de planning voor het nieuwe jaar."
           afinfo /tmp/opname.m4a
-      - name: Vijf keer hetzelfde bestand in de simulator
+      - name: Beide routes en vijf keer dezelfde opname in de simulator
         timeout-minutes: 35
         env:
           TEST_RUNNER_OPNAME: /tmp/opname.m4a
+          TEST_RUNNER_SCHERMEN: /tmp/schermen
         run: |
+          mkdir -p /tmp/schermen
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           # Een vers gestarte iOS 27-simulator belast de machine van GitHub zo zwaar (load 500) dat hij soms wegviel.
           # Daarom eerst starten en wachten tot het rustig is, ten hoogste tien minuten.
@@ -41,6 +43,10 @@ jobs:
             sleep 15
           done
           xcodebuild test -project Hummingbees.xcodeproj -scheme Hummingbees -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "schermen-${{ matrix.runner }}", path: /tmp/schermen, if-no-files-found: ignore }
 
   # De Mac waarmee we installeren: Intel met macOS 15, waarop Xcode 26.3 de nieuwste is die kan.
   bouw-op-intel:
