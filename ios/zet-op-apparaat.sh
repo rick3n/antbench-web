@@ -44,9 +44,18 @@ fi
 profiel=$(security cms -D -i "$app/embedded.mobileprovision" 2>/dev/null || true)
 [[ "$profiel" == *"$udid"* ]] || stop "de app is gebouwd, maar dit apparaat is niet aangemeld bij je Apple-team"
 
-if xcrun devicectl device install app --device "$udid" "$app" >>"$log" 2>&1; then
+codesign --verify --deep --strict "$app" 2>.lokaal/codesign.log || { cat .lokaal/codesign.log; stop "de ondertekening van de app klopt niet"; }
+
+xcrun devicectl device info details --device "$udid" >.lokaal/apparaat.log 2>&1 || true
+modus=$(sed -n 's/.*developerModeStatus: *//p' .lokaal/apparaat.log | head -1)
+echo "Ontwikkelaarsmodus volgens de Mac: ${modus:-onbekend}"
+[ "$modus" != disabled ] || stop "zet eerst de ontwikkelaarsmodus aan: Instellingen > Privacy en beveiliging, helemaal onderaan"
+
+if xcrun devicectl device install app --device "$udid" "$app" >.lokaal/installatie.log 2>&1; then
   echo "KLAAR: de app staat op het apparaat."
   exit 0
 fi
+echo "Rechtstreeks installeren lukte niet:"
+grep -vE '^ *$' .lokaal/installatie.log | tail -15 | cut -c1-300
 maak_ipa Hummingbees.ipa
-echo "KLAAR: Hummingbees.ipa staat op je bureaublad. Open Finder, klik links op je apparaat en sleep het bestand erop."
+echo; echo "Hummingbees.ipa staat op je bureaublad. Lukt slepen in Finder ook niet, stuur dan een foto van deze meldingen."
