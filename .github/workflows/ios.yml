@@ -31,8 +31,13 @@ jobs:
         env:
           TEST_RUNNER_OPNAME: /tmp/opname.m4a
         run: |
-          # Elke 20 seconden het geheugen: met Xcode 27 viel de machine van GitHub soms weg tijdens deze stap.
-          (while sleep 20; do echo "geheugen $(date +%T) $(memory_pressure -Q | tail -1) $(sysctl -n vm.swapusage)"; ps -Axo rss,comm -m | sed -n 2,5p; done) &
+          # Met Xcode 27 viel de machine van GitHub soms weg tijdens deze stap, met log en al. Daarom elke 10 seconden
+          # het geheugen, en stoppen voordat de machine zonder zit.
+          (while sleep 10; do
+            vrij=$(memory_pressure -Q | tail -1 | grep -oE '[0-9]+%' | tr -d %)
+            echo "geheugen $(date +%T) vrij ${vrij}% load $(sysctl -n vm.loadavg) $(ps -Axo rss,comm -m | sed -n 2,4p | awk '{n=split($2,a,"/"); printf "%s=%dMB ", a[n], $1/1024}')"
+            [ "${vrij:-100}" -ge 10 ] || { echo "::error::te weinig geheugen, test gestopt"; pkill xcodebuild; }
+          done) &
           trap "kill $!" EXIT
           sysctl -n hw.memsize hw.ncpu
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
