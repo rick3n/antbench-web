@@ -32,3 +32,20 @@ jobs:
         run: |
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcodebuild test -project Hummingbees.xcodeproj -scheme Hummingbees -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO
+
+  # De Mac waarmee we installeren: Intel met macOS 15, waarop Xcode 26.3 de nieuwste is die kan.
+  bouw-op-intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env: { DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Project maken zoals in ios/README.md
+        run: |
+          curl -sL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          cd ios && /tmp/xcodegen/bin/xcodegen generate
+      - name: Bouwen voor een echt toestel, zonder ondertekening
+        run: >
+          cd ios && xcodebuild build -project Hummingbees.xcodeproj -scheme Hummingbees -configuration Debug
+          -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO -quiet

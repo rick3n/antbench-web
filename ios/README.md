@@ -21,8 +21,9 @@ De simulator zegt niets over het geheugen of de snelheid van een echte iPhone.
 **Eerste test, met een eigen Mac en een gratis Apple-account.** De app verloopt na zeven dagen; daarna zet je hem er
 opnieuw op.
 
-1. Zet Xcode uit de App Store op de Mac. Xcode 27 vraagt een Mac met Apple-chip en macOS 26.6. Een Intel-Mac die
-   macOS 26.2 kan draaien, neemt Xcode 26.6 van developer.apple.com/download. Open Xcode één keer en laat hem het
+1. Zet Xcode uit de App Store op de Mac. Xcode 27 vraagt een Mac met Apple-chip en macOS 26.6. Een Intel-Mac
+   met macOS 15.6 of nieuwer neemt Xcode 26.3 van [developer.apple.com/download/all](https://developer.apple.com/download/all/).
+   Open Xcode één keer en laat hem het
    iOS-onderdeel ophalen.
 2. Plak in Terminal:
 
