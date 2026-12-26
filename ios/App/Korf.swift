@@ -33,6 +33,9 @@ final class Korf {
     }
 
     let instellingen: Instellingen
+    let recorder = Recorder()
+    /// Een opname die vanuit een andere app is gedeeld en nog op een route wacht.
+    private(set) var binnen: URL?
     private(set) var route: Route?
     private(set) var stappen: [Stap] = []
     private(set) var honing: Honing?
@@ -68,6 +71,27 @@ final class Korf {
         laatLos()
         route = nieuw
         leeg()
+    }
+
+    /// Een andere app deelde een opname. Wat nu op Claude wacht, staat in het archief.
+    func ontvang(_ url: URL) {
+        weigerBinnen()
+        if verzending != nil { stop() }
+        binnen = url
+    }
+
+    /// Stuurt de binnengekomen opname een route in. Een route die nog bezig was, gaat later verder vanuit het archief.
+    func verwerkBinnen(_ nieuw: Route) {
+        guard let url = binnen else { return }
+        binnen = nil
+        laatLos()
+        route = nieuw
+        start(.opname(url))
+    }
+
+    func weigerBinnen() {
+        if let binnen, binnen.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: binnen) }
+        binnen = nil
     }
 
     private func laatLos() {

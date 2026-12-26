@@ -7,6 +7,9 @@ Bijen die op het toestel werken en in een route aan elkaar doorgeven:
 - **Fotoscan naar nette tekst:** scan lezen (Vision van Apple), namen verbergen, tekst verbeteren, namen terugzetten.
 - Transcriberen, scan lezen en namen verbergen werken ook los.
 
+**Een opname** maak je in de app zelf (ook met het scherm op slot), deel je vanuit Dictafoon met Hummingbees of kies je uit
+Bestanden. De app kan niet zelf in Dictafoon kijken; dat staat iOS geen enkele app toe.
+
 **Het transcript** staat per spreker in blokken van ongeveer twintig seconden, met tijden. Tik op een blok om het te horen
 en op een spreker om hem een naam te geven; die naam gaat niet naar een taalmodel. Who is een bètamodel dat Desert Ant
 alleen op Engelse opnames heeft gemeten en houdt per stuk van vijf minuten hooguit vier stemmen uit elkaar.

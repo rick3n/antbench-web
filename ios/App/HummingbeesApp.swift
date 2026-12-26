@@ -15,11 +15,9 @@ struct HummingbeesApp: App {
     var body: some Scene {
         WindowGroup {
             HoofdScherm(korf: korf, pad: $pad)
-                // Een opname die vanuit een andere app wordt gedeeld, gaat de eerste route in.
                 .onOpenURL { url in
-                    korf.kies(.opnameVerslag)
-                    pad = [.opnameVerslag]
-                    korf.start(.opname(url))
+                    korf.ontvang(url)
+                    if !korf.recorder.loopt { pad = [] }
                 }
         }
     }

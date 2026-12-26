@@ -19,7 +19,9 @@ struct RouteScherm: View {
                 Section {
                     invoer
                     if let melding { Label(melding, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
-                } footer: { Text(route.uitleg) }
+                } footer: {
+                    Text(route.soort == .opname ? "\(route.uitleg)\n\nStaat je opname in Dictafoon? Tik daar op ••• of Deel en kies Hummingbees." : route.uitleg)
+                }
             }
             if let honing = korf.honing, !honing.blokken.isEmpty {
                 Section {
@@ -31,8 +33,9 @@ struct RouteScherm: View {
         }
         .navigationTitle(route.naam).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { if korf.honing != nil { knoppen } }
+        .navigationBarBackButtonHidden(korf.recorder.loopt)
         .onAppear { korf.kies(route) }
-        .fileImporter(isPresented: $bestandKiezen, allowedContentTypes: route.soort == .opname ? [.audio, .movie] : [.image, .pdf],
+        .fileImporter(isPresented: $bestandKiezen, allowedContentTypes: route.soort == .opname ? [.audio, .movie, UTType("com.apple.quicktime-audio")].compactMap { $0 } : [.image, .pdf],
                       allowsMultipleSelection: route.soort == .scan) { keuze in
             do {
                 let urls = try keuze.get()
@@ -71,7 +74,16 @@ struct RouteScherm: View {
     @ViewBuilder private var invoer: some View {
         switch route.soort {
         case .opname:
-            Button("Kies een opname", systemImage: "folder") { bestandKiezen = true }
+            if korf.recorder.loopt { opnemen } else {
+                Button("Neem op", systemImage: "mic") {
+                    melding = nil
+                    Task { do { try await korf.recorder.begin() } catch { melding = Korf.uitleg(error) } }
+                }
+                Button("Kies een opname uit Bestanden", systemImage: "folder") { bestandKiezen = true }
+                ForEach(korf.recorder.achtergebleven, id: \.self) { url in
+                    Button("Ga verder met \(url.deletingPathExtension().lastPathComponent)", systemImage: "arrow.clockwise") { begin(.opname(url)) }
+                }
+            }
         case .scan:
             if VNDocumentCameraViewController.isSupported { Button("Scan met de camera", systemImage: "camera") { scannen = true } }
             Button("Kies uit Foto's", systemImage: "photo") { fotoKiezen = true }
@@ -81,6 +93,16 @@ struct RouteScherm: View {
             Button("Begin", systemImage: "play") { begin(.tekst(getypt)) }
                 .disabled(getypt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
+    }
+
+    @ViewBuilder private var opnemen: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            Label(korf.recorder.onderbroken ? "Onderbroken op \(Gesprek.tijd(korf.recorder.duur))" : "Neemt op: \(Gesprek.tijd(korf.recorder.duur))",
+                  systemImage: korf.recorder.onderbroken ? "pause.circle" : "record.circle")
+                .monospacedDigit().foregroundStyle(.red)
+        }
+        if korf.recorder.onderbroken { Button("Neem verder op", systemImage: "mic") { korf.recorder.verder() } }
+        Button("Stop en verwerk", systemImage: "stop.fill") { if let url = korf.recorder.stop() { begin(.opname(url)) } }
     }
 
     private func uitkomst(_ honing: Honing) -> some View {

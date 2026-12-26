@@ -35,7 +35,9 @@ targets:
         DAL_API_KEY: $(DAL_API_KEY)
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: Hummingbees gebruikt de camera om een document te scannen. De foto blijft op je toestel.
-        LSSupportsOpeningDocumentsInPlace: true
+        NSMicrophoneUsageDescription: Hummingbees neemt een gesprek op als jij op Neem op tikt. De opname blijft op je toestel.
+        UIBackgroundModes: [audio]        # opnemen en terugluisteren gaan door met het scherm op slot
+        LSSupportsOpeningDocumentsInPlace: false
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
@@ -44,11 +46,12 @@ targets:
           - CFBundleTypeName: Geluid
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
-            LSItemContentTypes: [public.audio]
+            # Dictafoon maakt m4a of, bij ruimtelijke audio, qta.
+            LSItemContentTypes: [public.audio, com.apple.m4a-audio, public.mpeg-4-audio, com.apple.quicktime-audio]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: eu.hummingbees.voz
-        MARKETING_VERSION: "0.3.0"
+        MARKETING_VERSION: "0.4.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1,2"
