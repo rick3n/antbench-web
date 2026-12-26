@@ -10,3 +10,5 @@ public/piper/
 ios/*.xcodeproj/
 ios/Info.plist
 ios/Secrets.xcconfig
+ios/.lokaal/
+ios/project-lokaal.yml

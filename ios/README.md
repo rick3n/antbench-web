@@ -23,18 +23,15 @@ opnieuw op.
 
 1. Zet Xcode uit de App Store op de Mac. Xcode 27 vraagt een Mac met Apple-chip en macOS 26.6. Een Intel-Mac
    met macOS 15.6 of nieuwer neemt Xcode 26.3 van [developer.apple.com/download/all](https://developer.apple.com/download/all/).
-   Open Xcode één keer en laat hem het
-   iOS-onderdeel ophalen.
+   Open Xcode één keer en laat hem het iOS-onderdeel ophalen.
 2. Plak in Terminal:
 
        cd ~
        git clone https://github.com/rick3n/antbench-web.git
-       curl -L -o xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
-       unzip -q xcodegen.zip
-       cd antbench-web/ios
-       ~/xcodegen/bin/xcodegen generate
-       open Hummingbees.xcodeproj
+       antbench-web/ios/maak-project.sh
 
+   Het script maakt het project en opent Xcode. Het past in een eigen kopie van de SDK twee regels aan die de compiler
+   van Xcode 26.3 niet aankan; Desert Ant staat dat toe voor eigen tests, niet voor een versie die je uitbrengt.
 3. Xcode > Settings > Accounts: log in met je Apple-account.
 4. Kies bij het doel *Hummingbees* > *Signing & Capabilities* je eigen naam (*Personal Team*). Is de bundel-id bezet,
    maak hem dan uniek.

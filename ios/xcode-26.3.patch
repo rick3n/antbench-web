@@ -1,0 +1,18 @@
+diff --git a/Sources/AntCompile/Antk.swift b/Sources/AntCompile/Antk.swift
+index 1744c5f..0e6c78a 100644
+--- a/Sources/AntCompile/Antk.swift
++++ b/Sources/AntCompile/Antk.swift
+@@ -110,3 +110,3 @@ public struct Antk {
+             let kb = cols / 32
+-            let s = perRow ? (0..<rows).map { scales[$0 * nb] } : (0..<(rows * kb)).map { scales[($0 / kb) * nb + $0 % kb] }
++            let s = perRow ? (0..<rows).map { (i: Int) in scales[i * nb] } : (0..<(rows * kb)).map { (i: Int) in let r: Int = (i / kb) * nb; return scales[r + i % kb] }
+             return Constant(.quantized(codes: kept, bits: bits, scales: s, scaleShape: [rows, perRow ? 1 : kb]), TensorType([rows, cols], .fp16))
+diff --git a/Sources/AntCompile/Families/Audio.swift b/Sources/AntCompile/Families/Audio.swift
+index 1de96aa..e6e4f01 100644
+--- a/Sources/AntCompile/Families/Audio.swift
++++ b/Sources/AntCompile/Families/Audio.swift
+@@ -36,3 +36,3 @@ enum AudioFamily {
+                     let kernel = k / stride
+-                    let packed = (0..<w.count).map { w[$0 / k * k + ($0 % kernel) * stride + ($0 % k) / kernel] }
++                    let packed = (0..<w.count).map { (i: Int) in let p: Int = i / k * k; let q: Int = (i % kernel) * stride; let r: Int = (i % k) / kernel; return w[p + q + r] }
+                     let rows = f.transpose(f.reshape(x, [tiles, 1, samples / stride, stride]), [0, 3, 1, 2])
