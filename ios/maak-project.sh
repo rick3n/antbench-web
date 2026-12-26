@@ -23,5 +23,9 @@ fi
 
 # Hetzelfde project, maar met de eigen kopie in plaats van het pakket van GitHub.
 sed -e "s|^    url: .*desert-ant-core.git|    path: $sdk|" -e '/^    exactVersion:/d' project.yml > project-lokaal.yml
+# Het team dat je eerder in Xcode koos blijft staan als je het project opnieuw maakt.
+team=$(sed -n 's/.*DEVELOPMENT_TEAM = "\{0,1\}\([A-Z0-9]\{10\}\)"\{0,1\};.*/\1/p' Hummingbees.xcodeproj/project.pbxproj 2>/dev/null | head -1 || true)
+[ -z "$team" ] || sed -i '' "s/^\( *\)CODE_SIGN_STYLE: Automatic/&\\
+\1DEVELOPMENT_TEAM: $team/" project-lokaal.yml
 .lokaal/xcodegen/bin/xcodegen generate --spec project-lokaal.yml
 [ -n "${CI:-}" ] || open Hummingbees.xcodeproj
