@@ -5,13 +5,14 @@ import Security
 @MainActor @Observable
 final class Instellingen {
     enum Keuze: String, CaseIterable, Identifiable {
-        case claudeApp, claude, toestel, vlam
+        case claudeApp, claude, toestel, ministral, vlam
         var id: String { rawValue }
         var naam: String {
             switch self {
             case .claudeApp: "Claude-app, kopiëren en plakken"
             case .claude: "Claude, met API-sleutel"
             case .toestel: "Apple Intelligence, op dit toestel"
+            case .ministral: "Ministral, op dit toestel"
             case .vlam: "VLAM (Rijksoverheid)"
             }
         }
@@ -45,11 +46,22 @@ final class Instellingen {
             guard !sleutel.isEmpty else { throw Fout("Vul bij Instellingen je API-sleutel voor Claude in.") }
             return ClaudeSchrijver(sleutel: sleutel)
         case .vlam: return try VlamSchrijver(adres: vlamAdres, model: vlamModel, sleutel: vlamSleutel)
+        case .ministral:
+            guard LokaalModel.ministral.staatKlaar else { throw Fout("Ministral staat nog niet op dit toestel. Laad hem bij Instellingen.") }
+            return MinistralSchrijver()
         case .toestel:
             if let bezwaar = ToestelModel.bezwaar { throw Fout("\(bezwaar) Of kies bij Instellingen voor Claude.") }
             guard #available(iOS 26.0, *) else { throw Fout("Hiervoor is iOS of iPadOS 26 nodig.") }
             return ToestelSchrijver()
         }
+    }
+
+    /// Voor de actiepunten, die altijd op het toestel blijven: je keuze als die lokaal is, anders wat er klaarstaat.
+    /// Nil als er geen taalmodel is; dan gelden de vaste regels.
+    func lokaleSchrijver() throws -> (any LokaleSchrijver)? {
+        if keuze == .ministral || keuze == .toestel { return try schrijver() as? any LokaleSchrijver }
+        if #available(iOS 26.0, *), ToestelModel.bezwaar == nil { return ToestelSchrijver() }
+        return LokaalModel.ministral.staatKlaar ? MinistralSchrijver() : nil
     }
 }
 

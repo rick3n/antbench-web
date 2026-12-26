@@ -95,16 +95,19 @@ func stukken(_ tekst: String, hooguit max: Int) -> [String] {
 
 // MARK: - Op het toestel
 
-/// Het taalmodel van Apple Intelligence. De tekst verlaat het toestel niet.
-@available(iOS 26.0, *)
-struct ToestelSchrijver: Schrijver {
-    let naam = "Apple Intelligence"
-    let verlaatToestel = false
-    /// Het venster is 4096 tokens voor opdracht, tekst en antwoord samen. Codes kosten veel tokens, vandaar ruim eronder.
-    private static let stuk = 3500
+/// Een klein model op het toestel. Het kan maar een kort stuk tegelijk aan, dus een lange tekst gaat in delen.
+protocol LokaleSchrijver: Schrijver {
+    func vraag(_ opdracht: String, _ tekst: String) async throws -> String
+}
+
+/// Het venster is 4096 tokens voor opdracht, tekst en antwoord samen. Codes kosten veel tokens, vandaar ruim eronder.
+private let lokaalStuk = 3500
+
+extension LokaleSchrijver {
+    var verlaatToestel: Bool { false }
 
     func schrijf(_ opdracht: Opdracht, over tekst: String, meld: @escaping Meld) async throws -> String {
-        let delen = stukken(tekst, hooguit: Self.stuk)
+        let delen = stukken(tekst, hooguit: lokaalStuk)
         guard delen.count > 1 else { return try await vraag(opdracht.heel, tekst) }
         var uit: [String] = []
         for (i, deel) in delen.enumerated() {
@@ -114,13 +117,19 @@ struct ToestelSchrijver: Schrijver {
         guard let perStuk = opdracht.perStuk else { return uit.joined(separator: "\n\n") }
         // Bij een lange opname passen ook de aantekeningen niet in één keer: dan nog een ronde inkorten.
         await meld("Delen samenvoegen", nil)
-        for _ in 0..<3 where uit.joined(separator: "\n").count > Self.stuk {
+        for _ in 0..<3 where uit.joined(separator: "\n").count > lokaalStuk {
             var korter: [String] = []
-            for deel in stukken(uit.joined(separator: "\n"), hooguit: Self.stuk) { korter.append(try await vraag(perStuk, deel)) }
+            for deel in stukken(uit.joined(separator: "\n"), hooguit: lokaalStuk) { korter.append(try await vraag(perStuk, deel)) }
             uit = korter
         }
         return try await vraag(opdracht.heel, uit.joined(separator: "\n"))
     }
+}
+
+/// Het taalmodel van Apple Intelligence. De tekst verlaat het toestel niet.
+@available(iOS 26.0, *)
+struct ToestelSchrijver: LokaleSchrijver {
+    let naam = "Apple Intelligence"
 
     /// Past een stuk toch niet, dan in twee helften.
     func vraag(_ opdracht: String, _ tekst: String) async throws -> String {

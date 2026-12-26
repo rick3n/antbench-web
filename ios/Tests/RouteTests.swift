@@ -32,6 +32,7 @@ struct RouteTests {
     nonisolated static let schermen = ProcessInfo.processInfo.environment["SCHERMEN"]
 
     nonisolated static let gesprek = ProcessInfo.processInfo.environment["GESPREK"]
+    nonisolated static let ministral = ProcessInfo.processInfo.environment["MINISTRAL"] == "1"
     nonisolated static let lang = ProcessInfo.processInfo.environment["LANG_GESPREK"]
     private let archief = Archief(map: .temporaryDirectory.appending(path: UUID().uuidString))
 
@@ -110,7 +111,7 @@ struct RouteTests {
         #expect(tekst.contains("**Spreker B:**") && tekst.contains("· 00:2"))
         #expect(await schrijver.gekregen.isEmpty)
         await leg(korf, vast: "actiepunten")
-        await leg(InstellingenScherm(instellingen: korf.instellingen), als: "instellingen")
+        await leg(InstellingenScherm(korf: korf), als: "instellingen")
         await leg(HoofdScherm(korf: korf, pad: .constant([.opnameActiepunten])), als: "donker", donker: true)
     }
 
@@ -233,6 +234,47 @@ struct RouteTests {
         #expect(gekregen.count == 2)
         #expect(gekregen.allSatisfy { !$0.contains("vergunning") })
         #expect(korf.honing?.tekst.contains("vergunning") == true)
+    }
+
+    @Test(.timeLimit(.minutes(10)))
+    func modelLadenEnVerwijderen() async throws {
+        let modellen = Modellen()
+        modellen.laad([.redact])
+        await modellen.wacht()
+        #expect(modellen.stand(.redact) == .klaar && LokaalModel.redact.staatKlaar)
+        await modellen.verwijder(.redact)
+        #expect(modellen.stand(.redact) == .weg && !FileManager.default.fileExists(atPath: LokaalModel.redact.map.path))
+        modellen.laad([.who, .redact])
+        modellen.stop()
+        await modellen.wacht()
+        #expect(!modellen.isBezig && modellen.stand(.redact) == .weg)
+    }
+
+    /// Het echte taalmodel, in de simulator op de processor. Wat het schrijft staat in het log; een oordeel daarover is aan de lezer.
+    @Test(.enabled(if: gesprek != nil && ministral), .timeLimit(.minutes(40)))
+    func ministralSchrijftOpHetToestel() async throws {
+        let instellingen = Instellingen(), vorige = instellingen.keuze, klok = ContinuousClock()
+        defer { instellingen.keuze = vorige }
+        instellingen.namenlijst = ""
+        instellingen.keuze = .ministral
+        #expect(throws: Fout.self) { try instellingen.schrijver() }
+        let korf = Korf(instellingen: instellingen, archief: archief)
+        let ophalen = await klok.measure { korf.modellen.laad([.ministral]); await korf.modellen.wacht() }
+        print("ministral ophalen: \(ophalen), \(korf.modellen.stand(.ministral))")
+        try #require(korf.modellen.stand(.ministral) == .klaar)
+        for route in [Route.opnameActiepunten, .opnameVerslag] {
+            korf.kies(route)
+            let duur = try await klok.measure {
+                korf.start(.opname(URL(filePath: try #require(Self.gesprek))))
+                await korf.wacht()
+            }
+            print("ministral \(route.id): \(duur)\n\(korf.stappen.map(\.toestand))\n\(korf.stappen.map(\.tekst).suffix(2).joined(separator: "\n---\n"))\nministral einde")
+            #expect(korf.isKlaar)
+        }
+        korf.modellen.ververs()
+        await leg(NavigationStack { Form { ModellenVak(modellen: korf.modellen, opSlot: false) }.opRaat() }, als: "modellen")
+        await korf.modellen.verwijder(.ministral)
+        #expect(korf.modellen.stand(.ministral) == .weg)
     }
 
     @Test func onleesbaarBestandGeeftEenMelding() async {

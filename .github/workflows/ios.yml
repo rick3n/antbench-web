@@ -11,7 +11,7 @@ jobs:
       fail-fast: false
       matrix: { runner: [macos-26, xcode-27] }     # Xcode 26 en de nieuwste uit de App Store
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 100
     defaults: { run: { working-directory: ios } }
     steps:
       - uses: actions/checkout@v4
@@ -47,11 +47,12 @@ jobs:
           for naam in gesprek lang; do afconvert -f m4af -d aac "/tmp/$naam.wav" "/tmp/$naam.m4a"; afinfo "/tmp/$naam.m4a" | grep duration; done
       - name: De routes, een opname van een uur en vijf keer dezelfde opname in de simulator
         if: matrix.runner == 'macos-26'
-        timeout-minutes: 45
+        timeout-minutes: 80
         env:
           TEST_RUNNER_OPNAME: /tmp/opname.m4a
           TEST_RUNNER_GESPREK: /tmp/gesprek.m4a
           TEST_RUNNER_LANG_GESPREK: /tmp/lang.m4a
+          TEST_RUNNER_MINISTRAL: 1
           TEST_RUNNER_SCHERMEN: /tmp/schermen
         run: |
           mkdir -p /tmp/schermen

@@ -24,6 +24,8 @@ targets:
       - package: DesertAntCore
         product: Who
       - package: DesertAntCore
+        product: LLM
+      - package: DesertAntCore
         product: DesertAnt
     info:
       path: Info.plist
@@ -51,7 +53,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: eu.hummingbees.voz
-        MARKETING_VERSION: "0.5.0"
+        MARKETING_VERSION: "0.6.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1,2"
