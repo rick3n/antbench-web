@@ -99,7 +99,7 @@ async function laadGliner(variant = "int8") {
   const tok = await tf.AutoTokenizer.from_pretrained(GLINER);
   const cfg = await (await fetch(`https://huggingface.co/${GLINER}/resolve/main/gliner_config.json`)).json();
   const ort = await import("onnxruntime-web");
-  ort.env.wasm.wasmPaths = `${ui.BASE}ort/`;
+  ui.ortKlaar(ort.env);
   const r = await fetch(`https://huggingface.co/${GLINER}/resolve/main/${pad}`);
   if (!r.ok) throw new Error(`GLiNER-model niet te halen (HTTP ${r.status})`);
   const totaal = +r.headers.get("content-length") || 0, lezer = r.body.getReader(), stukken = []; let binnen = 0;
