@@ -28,7 +28,7 @@ struct Honing: Codable, Equatable, Sendable {
 
 /// Een werkbij doet één ding: tekst erin, tekst eruit.
 enum Bij: String, CaseIterable, Identifiable, Codable, Sendable {
-    case transcriberen, sprekers, scanLezen, schonen, verslag, verbeteren, terugzetten
+    case transcriberen, sprekers, actiepunten, scanLezen, schonen, verslag, verbeteren, terugzetten
 
     var id: String { rawValue }
 
@@ -36,6 +36,7 @@ enum Bij: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .transcriberen: "Transcriberen"
         case .sprekers: "Sprekers herkennen"
+        case .actiepunten: "Actiepunten zoeken"
         case .scanLezen: "Scan lezen"
         case .schonen: "Namen verbergen"
         case .verslag: "Verslag schrijven"
@@ -48,6 +49,7 @@ enum Bij: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .transcriberen: "waveform"
         case .sprekers: "person.2.wave.2"
+        case .actiepunten: "checklist"
         case .scanLezen: "doc.text.viewfinder"
         case .schonen: "eye.slash"
         case .verslag: "list.bullet.clipboard"
@@ -60,6 +62,7 @@ enum Bij: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .transcriberen: "Zet een opname om in tekst met tijden, op dit toestel."
         case .sprekers: "Hoort wie wanneer praat en deelt de tekst per spreker in."
+        case .actiepunten: "Zoekt wie wat gaat doen, op dit toestel."
         case .scanLezen: "Leest de tekst op een foto, scan of pdf, op dit toestel."
         case .schonen: "Vervangt namen, adressen en nummers door codes met een hash."
         case .verslag: "Een taalmodel maakt een verslag van de tekst met codes."
@@ -85,11 +88,14 @@ struct Route: Identifiable, Hashable, Sendable {
     static let opnameTranscript = Route(id: "opname-transcript", naam: "Opname naar transcript",
                                         uitleg: "Per spreker, met tijden. Alles blijft op dit toestel.",
                                         soort: .opname, bijen: [.transcriberen, .sprekers])
+    static let opnameActiepunten = Route(id: "opname-actiepunten", naam: "Opname naar actiepunten",
+                                         uitleg: "Wie doet wat, met de tijd erbij. Alles blijft op dit toestel.",
+                                         soort: .opname, bijen: [.transcriberen, .sprekers, .actiepunten])
     static let scanVerbeterd = Route(id: "scan-verbeterd", naam: "Fotoscan naar nette tekst",
                                      uitleg: "Het taalmodel herstelt leesfouten en ziet alleen codes, geen namen.",
                                      soort: .scan, bijen: [.scanLezen, .schonen, .verbeteren, .terugzetten])
-    static let routes = [opnameVerslag, opnameTranscript, scanVerbeterd]
-    static let losseBijen = [los(.transcriberen, .opname), los(.scanLezen, .scan), los(.schonen, .tekst)]
+    static let routes = [opnameVerslag, opnameActiepunten, opnameTranscript, scanVerbeterd]
+    static let losseBijen = [los(.transcriberen, .opname), los(.scanLezen, .scan), los(.schonen, .tekst), los(.actiepunten, .tekst)]
 
     static func met(_ id: String) -> Route? { (routes + losseBijen).first { $0.id == id } }
 

@@ -5,13 +5,14 @@ import Security
 @MainActor @Observable
 final class Instellingen {
     enum Keuze: String, CaseIterable, Identifiable {
-        case claudeApp, claude, toestel
+        case claudeApp, claude, toestel, vlam
         var id: String { rawValue }
         var naam: String {
             switch self {
-            case .claudeApp: "Claude-app"
-            case .claude: "Claude (API)"
-            case .toestel: "Dit toestel"
+            case .claudeApp: "Claude-app, kopiëren en plakken"
+            case .claude: "Claude, met API-sleutel"
+            case .toestel: "Apple Intelligence, op dit toestel"
+            case .vlam: "VLAM (Rijksoverheid)"
             }
         }
     }
@@ -19,12 +20,18 @@ final class Instellingen {
     var keuze: Keuze { didSet { UserDefaults.standard.set(keuze.rawValue, forKey: "schrijver") } }
     /// Namen die altijd verborgen worden, één per regel. Blijven op het toestel.
     var namenlijst: String { didSet { UserDefaults.standard.set(namenlijst, forKey: "namenlijst") } }
-    var claudeSleutel: String { didSet { Sleutelhanger.bewaar(claudeSleutel) } }
+    var claudeSleutel: String { didSet { Sleutelhanger.bewaar(claudeSleutel, voor: "claude") } }
+    var vlamAdres: String { didSet { UserDefaults.standard.set(vlamAdres, forKey: "vlamAdres") } }
+    var vlamModel: String { didSet { UserDefaults.standard.set(vlamModel, forKey: "vlamModel") } }
+    var vlamSleutel: String { didSet { Sleutelhanger.bewaar(vlamSleutel, voor: "vlam") } }
 
     init() {
         keuze = UserDefaults.standard.string(forKey: "schrijver").flatMap(Keuze.init) ?? .claudeApp
         namenlijst = UserDefaults.standard.string(forKey: "namenlijst") ?? ""
-        claudeSleutel = Sleutelhanger.lees()
+        claudeSleutel = Sleutelhanger.lees("claude")
+        vlamAdres = UserDefaults.standard.string(forKey: "vlamAdres") ?? ""
+        vlamModel = UserDefaults.standard.string(forKey: "vlamModel") ?? ""
+        vlamSleutel = Sleutelhanger.lees("vlam")
     }
 
     var namen: [String] { namenlijst.split(whereSeparator: { $0.isNewline || $0 == "," || $0 == ";" }).map(String.init) }
@@ -37,6 +44,7 @@ final class Instellingen {
             let sleutel = claudeSleutel.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !sleutel.isEmpty else { throw Fout("Vul bij Instellingen je API-sleutel voor Claude in.") }
             return ClaudeSchrijver(sleutel: sleutel)
+        case .vlam: return try VlamSchrijver(adres: vlamAdres, model: vlamModel, sleutel: vlamSleutel)
         case .toestel:
             if let bezwaar = ToestelModel.bezwaar { throw Fout("\(bezwaar) Of kies bij Instellingen voor Claude.") }
             guard #available(iOS 26.0, *) else { throw Fout("Hiervoor is iOS of iPadOS 26 nodig.") }
@@ -47,20 +55,20 @@ final class Instellingen {
 
 /// De API-sleutel staat in de sleutelhanger, alleen op dit toestel en niet in een reservekopie.
 private enum Sleutelhanger {
-    private static var vraag: [CFString: Any] {
-        [kSecClass: kSecClassGenericPassword, kSecAttrService: "eu.hummingbees.claude", kSecAttrAccount: "api-sleutel"]
+    private static func vraag(_ dienst: String) -> [CFString: Any] {
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: "eu.hummingbees.\(dienst)", kSecAttrAccount: "api-sleutel"]
     }
 
-    static func lees() -> String {
+    static func lees(_ dienst: String) -> String {
         var uit: CFTypeRef?
-        let v = vraag.merging([kSecReturnData: true, kSecMatchLimit: kSecMatchLimitOne]) { $1 }
+        let v = vraag(dienst).merging([kSecReturnData: true, kSecMatchLimit: kSecMatchLimitOne]) { $1 }
         guard SecItemCopyMatching(v as CFDictionary, &uit) == errSecSuccess, let data = uit as? Data else { return "" }
         return String(decoding: data, as: UTF8.self)
     }
 
-    static func bewaar(_ sleutel: String) {
-        SecItemDelete(vraag as CFDictionary)
+    static func bewaar(_ sleutel: String, voor dienst: String) {
+        SecItemDelete(vraag(dienst) as CFDictionary)
         guard !sleutel.isEmpty else { return }
-        SecItemAdd(vraag.merging([kSecValueData: Data(sleutel.utf8), kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]) { $1 } as CFDictionary, nil)
+        SecItemAdd(vraag(dienst).merging([kSecValueData: Data(sleutel.utf8), kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]) { $1 } as CFDictionary, nil)
     }
 }

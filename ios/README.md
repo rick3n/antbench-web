@@ -3,9 +3,10 @@
 Bijen die op het toestel werken en in een route aan elkaar doorgeven:
 
 - **Opname naar verslag:** transcriberen (Voz), sprekers herkennen (Who), namen verbergen, verslag schrijven, namen terugzetten.
+- **Opname naar actiepunten:** transcriberen, sprekers herkennen en actiepunten zoeken, helemaal op het toestel.
 - **Opname naar transcript:** alleen transcriberen en sprekers herkennen; er gaat niets naar een taalmodel.
 - **Fotoscan naar nette tekst:** scan lezen (Vision van Apple), namen verbergen, tekst verbeteren, namen terugzetten.
-- Transcriberen, scan lezen en namen verbergen werken ook los.
+- Transcriberen, scan lezen, namen verbergen en actiepunten zoeken werken ook los.
 
 **Een opname** maak je in de app zelf (ook met het scherm op slot), deel je vanuit Dictafoon met Hummingbees of kies je uit
 Bestanden. De app kan niet zelf in Dictafoon kijken; dat staat iOS geen enkele app toe.
@@ -13,6 +14,10 @@ Bestanden. De app kan niet zelf in Dictafoon kijken; dat staat iOS geen enkele a
 **Het transcript** staat per spreker in blokken van ongeveer twintig seconden, met tijden. Tik op een blok om het te horen
 en op een spreker om hem een naam te geven; die naam gaat niet naar een taalmodel. Who is een bètamodel dat Desert Ant
 alleen op Engelse opnames heeft gemeten en houdt per stuk van vijf minuten hooguit vier stemmen uit elkaar.
+
+**Actiepunten** zoekt Apple Intelligence per stuk van het gesprek. Het model moet bij elk punt de letterlijke zin geven; staat
+die niet in het transcript, dan komt het punt onder *Te controleren*. Zonder Apple Intelligence gelden de vaste regels van
+`src/ketting/modules.js`.
 
 **Namen verbergen** vervangt elk persoonsgegeven door een code zoals `[VOORNAAM-7F3A]`. De code is het begin van een
 HMAC-SHA256 met een willekeurige sleutel per stuk, zodat hij niet met een namenlijst terug te rekenen is. Redact van Desert
@@ -24,7 +29,8 @@ waterdicht, dus lees de tekst na voordat hij weggaat.
 
 - **Claude-app (standaard):** je kopieert opdracht en tekst naar de Claude-app en plakt het antwoord terug. Geen API-sleutel.
 - **Claude (API):** met een eigen sleutel gaat het vanzelf, nadat je de tekst hebt gezien en akkoord geeft.
-- **Dit toestel:** Apple Intelligence (iOS 26 en een geschikt toestel).
+- **Apple Intelligence:** op het toestel (iOS 26 en een geschikt toestel).
+- **VLAM:** het platform van SSC-ICT voor de Rijksoverheid, met eigen adres, model en sleutel. Niet getest met de echte dienst.
 
 De app wisselt nooit vanzelf. **Het archief** bewaart opname, tekst en codes op het toestel, niet in een reservekopie. Je
 kunt de app dus sluiten terwijl Claude schrijft. Van een scan wordt alleen de tekst bewaard.

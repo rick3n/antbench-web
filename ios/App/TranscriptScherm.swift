@@ -20,7 +20,13 @@ struct TranscriptScherm: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     if let s = blok.spreker {
-                        Button(korf.sprekerNaam(s)) { naam = korf.honing?.sprekers[s] ?? ""; hernoem = s }
+                        Button { naam = korf.honing?.sprekers[s] ?? ""; hernoem = s } label: {
+                            HStack(spacing: 6) {
+                                Text(korf.sprekerNaam(s).replacing("Spreker ", with: "").prefix(1)).font(.caption.bold()).foregroundStyle(Color.inkt)
+                                    .frame(width: 24, height: 27).background { Zeshoek().fill(Color.spreker(s)) }.accessibilityHidden(true)
+                                Text(korf.sprekerNaam(s))
+                            }
+                        }
                             .font(.subheadline.bold()).buttonStyle(.borderless)
                             .accessibilityHint("Geef deze spreker een naam")
                     }
@@ -32,8 +38,9 @@ struct TranscriptScherm: View {
             .contentShape(Rectangle())
             .onTapGesture { speler?.speel(vanaf: blok.start) }
             .accessibilityAction(named: "Speel af") { speler?.speel(vanaf: blok.start) }
-            .listRowBackground(blok.id == huidig ? Color.accentColor.opacity(0.15) : nil)
+            .listRowBackground(blok.id == huidig ? Color.honing.opacity(0.3) : Color.paneel)
         }
+        .opRaat()
         .searchable(text: $zoek, prompt: "Zoek in deze opname")
         .navigationTitle("Transcript").navigationBarTitleDisplayMode(.inline)
         .toolbar { ShareLink(item: korf.transcript) }
