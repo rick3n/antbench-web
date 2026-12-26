@@ -39,10 +39,17 @@ opnieuw op.
    Xcode en druk op ▶.
 6. Vertrouw jezelf op de iPhone bij Instellingen > Algemeen > VPN- en apparaatbeheer.
 
-Staat er iOS of iPadOS 27 op het apparaat, dan kan Xcode 26.3 er niet op debuggen. Doe dan stap 1 tot en met 4 en draai
-in plaats van stap 5 `ios/zet-op-apparaat.sh`: dat bouwt, ondertekent en installeert de app, of zet `Hummingbees.ipa`
-op je bureaublad om in Finder op het apparaat te slepen. Kan Xcode het apparaat niet bij je gratis team aanmelden, dan
-komt er een niet-ondertekende `Hummingbees-los.ipa`, te installeren met [Sideloadly](https://sideloadly.io).
+Staat er iOS of iPadOS 27 op het apparaat, dan ondersteunt Xcode 26.3 dat niet en werkt ▶ niet betrouwbaar. Zo ging het
+goed op een iPad met iPadOS 27.2.1:
+
+1. Doe stap 1 tot en met 4 hierboven en sluit het apparaat aan.
+2. Kies het apparaat boven in Xcode en zet *Automatically manage signing* uit en weer aan. Daarmee meldt Xcode het
+   apparaat aan bij je team; zonder die stap komt de fout *Your team has no devices*.
+3. Zet de ontwikkelaarsmodus aan. Staat die uit, dan weigert het apparaat de app zonder reden te noemen.
+4. Draai `ios/zet-op-apparaat.sh` en doe daarna stap 6 hierboven.
+
+Lukt aanmelden niet, dan maakt het script een niet-ondertekende `Hummingbees-los.ipa` voor een programma als
+[Sideloadly](https://sideloadly.io). Die weg is niet getest.
 
 Voor een eigen test is geen API-sleutel nodig.
 
