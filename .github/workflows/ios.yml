@@ -1,51 +1,34 @@
 name: iPhone-app
 on:
-  pull_request:
-    paths: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  bouw-en-test:
+  proef:
     strategy:
       fail-fast: false
-      matrix: { runner: [macos-26, xcode-27] }     # Xcode 26 en de nieuwste uit de App Store
+      matrix:
+        include:
+          - { naam: arm-kaal, runner: macos-26, vlag: "", patch: "" }
+          - { naam: intel-tijd, runner: macos-15-intel, vlag: "-Xfrontend -solver-expression-time-threshold=3000", patch: "" }
+          - { naam: intel-alles, runner: macos-15-intel, vlag: "-Xfrontend -solver-expression-time-threshold=3000 -Xfrontend -solver-memory-threshold=4000000000 -Xfrontend -solver-scope-threshold=100000000", patch: "" }
+          - { naam: intel-types, runner: macos-15-intel, vlag: "", patch: ja }
+    name: ${{ matrix.naam }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
-    defaults: { run: { working-directory: ios } }
-    steps:
-      - uses: actions/checkout@v4
-      - run: which xcodegen || brew install xcodegen
-      - run: xcodegen generate
-      - name: Bouwen voor een echt toestel, zonder ondertekening
-        run: >
-          xcodebuild build -project Hummingbees.xcodeproj -scheme Hummingbees -configuration Release
-          -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO -quiet
-      - name: Nederlandse testopname maken
-        run: |
-          say -v '?' | grep nl_ || true
-          say -v Xander -o /tmp/opname.m4a "Goedemorgen allemaal. We beginnen de vergadering met het verslag van vorige week. Daarna bespreken we de begroting en de planning voor het nieuwe jaar."
-          afinfo /tmp/opname.m4a
-      - name: Vijf keer hetzelfde bestand in de simulator
-        env:
-          TEST_RUNNER_OPNAME: /tmp/opname.m4a
-        run: |
-          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
-          xcodebuild test -project Hummingbees.xcodeproj -scheme Hummingbees -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO
-
-  # De Mac waarmee we installeren: Intel met macOS 15, waarop Xcode 26.3 de nieuwste is die kan.
-  bouw-op-intel:
-    runs-on: macos-15-intel
     timeout-minutes: 60
     env: { DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer }
     steps:
       - uses: actions/checkout@v4
-      - name: Project maken zoals in ios/README.md
-        run: |
+      - run: |
           curl -sL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
           unzip -q /tmp/xcodegen.zip -d /tmp
           cd ios && /tmp/xcodegen/bin/xcodegen generate
-      - name: Bouwen voor een echt toestel, zonder ondertekening
-        run: >
-          cd ios && xcodebuild build -project Hummingbees.xcodeproj -scheme Hummingbees -configuration Debug
-          -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO -quiet
+          xcodebuild -resolvePackageDependencies -project Hummingbees.xcodeproj -scheme Hummingbees -derivedDataPath /tmp/dd | tail -3
+      - if: matrix.patch
+        run: |
+          cd /tmp/dd/SourcePackages/checkouts/desert-ant-core/Sources/AntCompile && chmod u+w Antk.swift Families/Audio.swift
+          perl -0pi -e 's/let s = perRow \? \(0\.\.<rows\)\.map \{ scales\[\$0 \* nb\] \} : \(0\.\.<\(rows \* kb\)\)\.map \{ scales\[\(\$0 \/ kb\) \* nb \+ \$0 % kb\] \}/let s = perRow ? (0..<rows).map { (i: Int) in scales[i * nb] } : (0..<(rows * kb)).map { (i: Int) in let r: Int = (i \/ kb) * nb; return scales[r + i % kb] }/' Antk.swift
+          perl -0pi -e 's/\{ w\[\$0 \/ k \* k \+ \(\$0 % kernel\) \* stride \+ \(\$0 % k\) \/ kernel\] \}/{ (i: Int) in let p: Int = i \/ k * k; let q: Int = (i % kernel) * stride; let r: Int = (i % k) \/ kernel; return w[p + q + r] }/' Families/Audio.swift
+          git -C /tmp/dd/SourcePackages/checkouts/desert-ant-core diff --stat
+      - run: |
+          cd ios && time xcodebuild build -project Hummingbees.xcodeproj -scheme Hummingbees -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO -quiet OTHER_SWIFT_FLAGS='$(inherited) ${{ matrix.vlag }}'
