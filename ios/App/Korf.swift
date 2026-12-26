@@ -1,3 +1,4 @@
+import DesertAnt
 import Foundation
 import Observation
 import UIKit
@@ -352,7 +353,9 @@ final class Korf {
     private static func woorden(_ tekst: String) -> String { "\(tekst.split(whereSeparator: \.isWhitespace).count) woorden" }
 
     static func uitleg(_ fout: any Error) -> String {
-        if fout is URLError { return "Geen verbinding. Controleer je internet en probeer het opnieuw." }
+        let geenVerbinding = "Geen verbinding. Controleer je internet en probeer het opnieuw."
+        if fout is URLError { return geenVerbinding }
+        if case ModelStoreError.unreachable = fout { return geenVerbinding }
         return Transcribeerder.uitleg(fout) ?? fout.localizedDescription
     }
 }

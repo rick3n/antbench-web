@@ -1,3 +1,4 @@
+import DesertAnt
 import Foundation
 import LLM
 import Observation
@@ -158,21 +159,34 @@ final class Modellen {
         }
         do {
             try Task.checkCancellation()
-            // Ophalen én openen: dan is de voorbereiding voor deze chip gedaan en blijkt meteen of het model hier past.
-            switch m {
-            case .voz:
-                try await transcribeerder.haalOp(meld)
-                transcribeerder.laatLos()
-            case .who: try await sprekerZoeker.haalOp(meld)
-            case .redact: try await namenZoeker.haalOp(meld)
-            case .ministral:
-                transcribeerder.laatLos()
-                try await Ministral.gedeeld.haalOp(meld)
-                await Ministral.gedeeld.laatLos()
+            for poging in 1... {
+                do {
+                    try await haalOpEnOpen(m, meld)
+                    break
+                } catch ModelStoreError.unreachable where poging < 3 {
+                    // Eén haperende verbinding hoort een rij downloads niet te stoppen; wat er al staat blijft staan.
+                    standen[m] = .laadt("Opnieuw verbinden", nil)
+                    try await Task.sleep(for: .seconds(5 * poging))
+                }
             }
             standen[m] = .klaar
         } catch {
             standen[m] = Task.isCancelled || error is CancellationError ? (m.staatKlaar ? .klaar : .weg) : .mislukt(Korf.uitleg(error))
+        }
+    }
+
+    private func haalOpEnOpen(_ m: LokaalModel, _ meld: @escaping Meld) async throws {
+        // Ophalen én openen: dan is de voorbereiding voor deze chip gedaan en blijkt meteen of het model hier past.
+        switch m {
+        case .voz:
+            try await transcribeerder.haalOp(meld)
+            transcribeerder.laatLos()
+        case .who: try await sprekerZoeker.haalOp(meld)
+        case .redact: try await namenZoeker.haalOp(meld)
+        case .ministral:
+            transcribeerder.laatLos()
+            try await Ministral.gedeeld.haalOp(meld)
+            await Ministral.gedeeld.laatLos()
         }
     }
 }
