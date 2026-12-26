@@ -59,6 +59,14 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcodebuild test -project Hummingbees.xcodeproj -scheme Hummingbees -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO
 
+      - name: Het beginscherm op een iPad
+        if: matrix.runner == 'macos-26'
+        timeout-minutes: 15
+        env: { TEST_RUNNER_SCHERMEN: /tmp/schermen }
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPad"))][0].udid')
+          xcodebuild test -project Hummingbees.xcodeproj -scheme Hummingbees -destination "id=$UDID" -derivedDataPath /tmp/dd -only-testing 'HummingbeesTests/RouteTests/beginschermInBeeld()' CODE_SIGNING_ALLOWED=NO
+
       # Klein in het log, zodat de schermen ook zonder download na te kijken zijn.
       - name: Schermen in het log
         if: always() && matrix.runner == 'macos-26'

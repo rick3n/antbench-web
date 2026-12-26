@@ -131,19 +131,31 @@ struct Kop: View {
     }
 }
 
-/// Een vage raat achter de lijsten.
+/// De raat achter de lijsten, met hier en daar een gevulde cel. Als vorm en niet als Canvas, zodat hij op een groot scherm scherp blijft.
 private struct Raat: View {
-    var body: some View {
-        Canvas { vel, maat in
+    private struct Cellen: Shape {
+        let gevuld: Bool
+        func path(in r: CGRect) -> Path {
             let b: CGFloat = 56, h = b * 1.15
-            var raat = Path(), rij = 0
-            for y in stride(from: -h / 2, to: maat.height + h, by: h * 0.75) {
-                for x in stride(from: rij % 2 == 0 ? -b : -b / 2, to: maat.width + b, by: b) { raat.addPath(Zeshoek().path(in: CGRect(x: x, y: y, width: b, height: h))) }
-                rij += 1
+            var raat = Path()
+            for (rij, y) in stride(from: r.minY - h / 2, to: r.maxY + h, by: h * 0.75).enumerated() {
+                let begin: CGFloat = rij % 2 == 0 ? r.minX - b : r.minX - b / 2
+                for (kolom, x) in stride(from: begin, to: r.maxX + b, by: b).enumerated()
+                where !gevuld || (rij * 5 + kolom * 3) % 11 == 0 {
+                    raat.addPath(Zeshoek().path(in: CGRect(x: x, y: y, width: b, height: h)))
+                }
             }
-            vel.stroke(raat, with: .color(.honing.opacity(0.16)), lineWidth: 1.2)
+            return raat
         }
-        .background(Color.vlak).ignoresSafeArea().accessibilityHidden(true)
+    }
+
+    var body: some View {
+        ZStack {
+            Color.vlak
+            Cellen(gevuld: true).fill(Color.honing.opacity(0.14))
+            Cellen(gevuld: false).stroke(Color.honing.opacity(0.42), lineWidth: 1.5)
+        }
+        .ignoresSafeArea().accessibilityHidden(true)
     }
 }
 
