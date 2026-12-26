@@ -27,20 +27,19 @@ jobs:
           say -v Xander -o /tmp/opname.m4a "Goedemorgen allemaal. We beginnen de vergadering met het verslag van vorige week. Daarna bespreken we de begroting en de planning voor het nieuwe jaar."
           afinfo /tmp/opname.m4a
       - name: Vijf keer hetzelfde bestand in de simulator
-        timeout-minutes: 25
+        timeout-minutes: 35
         env:
           TEST_RUNNER_OPNAME: /tmp/opname.m4a
         run: |
-          # Met Xcode 27 viel de machine van GitHub soms weg tijdens deze stap, met log en al. Daarom elke 10 seconden
-          # het geheugen, en stoppen voordat de machine zonder zit.
-          (while sleep 10; do
-            vrij=$(memory_pressure -Q | tail -1 | grep -oE '[0-9]+%' | tr -d %)
-            echo "geheugen $(date +%T) vrij ${vrij}% load $(sysctl -n vm.loadavg) $(ps -Axo rss,comm -m | sed -n 2,4p | awk '{n=split($2,a,"/"); printf "%s=%dMB ", a[n], $1/1024}')"
-            [ "${vrij:-100}" -ge 10 ] || { echo "::error::te weinig geheugen, test gestopt"; pkill xcodebuild; }
-          done) &
-          trap "kill $!" EXIT
-          sysctl -n hw.memsize hw.ncpu
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          # Een vers gestarte iOS 27-simulator belast de machine van GitHub zo zwaar (load 500) dat hij soms wegviel.
+          # Daarom eerst starten en wachten tot het rustig is, ten hoogste tien minuten.
+          xcrun simctl bootstatus "$UDID" -b
+          for _ in $(seq 40); do
+            load=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "$(date +%T) load $load"
+            [ "$load" -ge 15 ] || break
+            sleep 15
+          done
           xcodebuild test -project Hummingbees.xcodeproj -scheme Hummingbees -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO
 
   # De Mac waarmee we installeren: Intel met macOS 15, waarop Xcode 26.3 de nieuwste is die kan.
