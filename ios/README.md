@@ -16,7 +16,8 @@ en op een spreker om hem een naam te geven; die naam gaat niet naar een taalmode
 alleen op Engelse opnames heeft gemeten en houdt per stuk van vijf minuten hooguit vier stemmen uit elkaar.
 
 **Actiepunten** zoekt Apple Intelligence of Ministral per stuk van het gesprek. Het model moet bij elk punt de letterlijke zin geven; staat
-die niet in het transcript, dan komt het punt onder *Te controleren*. Zonder taalmodel op het
+die niet in het transcript, dan komt het punt onder *Te controleren*. Toezeggingen ("dan stuur ik") die het model oversloeg, staan
+onder *Misschien ook*. Zonder taalmodel op het
 toestel gelden de vaste regels van `src/ketting/modules.js`.
 
 **Namen verbergen** vervangt elk persoonsgegeven door een code zoals `[VOORNAAM-7F3A]`. De code is het begin van een
