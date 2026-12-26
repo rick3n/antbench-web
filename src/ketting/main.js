@@ -160,7 +160,7 @@ function analyseRaat(start) {
 // met + ertussen; daarna eventueel h ("zelf gekozen bron", anders volgt de bij zijn buren) en o… (eigen instellingen).
 const korfData = () => cellen.map((x) => ({ id: x.id, r: x.r, c: x.c, van: x.bron.map(refVan), auto: x.auto, ...(x.opties ? { opties: x.opties } : {}) }));
 function uitData(lijst) {
-  const uit = (lijst ?? []).filter((x) => byId[x?.id]).map((x) => ({ id: x.id, r: Number(x.r) || 0, c: Number(x.c) || 0, van: x.van ?? ["in"], auto: x.auto !== false, bron: [], opties: schoneOpties(byId[x.id].opties, x.opties) }));
+  const uit = (lijst ?? []).filter((x) => byId[x?.id]).map((x) => ({ id: byId[x.id].id, r: Number(x.r) || 0, c: Number(x.c) || 0, van: x.van ?? ["in"], auto: x.auto !== false, bron: [], opties: schoneOpties(byId[x.id].opties, x.opties) }));
   uit.forEach((x, i) => { x.bron = x.van.map((v) => (v === "in" ? "in" : uit[Number(String(v).slice(1))])).filter((b, k, a) => b && (b === "in" || uit.indexOf(b) < i) && a.indexOf(b) === k); if (!x.bron.length) x.bron = ["in"]; delete x.van; });
   // twee bijen op één plek (een met de hand gemaakte link): de tweede schuift op
   for (const x of uit) while (uit.some((y) => y !== x && y.r === x.r && y.c === x.c && uit.indexOf(y) < uit.indexOf(x))) x.c++;

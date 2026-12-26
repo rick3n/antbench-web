@@ -14,7 +14,7 @@ import { herhalingWeg } from "./herhaling.js";
 import { regelVondsten, maskeerSpans, glinerVondsten, leesLabels, STANDAARD_LABELS } from "./eigenlabels.js";
 import { KRALEN_EN, LEV_EN, GROEPEN_EN, SLEUTELS_EN, RECEPTEN_EN, KNIPSTANDEN_EN, STEMMEN_EN, BEWARING_EN } from "./modules-en.js";
 import { metTijden, leesNamenlijst, maskeerNamenlijst } from "./transcript.js";
-import { model, actions, voz, leesOpname, downsample, toWav, imageToPixels, voorOcr, fileToText, fmt, vervaagGezichten, TOXIC_NL } from "../engine.js";
+import { model, geheugen, actions, voz, leesOpname, downsample, toWav, imageToPixels, voorOcr, fileToText, fmt, vervaagGezichten, TOXIC_NL } from "../engine.js";
 import { uitgepakt } from "../opname.js";
 import { bijOpties } from "./bijopties.js";
 import { leesVervangingen, vervangTekst, vervangWoorden } from "./opties.js";
@@ -358,7 +358,8 @@ export function actiezinnen(tekst, extra = "") {
 
 // --- Cohere Transcribe 2 Nano ------------------------------------------------------
 // Het model zit pas in de voorloper van Transformers.js 4.4 (transformers-next in package.json, alleen voor deze bij).
-// De makers van de ONNX-versie hebben hem in Node nagekeken en nog niet in een browser: vandaar een testbij.
+// De makers van de ONNX-versie hebben hem alleen in Node nagekeken. Rick heeft hem op 26 december 2026 op Android geprobeerd:
+// heel goed bij opnames van dichtbij. Sindsdien is het een gewone bij naast Voz.
 let cohere = null;
 async function cohereNano(audio, { taal: t, modus = "clean" } = {}) {
   if (!cohere) {
@@ -370,6 +371,8 @@ async function cohereNano(audio, { taal: t, modus = "clean" } = {}) {
   setStatus(tl("Transcriberen met Cohere Transcribe 2 Nano…", "Transcribing with Cohere Transcribe 2 Nano…"));
   await uitgepakt(audio);
   const r = await cohere(downsample(audio.samples, audio.sampleRate, 16000).samples, { ...(t ? { language: t } : {}), transcript_mode: modus, return_timestamps: "word" });
+  // Hoort niet bij de modellen van engine.js, dus geefAllesVrij() kent hem niet: bij zuinig met geheugen ruimt hij zichzelf op.
+  if (geheugen.zuinig) { const oud = cohere; cohere = null; await oud.dispose().catch(() => {}); }
   return { tekst: r.text.trim(), woorden: (r.chunks ?? []).map((c) => ({ text: c.text.trim(), start: c.timestamp[0], end: c.timestamp[1] ?? c.timestamp[0] })).filter((w) => w.text) };
 }
 
@@ -911,9 +914,6 @@ export const MODULES = [
     run: async (p, o = {}) => { const t0 = performance.now(); const k = o.opdracht ?? testInstelling.opdracht, wat = k === "eigen" && o.eigen ? { opdracht: o.eigen.trim() } : TESTOPDRACHTEN[k][1](); const r = await schrijf(p.tekst, { ...wat, model, o }); return { tekst: r.tekst, origineel: p.tekst, delen: r.delen, testmodel: model, testsec: (performance.now() - t0) / 1000, testopdracht: k === "eigen" ? wat.opdracht : TESTOPDRACHTEN[k][0] }; } })),
   ...KANDIDATEN.map((k) => ({ id: k.id, groep: "test", naam: tl(`Kandidaat: ${k.naam}`, `Candidate: ${k.naam}`), lev: k.lev, in: k.in, out: k.out, komt: true,
     uitleg: tl(`Kandidaat uit het nieuws, draait nog niet in de browser. ${k.nl}`, `Candidate from the news, does not run in the browser yet. ${k.en}`) })),
-  { id: "t-cohere-nano", groep: "test", naam: "Test: Cohere Transcribe 2 Nano", lev: "Cohere · 450M · Apache 2.0 · ±540 MB", in: ["audio"], out: ["tekst", "woorden"],
-    uitleg: tl("Testbij om naast Transcriberen te leggen: een spraakmodel van 450 miljoen parameters met Nederlands, tijden per woord en een opgeschoonde weergave zonder eh's. De makers van deze uitvoering hebben hem nog niet in een browser nagekeken; hij draait op de processor en kan traag zijn.", "Test bee to put next to Transcribe: a speech model of 450 million parameters with Dutch, word timestamps and a clean transcript without ums. The makers of this build have not checked it in a browser yet; it runs on the processor and may be slow."),
-    run: async (p, o) => { const r = await cohereNano(p.audio, o); return { tekst: p.sprekers ? sprekerTekst(r.woorden, p.sprekers) : r.tekst, woorden: r.woorden }; } },
   // Lezen
   { id: "ocr", groep: "lezen", naam: "Scan lezen", lev: "Tesseract (open)", in: ["beeld"], out: ["tekst"],
     uitleg: "Haalt de tekst uit een foto of scan van een brief of document. Nederlands getraind. Flarden van een buurkolom en vlekjes aan de rand worden weggelaten; afgebroken woorden worden weer heel.",
@@ -934,6 +934,11 @@ export const MODULES = [
       const laad = { ...(o.gpu ? { gpu: o.gpu === "cpu" ? false : "force" } : {}), ...(o.geheugen ? { lowMemory: o.geheugen === "laag" } : {}) };
       const r = await voz(p.audio, { onProgress: mijlpalen("transcriberen") }, laad), v = leesVervangingen(o.vervang), woorden = vervangWoorden(r.words, v);
       return { tekst: p.sprekers ? sprekerTekst(woorden, p.sprekers) : vervangTekst(r.text.trim(), v), woorden }; } },
+  { id: "cohere", groep: "luisteren", naam: tl("Transcriberen (Cohere)", "Transcribe (Cohere)"), lev: "Cohere Transcribe 2 Nano · Apache 2.0", in: ["audio"], out: ["tekst", "woorden"],
+    uitleg: tl("Spraak naar tekst met een ander model dan Transcriberen: 14 talen, met per woord het tijdstip. Laat eh's en herhalingen weg, tenzij je bij ⚙ letterlijk kiest. Het sterkst bij opnames van dichtbij. Haalt bij het eerste gebruik ±540 MB op. Zijn de sprekers al bepaald, dan wordt de tekst per spreker ingedeeld.", "Speech to text with a different model from Transcribe: 14 languages, with a timestamp for every word. Leaves out ums and repetitions, unless you choose verbatim under ⚙. Strongest with close-up recordings. Downloads ±540 MB on first use. If the speakers are already known, the text is split by speaker."),
+    run: async (p, o = {}) => {
+      const r = await cohereNano(p.audio, o), v = leesVervangingen(o.vervang), woorden = vervangWoorden(r.woorden, v);
+      return { tekst: p.sprekers ? sprekerTekst(woorden, p.sprekers) : vervangTekst(r.tekst, v), woorden }; } },
   { id: "who", groep: "luisteren", naam: "Sprekers", lev: "Desert Ant Who", in: ["audio"], out: ["sprekers", "tekst"],
     uitleg: "Wie sprak wanneer. Staat er al een transcript, dan wordt het per spreker ingedeeld.",
     run: async (p, o = {}) => { await uitgepakt(p.audio); const w = (await (await model("who")).diarize(p.audio)).keepingSpeakers({ minimumShare: (o.aandeel ?? 8) / 100 }); const out = { sprekers: w.turns, sprekerAantal: w.speakerCount }; if (p.woorden) out.tekst = sprekerTekst(p.woorden, w.turns); return out; } },
@@ -1050,6 +1055,8 @@ export const MODULES = [
     run: async (p) => namenTerug(p) },
 ];
 export const byId = Object.fromEntries(MODULES.map((m) => [m.id, m]));
+// Bijen die van naam veranderd zijn: links, korfbestanden en het archief van daarvoor blijven zo werken.
+byId["t-cohere-nano"] = byId.cohere;
 // De knop waarmee je een bij zelf iets meegeeft: welke velden dat zijn staat in bijopties.js.
 {
   const paren = (x) => Object.entries(x);
