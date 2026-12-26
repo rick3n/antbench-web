@@ -264,7 +264,7 @@ final class Korf {
 
         case .actiepunten:
             if case .tekst(let t) = h.invoer { h.tekst = t }
-            let metTijd = !h.blokken.isEmpty, blokken = metTijd ? h.blokken : stukken(h.tekst, hooguit: 1500).map { Blok(start: 0, spreker: nil, tekst: $0) }
+            let metTijd = !h.blokken.isEmpty, blokken = metTijd ? h.blokken : Hummingbees.stukken(h.tekst, hooguit: 1500).map { Blok(start: 0, spreker: nil, tekst: $0) }
             var vraag: (@Sendable (String) async throws -> String)?
             let bezwaar = ToestelModel.bezwaar
             if #available(iOS 26.0, *), bezwaar == nil { vraag = { try await ToestelSchrijver().vraag(Actiepunten.opdracht, $0) } }
