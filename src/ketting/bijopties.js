@@ -31,6 +31,7 @@ export function bijOpties(d) {
   const minduur = getal("minduur", tl("Kortste stopwoordje", "Shortest filler word"), 0.12, 0.05, 1, 0.01, "s", tl("Wat korter duurt, telt niet mee.", "Anything shorter is ignored."));
   const vraag = tekst("vraag", tl("Eigen vraag", "Own question"), 300, tl("Leeg: de vraag die bij de invoer staat. Zo kunnen meer bijen elk hun eigen vraag stellen.", "Empty: the question at the input. This way several bees can each ask their own question."));
   const vertaler = [verbeteringen(tl("Vaste vertalingen", "Fixed translations"), tl("Wordt na het vertalen toegepast op de uitkomst: het woord dat het model kiest = het woord dat jij wilt. Het vertaalmodel zelf neemt geen context aan.", "Applied to the result after translating: the word the model picks = the word you want. The translation model itself takes no context."))];
+  const claude = [context(), aanwijzing(), tekst("sjabloon", tl("Eigen sjabloon", "Own template"), 3000, tl("Leeg: het sjabloon bij de invoer.", "Empty: the template at the input."), { regels: 6 })];
   const uit = {
     ocr: [keuze("indeling", tl("Indeling", "Layout"), [["", tl("zelf bepalen", "detect")], ["6", tl("één blok tekst", "one block of text")], ["4", tl("één kolom, wisselende letters", "one column, varying sizes")], ["11", tl("losse stukjes tekst", "scattered text")]], "", tl("Hoe Tesseract de pagina opdeelt. Telt niet na de bij Krantenkolommen.", "How Tesseract divides the page. Does not count after the Newspaper columns bee.")),
       vink("uitsnijden", tl("Alleen de hoofdkolom", "Main column only"), true, tl("Laat flarden van een buurkolom weg.", "Leaves out fragments of a neighbouring column."))],
@@ -58,7 +59,8 @@ export function bijOpties(d) {
     tongue: [vink("zeker", tl("Alleen als het zeker is", "Only when sure"), false, tl("Liggen twee talen te dicht bij elkaar, dan wordt de taal 'onbekend'.", "If two languages are too close, the language becomes 'unknown'."))],
     gist: [getal("aantal", tl("Hoogstens", "At most"), 5, 1, 36, 1, tl("onderwerpen", "topics")), getal("drempel", tl("Drempel", "Threshold"), undefined, 1, 95, 1, "%", tl("Leeg: de drempel van het model. Lager geeft meer onderwerpen.", "Empty: the model's own threshold. Lower gives more topics."))],
     redact: [getal("zekerheid", tl("Zekerheid", "Certainty"), undefined, 5, 99, 1, "%", tl("Leeg: de standaard van het model. Lager maskeert meer, ook onterecht.", "Empty: the model's default. Lower masks more, also wrongly.")),
-      { k: "labels", soort: "meer", naam: tl("Wat maskeren", "What to mask"), waarden: REDACT, standaard: REDACT.map(([id]) => id).filter((x) => x !== "ORG"), uitleg: tl("Organisaties staan standaard uit.", "Organisations are off by default.") }],
+      { k: "labels", soort: "meer", naam: tl("Wat maskeren", "What to mask"), waarden: REDACT, standaard: REDACT.map(([id]) => id).filter((x) => x !== "ORG"), uitleg: tl("Organisaties staan standaard uit.", "Organisations are off by default.") },
+      vink("regels", tl("Ook met vaste regels zoeken", "Also search with fixed rules"), true, tl("BSN (elfproef), IBAN, kenteken, postcode, datum, zaaknummer, e-mail en telefoon.", "Dutch BSN (checksum), IBAN, licence plate, postcode, date, case number, email and phone."))],
     "pgg-eigen": [tekst("labels", tl("Labels om te zoeken", "Labels to search for"), 600, tl("Leeg: de labels bij de invoer. Komma ertussen; Engels in het enkelvoud werkt het best.", "Empty: the labels at the input. Commas in between; English in the singular works best."), { regels: 2 }),
       keuze("drempel", tl("Drempel", "Threshold"), [algemeen(), ...["0.2", "0.3", "0.4", "0.5", "0.6"].map((x) => [x, `${x * 100} %`])]), keuze("variant", "Model", [algemeen(), ["int8", tl("klein (±350 MB)", "small (±350 MB)")], ["fp32", tl("volledig (±1,2 GB)", "full (±1.2 GB)")]])],
     toxic: ["haat:HATEFUL:Haatdragend:Hateful", "belediging:ABUSIVE:Beledigend:Abusive", "dreiging:THREAT:Bedreigend:Threatening"].map((x) => { const [k, , nl, en] = x.split(":"); return getal(k, tl(`Drempel ${nl.toLowerCase()}`, `Threshold ${en.toLowerCase()}`), undefined, 1, 99, 1, "%", tl("Leeg: de drempel van het model.", "Empty: the model's own threshold.")); }),
@@ -72,7 +74,8 @@ export function bijOpties(d) {
     voorlezen: [keuze("stem", tl("Stem", "Voice"), [algemeen(), ...d.stemmen]), getal("tempo", "Tempo", 100, 60, 160, 5, "%", tl("Werkt bij de stemmen van Supertonic en van het toestel, niet bij Nathalie.", "Works with the Supertonic and device voices, not with Nathalie."))],
     zoeken: [vraag, getal("aantal", tl("Passages", "Passages"), 4, 1, 12)],
     antwoord: [vraag, ...schrijver()],
-    claude: [context(), aanwijzing(), tekst("sjabloon", tl("Eigen sjabloon", "Own template"), 3000, tl("Leeg: het sjabloon bij de invoer.", "Empty: the template at the input."), { regels: 6 }), keuze("model", "Model", [algemeen(), ...d.claudemodellen])],
+    "claude-app": claude,
+    claude: [...claude, keuze("model", "Model", [algemeen(), ...d.claudemodellen])],
   };
   for (const id of d.testbijen) uit[id] = tester;
   return uit;

@@ -59,7 +59,7 @@
         <details id="claude-paneel" style="display:none">
           <summary class="paneelkop">☁️ <span data-i18n="k.claudeKop">Verslag door Claude</span> <small id="claude-kort"></small></summary>
           <p class="small" style="margin:.3rem 0" data-i18n="k.claudeUitleg">Deze bij stuurt tekst naar Anthropic; de rest van de korf blijft op dit toestel.</p>
-          <div class="row">
+          <div class="row" id="claude-api-rij">
             <label class="small"><span data-i18n="k.sleutel">Eigen API-sleutel</span> <input id="claude-sleutel" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
             <button id="claude-wis" title="Sleutel van dit toestel verwijderen" data-i18n="k.wisSleutel" data-i18n-attr="title:k.wisSleutelTitel">Wis sleutel</button>
             <label class="small">Model <select id="claude-model"></select></label>
@@ -134,11 +134,24 @@
     </div>
   </div>
 
-  <dialog id="claude-dialoog">
+  <dialog id="claude-dialoog" class="claude-dialoog">
     <h2 data-i18n="k.dialoogKop">Dit gaat naar Anthropic</h2>
     <p id="claude-dialoog-info"></p>
     <pre id="claude-dialoog-tekst"></pre>
     <div class="row"><button id="claude-stop" data-i18n="k.nietVersturen">Niet versturen</button><button id="claude-stuur" class="primary" data-i18n="k.versturen">Versturen</button></div>
+  </dialog>
+  <dialog id="plak-dialoog" class="claude-dialoog">
+    <h2 data-i18n="k.plakKop">Via de Claude-app</h2>
+    <h3 data-i18n="k.plakStap1">1. Controleer de tekst</h3>
+    <p id="plak-info" class="small"></p>
+    <pre id="plak-tekst" tabindex="0"></pre>
+    <h3 data-i18n="k.plakStap2">2. Breng hem naar Claude</h3>
+    <div class="row"><button id="plak-kopieer" class="primary" data-i18n="k.plakKopieer">Kopieer opdracht en tekst</button><button id="plak-deel" data-i18n="k.plakDeel" hidden>Deel…</button><a href="https://claude.ai/new" target="_blank" rel="noopener" data-i18n="k.plakOpen">Open claude.ai</a></div>
+    <h3><label for="plak-antwoord" data-i18n="k.plakStap3">3. Plak het antwoord</label></h3>
+    <p class="small" data-i18n="k.plakUitleg">Kopieer in Claude het hele antwoord. De namen worden daarna hier teruggezet.</p>
+    <textarea id="plak-antwoord" rows="5" placeholder="Antwoord van Claude" data-i18n-attr="placeholder:k.plakPh"></textarea>
+    <p id="plak-let-op" class="let-op" role="status"></p>
+    <div class="row"><button id="plak-later" data-i18n="k.plakLater">Later</button><button id="plak-klaar" class="primary" data-i18n="k.plakKlaar" disabled>Klaar</button></div>
   </dialog>
 
   <footer>
