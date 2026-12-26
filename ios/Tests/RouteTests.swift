@@ -279,6 +279,13 @@ struct RouteTests {
         #expect(korf.modellen.stand(.ministral) == .weg)
     }
 
+    /// Alleen om na te kijken; op GitHub ook op een iPad.
+    @Test(.enabled(if: schermen != nil)) func beginschermInBeeld() async {
+        let korf = korf(NepSchrijver())
+        await leg(HoofdScherm(korf: korf, pad: .constant([])), als: "begin")
+        await leg(HoofdScherm(korf: korf, pad: .constant([])), als: "begin-donker", donker: true)
+    }
+
     @Test func onleesbaarBestandGeeftEenMelding() async {
         let korf = korf(NepSchrijver())
         korf.kies(.opnameVerslag)
@@ -327,7 +334,7 @@ struct RouteTests {
         venster.makeKeyAndVisible()
         try? await Task.sleep(for: .seconds(3))
         let beeld = UIGraphicsImageRenderer(bounds: venster.bounds).pngData { _ in venster.drawHierarchy(in: venster.bounds, afterScreenUpdates: true) }
-        try? beeld.write(to: URL(filePath: map).appending(path: "\(naam).png"))
+        try? beeld.write(to: URL(filePath: map).appending(path: "\(UIDevice.current.userInterfaceIdiom == .pad ? "ipad-" : "")\(naam).png"))
         venster.isHidden = true
     }
 }
