@@ -34,6 +34,7 @@ final class Korf {
 
     let instellingen: Instellingen
     let recorder = Recorder()
+    let modellen = Modellen()
     /// Een opname die vanuit een andere app is gedeeld en nog op een route wacht.
     private(set) var binnen: URL?
     private(set) var route: Route?
@@ -46,9 +47,6 @@ final class Korf {
     private var datum = Date.now
     private let archief: Archief
 
-    private let transcribeerder = Transcribeerder()
-    private let namenZoeker = NamenZoeker()
-    private let sprekerZoeker = SprekerZoeker()
     private let kiesSchrijver: @MainActor () throws -> any Schrijver
     private var taak: Task<Void, Never>?
     /// Telt op bij elke nieuwe route, zodat werk dat nog uitloopt niets meer in het scherm schrijft.
@@ -247,7 +245,8 @@ final class Korf {
                 try bewaar()
             }
             guard let naam = h.opname else { throw Fout("Kies de opname opnieuw.") }
-            let r = try await transcribeerder.woorden(van: archief.plek(stuk).appending(path: naam), meld: meld)
+            await Ministral.gedeeld.laatLos()       // Voz en Ministral samen kosten te veel geheugen
+            let r = try await modellen.transcribeerder.woorden(van: archief.plek(stuk).appending(path: naam), meld: meld)
             guard !r.tekst.isEmpty else { throw Fout("Geen spraak gevonden in deze opname.") }
             h.woorden = r.woorden
             h.tekst = r.tekst
@@ -256,7 +255,7 @@ final class Korf {
 
         case .sprekers:
             guard let naam = h.opname else { throw Fout("Kies de opname opnieuw.") }
-            let beurten = try await sprekerZoeker.zoek(in: archief.plek(stuk).appending(path: naam), meld: meld)
+            let beurten = try await modellen.sprekerZoeker.zoek(in: archief.plek(stuk).appending(path: naam), meld: meld)
             h.blokken = Gesprek.blokken(h.woorden, beurten: beurten)
             h.tekst = Gesprek.tekst(h.blokken)
             let aantal = Set(h.blokken.compactMap(\.spreker)).count
@@ -266,11 +265,16 @@ final class Korf {
             if case .tekst(let t) = h.invoer { h.tekst = t }
             let metTijd = !h.blokken.isEmpty, blokken = metTijd ? h.blokken : Hummingbees.stukken(h.tekst, hooguit: 1500).map { Blok(start: 0, spreker: nil, tekst: $0) }
             var vraag: (@Sendable (String) async throws -> String)?
-            let bezwaar = ToestelModel.bezwaar
-            if #available(iOS 26.0, *), bezwaar == nil { vraag = { try await ToestelSchrijver().vraag(Actiepunten.opdracht, $0) } }
-            let punten = try await Actiepunten.zoek(in: blokken, metTijd: metTijd, vraag: vraag, meld: meld)
+            let schrijver = try instellingen.lokaleSchrijver()
+            if let schrijver {
+                if schrijver is MinistralSchrijver { try await maakPlaats(meld) }
+                vraag = { try await schrijver.vraag(Actiepunten.opdracht, $0) }
+            }
+            let (punten, geweigerd) = try await Actiepunten.zoek(in: blokken, metTijd: metTijd, vraag: vraag, meld: meld)
             h.tekst = Actiepunten.tekst(punten)
-            return (punten.count == 1 ? "1 actiepunt" : "\(punten.count) actiepunten") + (bezwaar.map { ", met vaste regels. \($0)" } ?? ", door Apple Intelligence")
+            let aantal = punten.count == 1 ? "1 actiepunt" : "\(punten.count) actiepunten"
+            guard let schrijver else { return "\(aantal), met vaste regels. \(ToestelModel.bezwaar ?? "")" }
+            return "\(aantal), door \(schrijver.naam)" + (geweigerd == 0 ? "" : "; bij \(geweigerd) van de stukken kwam het model er niet uit en golden de vaste regels")
 
         case .scanLezen:
             guard case .scans(let scans) = h.invoer else { throw Fout("Kies eerst een scan.") }
@@ -280,16 +284,13 @@ final class Korf {
 
         case .schonen:
             if case .tekst(let t) = h.invoer { h.tekst = t }
-            if !namenZoeker.isOpgehaald {
-                meld("Model voor namen ophalen, eenmalig 25 MB", 0)
-                try await namenZoeker.haalOp { deel in Task { @MainActor in meld("Model voor namen ophalen, eenmalig 25 MB", deel) } }
-            }
+            if !LokaalModel.redact.staatKlaar { try await modellen.namenZoeker.haalOp(meld) }
             meld("Namen en nummers zoeken", nil)
             // Volgorde is voorrang: een kloppend BSN of een naam uit de eigen lijst gaat voor wat het model denkt.
             // Bij een transcript worden alleen de gesproken woorden doorzocht, niet de tijden en "Spreker A" ervoor.
             let naad = "\n\n", metSprekers = h.blokken.contains { $0.spreker != nil }
             if metSprekers { h.tekst = h.blokken.map(\.tekst).joined(separator: naad) }
-            let vondsten = Schoner.metRegels(h.tekst) + Schoner.metWoorden(instellingen.namen, in: h.tekst) + (try await namenZoeker.zoek(h.tekst))
+            let vondsten = Schoner.metRegels(h.tekst) + Schoner.metWoorden(instellingen.namen, in: h.tekst) + (try await modellen.namenZoeker.zoek(h.tekst))
             let ns = h.tekst as NSString
             h = Schoner.verberg(vondsten.filter { !metSprekers || !ns.substring(with: $0.plek).contains("\n") }, in: h)
             if metSprekers {
@@ -315,6 +316,7 @@ final class Korf {
                 // Bij een fout hierna zijn de extra verborgen woorden al bewaard.
                 honing = h
             }
+            if schrijver is MinistralSchrijver { try await maakPlaats(meld) }
             meld("\(schrijver.naam) schrijft", nil)
             h.tekst = try await schrijver.schrijf(opdracht, over: h.tekst, meld: meld)
             return "Door \(schrijver.naam)"
@@ -327,6 +329,13 @@ final class Korf {
             if !terug.onbekend.isEmpty { delen.append("onbekende codes, controleer deze: " + Set(terug.onbekend).sorted().joined(separator: ", ")) }
             return delen.joined(separator: "; ")
         }
+    }
+
+    /// Voz weg uit het geheugen, dan Ministral openen. Lukt dat niet, dan stopt de bij met de reden.
+    private func maakPlaats(_ meld: @escaping Meld) async throws {
+        modellen.transcribeerder.laatLos()
+        meld("Ministral openen", nil)
+        try await Ministral.gedeeld.haalOp { _, _ in }
     }
 
     private func vraagAkkoord(_ h: Honing, naar: String, opdracht: String?) async throws -> (honing: Honing, geplakt: String?) {

@@ -27,12 +27,13 @@ struct ActiepuntenTests {
 
     @Test func langGesprekInStukkenEnFoutValtTerugOpRegels() async throws {
         let lang = (0..<300).map { Blok(start: Double($0) * 20, spreker: $0 % 2, tekst: "Dit is zin nummer \($0) over de planning. Ik stuur stuk \($0) rond.") }
-        let punten = try await Actiepunten.zoek(in: lang, metTijd: true, vraag: { tekst in
+        let (punten, geweigerd) = try await Actiepunten.zoek(in: lang, metTijd: true, vraag: { tekst in
             #expect(tekst.count < 4000)
             if tekst.contains("[00:00]") { throw Fout("geweigerd") }
             return "geen"
         }, meld: { _, _ in })
         #expect(punten.first == Actiepunt(wie: "Spreker A", wat: "Ik stuur stuk 0 rond.", wanneer: nil, start: 0))
+        #expect(geweigerd == 1)
         #expect(punten.count > 10 && punten.count < 100)
         #expect(Actiepunten.tekst([]) == "Geen actiepunten gevonden.")
     }

@@ -15,9 +15,9 @@ Bestanden. De app kan niet zelf in Dictafoon kijken; dat staat iOS geen enkele a
 en op een spreker om hem een naam te geven; die naam gaat niet naar een taalmodel. Who is een bètamodel dat Desert Ant
 alleen op Engelse opnames heeft gemeten en houdt per stuk van vijf minuten hooguit vier stemmen uit elkaar.
 
-**Actiepunten** zoekt Apple Intelligence per stuk van het gesprek. Het model moet bij elk punt de letterlijke zin geven; staat
-die niet in het transcript, dan komt het punt onder *Te controleren*. Zonder Apple Intelligence gelden de vaste regels van
-`src/ketting/modules.js`.
+**Actiepunten** zoekt Apple Intelligence of Ministral per stuk van het gesprek. Het model moet bij elk punt de letterlijke zin geven; staat
+die niet in het transcript, dan komt het punt onder *Te controleren*. Zonder taalmodel op het
+toestel gelden de vaste regels van `src/ketting/modules.js`.
 
 **Namen verbergen** vervangt elk persoonsgegeven door een code zoals `[VOORNAAM-7F3A]`. De code is het begin van een
 HMAC-SHA256 met een willekeurige sleutel per stuk, zodat hij niet met een namenlijst terug te rekenen is. Redact van Desert
@@ -30,10 +30,14 @@ waterdicht, dus lees de tekst na voordat hij weggaat.
 - **Claude-app (standaard):** je kopieert opdracht en tekst naar de Claude-app en plakt het antwoord terug. Geen API-sleutel.
 - **Claude (API):** met een eigen sleutel gaat het vanzelf, nadat je de tekst hebt gezien en akkoord geeft.
 - **Apple Intelligence:** op het toestel (iOS 26 en een geschikt toestel).
+- **Ministral 3 3B:** op het toestel, ook zonder Apple Intelligence. Eerst laden bij Instellingen (1,8 GB).
 - **VLAM:** het platform van SSC-ICT voor de Rijksoverheid, met eigen adres, model en sleutel. Niet getest met de echte dienst.
 
 De app wisselt nooit vanzelf. **Het archief** bewaart opname, tekst en codes op het toestel, niet in een reservekopie. Je
 kunt de app dus sluiten terwijl Claude schrijft. Van een scan wordt alleen de tekst bewaard.
+
+**Modellen vooraf laden** kan bij Instellingen: tik op een model om het op te halen en nog eens om het te verwijderen. Zo
+staat een toestel klaar voor een demo. De modellen staan buiten de cachemap, zodat iOS ze niet zelf opruimt.
 
 De opname, de scan en de lijst met namen verlaten het toestel niet. De modellen van Desert Ant komen de eerste keer van
 Hugging Face en de SDK stuurt een licentieverzoek naar Desert Ant.
@@ -47,7 +51,7 @@ Met Xcode 26 en [xcodegen](https://github.com/yonaskolb/XcodeGen):
     cd ios && xcodegen generate && open Hummingbees.xcodeproj
 
 GitHub bouwt de app bij elke PR die `ios/` raakt en draait in de simulator de routes, met een nagebootst taalmodel, een
-gesprek met twee stemmen van ruim een uur en vijf keer dezelfde opname. Apple Intelligence en Claude zelf worden daar niet getest.
+gesprek met twee stemmen van ruim een uur, vijf keer dezelfde opname en Ministral op de processor. Apple Intelligence en Claude zelf worden daar niet getest.
 De simulator zegt niets over het geheugen of de snelheid van een echte iPhone.
 
 ## Op een iPhone zetten

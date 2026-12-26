@@ -2,12 +2,17 @@ import Foundation
 import Redact
 
 /// Redact van Desert Ant zoekt namen en adressen op het toestel. Het model is ongeveer 25 MB.
-final class NamenZoeker: Sendable {
-    private let redact = Redact()
+@MainActor
+final class NamenZoeker {
+    private var redact = Redact(directory: LokaalModel.redact.map.path)
 
-    var isOpgehaald: Bool { redact.isDownloaded() }
+    func haalOp(_ meld: @escaping Meld) async throws {
+        let wat = "Model voor namen ophalen, eenmalig 25 MB"
+        if !redact.isDownloaded() { meld(wat, 0) }
+        try await redact.download { deel in Task { @MainActor in meld(wat, deel) } }
+    }
 
-    func haalOp(_ voortgang: @escaping @Sendable (Double) -> Void) async throws { try await redact.download(progress: voortgang) }
+    func laatLos() { redact = Redact(directory: LokaalModel.redact.map.path) }
 
     func zoek(_ tekst: String) async throws -> [Vondst] {
         try await redact.redaction(of: tekst).items.map { Vondst(plek: NSRange($0.range, in: tekst), label: Self.naam($0.label)) }
