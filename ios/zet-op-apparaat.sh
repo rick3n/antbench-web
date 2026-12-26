@@ -52,7 +52,11 @@ echo "Ontwikkelaarsmodus volgens de Mac: ${modus:-onbekend}"
 [ "$modus" != disabled ] || stop "zet eerst de ontwikkelaarsmodus aan: Instellingen > Privacy en beveiliging, helemaal onderaan"
 
 if xcrun devicectl device install app --device "$udid" "$app" >.lokaal/installatie.log 2>&1; then
-  echo "KLAAR: de app staat op het apparaat."
+  versie=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")
+  # Opnieuw starten, zodat niet nog de vorige versie openstaat. Dat lukt alleen als het apparaat ontgrendeld is.
+  xcrun devicectl device process launch --device "$udid" --terminate-existing eu.hummingbees.voz >.lokaal/start.log 2>&1 || true
+  echo "KLAAR: versie $versie staat op het apparaat. In de app staat het versienummer onderaan bij Instellingen."
+  xcrun devicectl device info apps --device "$udid" 2>/dev/null | grep -i hummingbees | sed 's/^/Op het apparaat gevonden: /' || true
   exit 0
 fi
 echo "Rechtstreeks installeren lukte niet:"

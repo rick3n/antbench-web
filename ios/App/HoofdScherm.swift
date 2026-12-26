@@ -114,6 +114,7 @@ struct InstellingenScherm: View {
                 } header: { Text("Altijd verbergen") } footer: {
                     Text("Bijvoorbeeld de deelnemers aan een overleg. Handig voor namen die het model mist.")
                 }
+                Section { LabeledContent("Versie", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "onbekend") }
             }
             .opRaat()
             .onAppear { korf.modellen.ververs() }
