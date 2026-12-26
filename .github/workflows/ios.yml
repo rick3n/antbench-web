@@ -27,9 +27,14 @@ jobs:
           say -v Xander -o /tmp/opname.m4a "Goedemorgen allemaal. We beginnen de vergadering met het verslag van vorige week. Daarna bespreken we de begroting en de planning voor het nieuwe jaar."
           afinfo /tmp/opname.m4a
       - name: Vijf keer hetzelfde bestand in de simulator
+        timeout-minutes: 25
         env:
           TEST_RUNNER_OPNAME: /tmp/opname.m4a
         run: |
+          # Elke 20 seconden het geheugen: met Xcode 27 viel de machine van GitHub soms weg tijdens deze stap.
+          (while sleep 20; do echo "geheugen $(date +%T) $(memory_pressure -Q | tail -1) $(sysctl -n vm.swapusage)"; ps -Axo rss,comm -m | sed -n 2,5p; done) &
+          trap "kill $!" EXIT
+          sysctl -n hw.memsize hw.ncpu
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcodebuild test -project Hummingbees.xcodeproj -scheme Hummingbees -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO
 
