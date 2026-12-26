@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { elfproef, ibanKlopt, regelVondsten, maskeerSpans, labelNaam, leesLabels, woordenVan } from "../src/ketting/eigenlabels.js";
+import { elfproef, ibanKlopt, regelVondsten, labelNaam, leesLabels, woordenVan } from "../src/ketting/eigenlabels.js";
 
 test("elfproef", () => {
   assert.equal(elfproef("111222333"), true);
@@ -25,17 +25,6 @@ test("datum en zaaknummer", () => {
   assert.deepEqual(regelVondsten(t).map((x) => [x.label, t.slice(x.start, x.eind)]), [
     ["DATUM", "9-9-64"], ["DATUM", "31/12/2026"], ["ZAAKNUMMER", "235666"], ["ZAAKNUMMER", "AB-2026/12"],
   ]);
-});
-test("maskeren: zelfde tekst zelfde nummer, Redact-plaatshouders blijven, nummering loopt door", () => {
-  const t = "[PERSOON_1] woont op 1234 AB. Mevrouw de Vries belde. De Vries en Bakker; postcode 1234AB.";
-  const vind = (s, label, score = 0.8) => { const i = t.indexOf(s); return { start: i, eind: i + s.length, label, score }; };
-  const spans = [
-    ...regelVondsten(t), vind("[PERSOON_1]", "persoon", 0.9), vind("de Vries", "persoon"), vind("Mevrouw de Vries", "persoon", 0.6),
-    vind("De Vries", "persoon", 0.7), vind("Bakker", "persoon", 0.9),
-  ];
-  const r = maskeerSpans(t, spans, [{ label: "PERSOON", placeholder: "[PERSOON_1]", original: "Jan" }]);
-  assert.equal(r.tekst, "[PERSOON_1] woont op [POSTCODE_1]. Mevrouw [PERSOON_2] belde. [PERSOON_2] en [PERSOON_3]; postcode [POSTCODE_2].");
-  assert.deepEqual(r.pgg.map((i) => i.placeholder), ["[PERSOON_1]", "[POSTCODE_1]", "[PERSOON_2]", "[PERSOON_3]", "[POSTCODE_2]"]);
 });
 test("labels", () => {
   assert.equal(labelNaam("zaak nummer"), "ZAAK_NUMMER");

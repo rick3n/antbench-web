@@ -1,7 +1,8 @@
 // Tekstresultaten opslaan als .md, Word (.docx) of PDF — lokaal in de browser.
 // Invoer is onze eigen lichte markdown: "# titel", "## kop", "| k | v |"-tabellen,
-// "**vet**" (o.a. sprekerregels) en [PLACEHOLDER_1]-markeringen van Redact.
+// "**vet**" (o.a. sprekerregels) en [VOORNAAM-7F3A]-codes (of [GIVEN_NAME_1]) van het maskeren.
 import { VERSION } from "./ui.js";
+import { PLAATSHOUDER } from "./ketting/codes.js";
 import { tl, w, taal } from "./i18n.js";
 
 /** Lichte markdown → blokken: {type:"h1"|"h2"|"p"|"table"|"empty", text|rows}. */
@@ -30,7 +31,7 @@ export function parse(md) {
 
 /** "a **b** c [X_1]" → runs met vet/markering. */
 function runs(text) {
-  const uit = []; const re = /(\*\*(.+?)\*\*|\*(.+?)\*|\[[A-Z_]+_\d+\])/g; let last = 0, m;
+  const uit = []; const re = new RegExp(String.raw`(\*\*(.+?)\*\*|\*(.+?)\*|${PLAATSHOUDER})`, "g"); let last = 0, m;
   while ((m = re.exec(text))) {
     if (m.index > last) uit.push({ t: text.slice(last, m.index) });
     if (m[2] != null) uit.push({ t: m[2], b: true }); else if (m[3] != null) uit.push({ t: m[3], i: true }); else uit.push({ t: m[0], mark: true });

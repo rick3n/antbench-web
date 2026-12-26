@@ -8,8 +8,7 @@
 //     niets verzinnen. De voor- en nabewerking volgt het pakket `gliner` (MIT, Ihor Stepanov), hier herschreven op
 //     onze eigen onnxruntime-web en Transformers.js, zodat er geen tweede (oude) kopie van beide meekomt.
 //
-// De uitkomst past in hetzelfde pakket als Redact: [LABEL_N]-plaatshouders in de tekst en een pgg-lijst met het
-// origineel, zodat "Namen terugzetten" er ook mee werkt.
+// Vervangen door codes en terugzetten staat in codes.js, samen met wat Redact vindt.
 
 let setStatus = () => {}, setProgress = () => {};
 
@@ -51,34 +50,9 @@ export function regelVondsten(tekst) {
   return uit;
 }
 
-// --- Maskeren ----------------------------------------------------------------------
-/** "zaak nummer" → "ZAAKNUMMER"; zo past het in [LABEL_N], net als de plaatshouders van Redact. */
+// --- Labels ------------------------------------------------------------------------
+/** "zaak nummer" → "ZAAKNUMMER"; zo past het in een code als [ZAAKNUMMER-7F3A]. */
 export const labelNaam = (l) => l.normalize("NFKD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "LABEL";
-/**
- * Vondsten in de tekst vervangen door plaatshouders. Bij overlap wint een regel, daarna de hoogste score.
- * Wat al een plaatshouder is (van Redact) blijft staan. Dezelfde tekst met hetzelfde label krijgt hetzelfde nummer,
- * en de nummers gaan verder waar een eerdere bij gebleven was.
- */
-export function maskeerSpans(tekst, spans, bestaand = []) {
-  const bezet = [...tekst.matchAll(/\[[A-Z0-9_]+_\d+\]/g)].map((m) => ({ start: m.index, eind: m.index + m[0].length }));
-  const raakt = (a, b) => a.start < b.eind && b.start < a.eind;
-  const gekozen = [];
-  for (const s of [...spans].sort((a, b) => b.score - a.score || (b.eind - b.start) - (a.eind - a.start))) {
-    if (s.eind <= s.start || bezet.some((b) => raakt(s, b)) || gekozen.some((g) => raakt(s, g))) continue;
-    gekozen.push(s);
-  }
-  gekozen.sort((a, b) => a.start - b.start);
-  const pgg = [...bestaand], hoogste = {};
-  for (const i of pgg) { const m = /^\[(.+)_(\d+)\]$/.exec(i.placeholder ?? ""); if (m) hoogste[m[1]] = Math.max(hoogste[m[1]] ?? 0, Number(m[2])); }
-  const per = new Map(); let uit = "", vanaf = 0, nieuw = 0;
-  for (const s of gekozen) {
-    const label = labelNaam(s.label), origineel = tekst.slice(s.start, s.eind), sleutel = `${label}|${origineel.replace(/\s+/g, " ").toLowerCase()}`;
-    let ph = per.get(sleutel);
-    if (!ph) { ph = `[${label}_${(hoogste[label] = (hoogste[label] ?? 0) + 1)}]`; per.set(sleutel, ph); pgg.push({ label, placeholder: ph, original: origineel, score: Math.round(s.score * 100) / 100, bron: s.score === 1 ? "regel" : "GLiNER" }); nieuw++; }
-    uit += tekst.slice(vanaf, s.start) + ph; vanaf = s.eind;
-  }
-  return { tekst: uit + tekst.slice(vanaf), pgg, nieuw, vondsten: gekozen.length };
-}
 
 // --- 2. GLiNER -----------------------------------------------------------------------
 const GLINER = "onnx-community/gliner_multi_pii-v1";

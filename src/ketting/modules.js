@@ -11,9 +11,10 @@ import { spoor } from "../spoor.js";
 import { taal, tl } from "../i18n.js";
 import { supertonic, SUPERTONIC_NAMEN } from "./supertonic.js";
 import { herhalingWeg } from "./herhaling.js";
-import { regelVondsten, maskeerSpans, glinerVondsten, leesLabels, STANDAARD_LABELS } from "./eigenlabels.js";
+import { regelVondsten, labelNaam, glinerVondsten, leesLabels, STANDAARD_LABELS } from "./eigenlabels.js";
+import { maskeer, zetTerug, redactVondsten, lijstVondsten, regelMag, nieuweSleutel } from "./codes.js";
 import { KRALEN_EN, LEV_EN, GROEPEN_EN, SLEUTELS_EN, RECEPTEN_EN, KNIPSTANDEN_EN, STEMMEN_EN, BEWARING_EN } from "./modules-en.js";
-import { metTijden, leesNamenlijst, maskeerNamenlijst } from "./transcript.js";
+import { metTijden, leesNamenlijst } from "./transcript.js";
 import { model, geheugen, actions, voz, leesOpname, downsample, toWav, imageToPixels, voorOcr, fileToText, fmt, vervaagGezichten, TOXIC_NL } from "../engine.js";
 import { uitgepakt } from "../opname.js";
 import { bijOpties } from "./bijopties.js";
@@ -491,17 +492,13 @@ export const claudeInstelling = {
 };
 export function zetClaude(k, v) { claudeInstelling[k] = v; try { v ? localStorage.setItem(`antbench.claude.${k}`, v) : localStorage.removeItem(`antbench.claude.${k}`); } catch {} }
 
-async function claudeVerslag(p, o = {}) {
-  // Wat deze bij zelf meekreeg gaat vóór (sjabloon, model) of komt erbij (context) naast de algemene instellingen.
-  const g = claudeInstelling, c = { ...g, model: o.model ?? g.model, sjabloon: o.sjabloon ?? g.sjabloon, context: [g.context.trim(), (o.context ?? "").trim()].filter(Boolean).join("\n\n") };
-  const aanwijzing = (o.aanwijzing ?? "").trim(), m = CLAUDE_MODELLEN[c.model];
-  if (!c.sleutel) throw new Error(tl("voer eerst je eigen Anthropic API-sleutel in bij de invoer (hij blijft op dit toestel)", "first enter your own Anthropic API key at the input (it stays on this device)"));
+/** Wat er naar Claude gaat: de opdracht en de tekst met alles eromheen. Gelijk voor de API en voor de Claude-app. */
+function claudeOpdracht(p, o) {
+  // Wat deze bij zelf meekreeg gaat vóór (sjabloon) of komt erbij (context) naast de algemene instellingen.
+  const g = claudeInstelling, c = { ...g, sjabloon: o.sjabloon ?? g.sjabloon, context: [g.context.trim(), (o.context ?? "").trim()].filter(Boolean).join("\n\n") };
+  const aanwijzing = (o.aanwijzing ?? "").trim();
   // Tijden erbij, zodat het verslag kan zeggen waar je moet terugluisteren. Dit werkt op de (gemaskeerde) tekst zelf.
   const verstuur = metTijden(p.tekst, p.woorden);
-  const akkoord = await c.bevestig?.({ tekst: verstuur, model: m, gemaskeerd: !!p.pgg, aantalPgg: p.pgg?.length ?? 0,
-    eigen: [o.context && [tl("Context van deze bij", "This bee's context"), o.context], aanwijzing && [tl("Extra aanwijzing", "Extra instruction"), aanwijzing], o.sjabloon && [tl("Eigen sjabloon", "Own template"), o.sjabloon]].filter(Boolean) });
-  if (akkoord === false) throw new Error(tl("niet verstuurd: je hebt het versturen afgebroken", "not sent: you cancelled sending"));
-  setStatus(`Verslag laten maken door ${m.naam}…`); setProgress(0.3);
   const systeem = "Je schrijft een verslag van een overleg voor een Nederlandse organisatie, op basis van een transcript. "
     + "Volg de opbouw van het sjabloon; laat een onderdeel weg als het transcript er niets over zegt. Schrijf in helder Nederlands. "
     + "Gebruik alleen wat in het transcript en de context staat en verzin niets. "
@@ -513,22 +510,40 @@ async function claudeVerslag(p, o = {}) {
     + "Tijden tussen blokhaken zoals [0:12] geven aan waar in de opname een zin begint; neem ze niet over in de lopende tekst. "
     + "Sluit af met een kopje '## Te controleren', ook als het sjabloon dat niet noemt: per punt het tijdstip, de letterlijke woorden uit het transcript en wat er onzeker aan is. Laat het kopje weg als er niets te controleren valt. "
     + "De woordenlijst, als die er is, bevat vaktermen en afkortingen die in dit overleg kunnen voorkomen; gebruik hem om verkeerd verstane woorden te herkennen. "
-    + "In het transcript zijn namen en andere persoonsgegevens vervangen door plaatshouders zoals [GIVEN_NAME_1] of [CITY_2]. Dat is bewust gedaan en hoort zo: na afloop worden ze buiten jou om weer ingevuld. "
-    + "Behandel elke plaatshouder als de gewone naam die er stond en neem hem letterlijk over, met blokhaken en nummer. Hetzelfde nummer is dezelfde persoon, een ander nummer iemand anders. "
-    + "Schrijf nergens iets over de plaatshouders of de maskering zelf: geen opmerking dat namen ontbreken of onbekend zijn, en geen open vraag wie er bedoeld wordt. "
-    + "Onder rollen, als die er zijn, staat welke rol de persoon achter een plaatshouder heeft. "
+    + "In het transcript zijn namen en andere persoonsgegevens vervangen door codes zoals [VOORNAAM-7F3A] of [PLAATS-09BC]. Dat is bewust gedaan en hoort zo: na afloop worden ze buiten jou om weer ingevuld. "
+    + "Behandel elke code als de gewone naam die er stond en neem hem letterlijk over, met blokhaken en al. Dezelfde code is dezelfde persoon, een andere code iemand anders. "
+    + "Schrijf nergens iets over de codes of de maskering zelf: geen opmerking dat namen ontbreken of onbekend zijn, en geen open vraag wie er bedoeld wordt. "
+    + "Onder rollen, als die er zijn, staat welke rol de persoon achter een code heeft. "
     + "Onder aanwijzing, als die er is, staat wat voor dit verslag extra geldt; de regels hierboven blijven gelden. "
     + "Geef alleen het verslag, in Markdown, zonder inleiding of nawoord.";
   const rollen = (p.rollen ?? []).filter((r) => verstuur.includes(r.placeholder)).map((r) => `${r.placeholder}: ${r.rol}`).join("\n");
   const delen = [c.context.trim() ? `<context>\n${c.context.trim()}\n</context>` : "", c.woordenlijst.trim() ? `<woordenlijst>\n${c.woordenlijst.trim()}\n</woordenlijst>` : "", rollen ? `<rollen>\n${rollen}\n</rollen>` : "", aanwijzing ? `<aanwijzing>\n${aanwijzing}\n</aanwijzing>` : "",
     `<sjabloon>\n${(c.sjabloon.trim() || VOORBEELD_SJABLOON)}\n</sjabloon>`, `<transcript>\n${verstuur}\n</transcript>`].filter(Boolean);
+  return { systeem, inhoud: delen.join("\n\n"), verstuur, aanwijzing };
+}
+/** Hetzelfde verslag zonder API-sleutel: de gebruiker brengt de tekst zelf naar de Claude-app en plakt het antwoord terug. */
+async function claudePlakken(p, o = {}) {
+  const { systeem, inhoud } = claudeOpdracht(p, o);
+  setStatus(tl("Wacht op het antwoord uit de Claude-app…", "Waiting for the answer from the Claude app…"));
+  const tekst = await claudeInstelling.plak?.({ pakket: `${systeem}\n\n${inhoud}`, pgg: p.pgg });
+  if (!tekst) throw new Error(tl("nog geen antwoord geplakt; tik op Verslag opnieuw maken om verder te gaan, de codes blijven gelijk", "no answer pasted yet; tap Make report again to continue, the codes stay the same"));
+  return { tekst, origineel: p.tekst, viaApp: true };
+}
+async function claudeVerslag(p, o = {}) {
+  const c = claudeInstelling, model = o.model ?? c.model, m = CLAUDE_MODELLEN[model];
+  if (!c.sleutel) throw new Error(tl("voer eerst je eigen Anthropic API-sleutel in bij de invoer (hij blijft op dit toestel)", "first enter your own Anthropic API key at the input (it stays on this device)"));
+  const { systeem, inhoud, verstuur, aanwijzing } = claudeOpdracht(p, o);
+  const akkoord = await c.bevestig?.({ tekst: verstuur, model: m, gemaskeerd: !!p.pgg, aantalPgg: p.pgg?.length ?? 0,
+    eigen: [o.context && [tl("Context van deze bij", "This bee's context"), o.context], aanwijzing && [tl("Extra aanwijzing", "Extra instruction"), aanwijzing], o.sjabloon && [tl("Eigen sjabloon", "Own template"), o.sjabloon]].filter(Boolean) });
+  if (akkoord === false) throw new Error(tl("niet verstuurd: je hebt het versturen afgebroken", "not sent: you cancelled sending"));
+  setStatus(`Verslag laten maken door ${m.naam}…`); setProgress(0.3);
   let r;
   try {
     r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": c.sleutel, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
       // deze modellen denken altijd na; max_tokens telt dat denken mee, vandaar de ruimte
-      body: JSON.stringify({ model: c.model, max_tokens: 16000, system: systeem, messages: [{ role: "user", content: delen.join("\n\n") }] }),
+      body: JSON.stringify({ model, max_tokens: 16000, system: systeem, messages: [{ role: "user", content: inhoud }] }),
     });
   } catch (e) { throw new Error(tl(`geen verbinding met api.anthropic.com (${e.message}); ben je online?`, `no connection to api.anthropic.com (${e.message}); are you online?`)); }
   const j = await r.json().catch(() => ({}));
@@ -544,47 +559,12 @@ async function claudeVerslag(p, o = {}) {
   const tin = j.usage?.input_tokens ?? 0, tuit = j.usage?.output_tokens ?? 0;
   return { tekst, origineel: p.tekst, claude: { model: m.naam, tin, tuit, dollar: (tin * m.in + tuit * m.uit) / 1e6, bewaring: m.bewaring, afgekapt: j.stop_reason === "max_tokens" } };
 }
-// Redact neemt soms twee keer dezelfde naam over een zinsgrens samen ("Tom. Tom"); zet dan één keer de naam terug.
-const schoonOrigineel = (o) => { const m = /^(.+?)[.!?,;:]\s+\1$/.exec(o.trim()); return m ? m[1] : o; };
-/**
- * Redact nummert elke vindplaats apart: drie keer "Tom" wordt [GIVEN_NAME_1], _2 en _4. Voor een lezer (en voor
- * Claude) lijken dat drie mensen. Hier krijgt dezelfde naam overal het eerste nummer. Pakte Redact een woord te
- * veel mee ("Tom de"), dan gaat dat woord terug de tekst in.
- */
-export function zelfdeNaamZelfdeNummer(items, tekst) {
-  const gezien = [], uit = [];
-  const volgorde = items.map((i, n) => ({ i, n, o: i.original == null ? null : schoonOrigineel(i.original).trim() }))
-    .sort((a, b) => (a.o?.length ?? 0) - (b.o?.length ?? 0) || a.n - b.n);
-  for (const { i, n, o } of volgorde) {
-    if (!i.placeholder || !o) { uit.push({ i, n }); continue; }
-    let rest = "";
-    const al = gezien.find((g) => {
-      if (g.label !== i.label) return false;
-      if (g.o.toLowerCase() === o.toLowerCase()) { rest = ""; return true; }
-      const staart = o.slice(g.o.length);
-      if (/NAME/.test(i.label) && o.toLowerCase().startsWith(g.o.toLowerCase() + " ") && /^[ a-zà-ÿ']+$/.test(staart)) { rest = staart; return true; }
-      return false;
-    });
-    if (al) { tekst = tekst.split(i.placeholder).join(al.placeholder + rest); continue; }
-    gezien.push({ label: i.label, o, placeholder: i.placeholder }); uit.push({ i, n });
-  }
-  // Redact mist soms een latere vindplaats van iets wat het eerder wél vond; die alsnog maskeren (langste eerst).
-  let extra = 0;
-  for (const g of [...gezien].sort((a, b) => b.o.length - a.o.length)) {
-    if (g.o.length < 3) continue;
-    const re = new RegExp(`(?<![\\p{L}\\p{N}\\[_])${g.o.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}\\]_])`, "gu");
-    tekst = tekst.replace(re, () => { extra++; return g.placeholder; });
-  }
-  return { items: uit.sort((a, b) => a.n - b.n).map((x) => x.i), tekst, extra };
-}
-/** Plaatshouders ([SURNAME_1]) weer vervangen door wat er stond; de lijst is het toestel nooit uit geweest. */
+/** Codes ([VOORNAAM-7F3A]) weer vervangen door wat er stond; de lijst is het toestel nooit uit geweest. */
 function namenTerug(p) {
   if (!p.pgg) throw new Error(tl("er is niets om terug te zetten: zet eerst Persoonsgegevens maskeren in de korf", "there is nothing to restore: put Mask personal data in the hive first"));
   // Maskeren vond niets (geen namen in de tekst): dan valt er niets terug te zetten en gaat de tekst ongewijzigd door.
-  let tekst = p.tekst, n = 0;
-  for (const x of p.pgg) { if (!x.placeholder || x.original == null) continue; const delen = tekst.split(x.placeholder); n += delen.length - 1; tekst = delen.join(schoonOrigineel(x.original)); }
-  const over = (tekst.match(/\[[A-Z_]+_\d+\]/g) ?? []).length;
-  return { tekst, origineel: p.tekst, teruggezet: n, nietTerug: over, pgg: undefined };
+  const r = zetTerug(p.tekst, p.pgg);
+  return { tekst: r.tekst, origineel: p.tekst, teruggezet: r.teruggezet, onbekendeCodes: r.onbekend, ongebruikt: r.ongebruikt.map((i) => i.original), pgg: undefined };
 }
 
 // --- OCR (Tesseract.js, Nederlands) -----------------------------------------------
@@ -977,21 +957,24 @@ export const MODULES = [
     uitleg: "Waar de tekst over gaat, uit 36 onderwerpen. Een label erbij; de tekst zelf gaat ongewijzigd door.",
     run: async (p, o = {}) => ({ onderwerpen: await (await model("gist")).classify(p.tekst, { topK: o.aantal ?? 5, ...(o.drempel ? { threshold: o.drempel / 100 } : {}) }) }) },
   { id: "redact", groep: "begrijpen", naam: "Persoonsgegevens maskeren", lev: "Desert Ant Redact", in: ["tekst"], out: ["pgg", "tekst"],
-    uitleg: "Namen, adressen, nummers worden [PLACEHOLDERS]. Dezelfde naam krijgt steeds hetzelfde nummer. Namen uit je eigen namenlijst worden altijd gemaskeerd, ook als het model ze mist. De gemaskeerde tekst gaat door naar de volgende bij.",
-    run: async (p, o = {}) => { const r = await (await model("redact")).redaction(p.tekst, { ...(o.zekerheid ? { minimumConfidence: o.zekerheid / 100 } : {}), ...(o.labels ? { labels: o.labels } : {}) }); const z = zelfdeNaamZelfdeNummer(r.items, r.redactedText);
-      // de eigen namenlijst wint altijd: wat het model miste (of wat verhaspeld in de lijst staat) wordt alsnog gemaskeerd
-      const e = maskeerNamenlijst(z.tekst, z.items.map((i) => ({ label: i.label, placeholder: i.placeholder, original: i.original })), leesNamenlijst(claudeInstelling.namenlijst));
-      return { pgg: e.pgg, tekst: e.tekst, origineel: p.tekst, rollen: e.rollen, uitNamenlijst: e.extra }; } },
+    uitleg: "Namen, adressen en nummers worden codes zoals [VOORNAAM-7F3A]. Dezelfde naam krijgt binnen een stuk steeds dezelfde code; elk stuk heeft eigen codes. BSN (met elfproef), IBAN, kenteken, postcode, datum, zaaknummer, e-mail en telefoonnummer vindt hij ook met vaste regels. Namen uit je eigen namenlijst worden altijd gemaskeerd, ook als het model ze mist. De gemaskeerde tekst gaat door naar de volgende bij.",
+    run: async (p, o = {}) => {
+      const r = await (await model("redact")).redaction(p.tekst, { ...(o.zekerheid ? { minimumConfidence: o.zekerheid / 100 } : {}), ...(o.labels ? { labels: o.labels } : {}) });
+      const regels = o.regels === false ? [] : regelVondsten(p.tekst).filter((v) => regelMag(v.label, o.labels));
+      // Volgorde is voorrang: een kloppend BSN of een naam uit de eigen lijst gaat voor wat het model denkt.
+      const { uitLijst, ...uit } = await maskeer(p.tekst, [...regels.map(({ start, eind, label }) => ({ start, eind, label })), ...lijstVondsten(p.tekst, leesNamenlijst(claudeInstelling.namenlijst)), ...redactVondsten(r.items)], { bestaand: p.pgg, sleutel: p.codesleutel });
+      return { ...uit, rollen: [...(p.rollen ?? []), ...uit.rollen], origineel: p.tekst, uitNamenlijst: uitLijst }; } },
   { id: "pgg-eigen", groep: "begrijpen", naam: "Eigen labels zoeken", lev: "regels + GLiNER (open)", in: ["tekst"], out: ["pgg", "tekst"], labels: true,
-    uitleg: "Maskeert wat jij opgeeft, in gewone taal: persoon, zaaknummer, geboortedatum. BSN (met elfproef), IBAN, kenteken, postcode, e-mail en telefoonnummer vindt hij met vaste regels, zonder model. De rest zoekt GLiNER (gliner_multi_pii-v1, Apache 2.0, ±350 MB bij het eerste gebruik): dat model wijst plekken in de tekst aan en kan dus niets verzinnen. Na Persoonsgegevens maskeren vult hij aan wat Redact miste, met doorlopende nummers, zodat Namen terugzetten alles terugzet.",
+    uitleg: "Maskeert wat jij opgeeft, in gewone taal: persoon, zaaknummer, geboortedatum. BSN (met elfproef), IBAN, kenteken, postcode, e-mail en telefoonnummer vindt hij met vaste regels, zonder model. De rest zoekt GLiNER (gliner_multi_pii-v1, Apache 2.0, ±350 MB bij het eerste gebruik): dat model wijst plekken in de tekst aan en kan dus niets verzinnen. Na Persoonsgegevens maskeren vult hij aan wat Redact miste, met dezelfde soort codes, zodat Namen terugzetten alles terugzet.",
     run: async (p, o = {}) => {
       const drempel = Number(o.drempel ?? eigenInstelling.drempel) || 0.4, labels = leesLabels(o.labels ?? eigenInstelling.labels), regels = regelVondsten(p.tekst);
       const { vondsten: model, beste } = await glinerVondsten(p.tekst, labels, { drempel, variant: o.variant ?? eigenInstelling.variant });
-      const r = maskeerSpans(p.tekst, [...regels, ...model], p.pgg ?? []);
+      const vondsten = [...regels.map((v) => ({ ...v, bron: "regel" })), ...[...model].sort((a, b) => b.score - a.score || (b.eind - b.start) - (a.eind - a.start)).map((v) => ({ ...v, label: labelNaam(v.label), bron: "GLiNER" }))];
+      const { tekst, pgg, codesleutel } = await maskeer(p.tekst, vondsten, { bestaand: p.pgg, sleutel: p.codesleutel });
       // Wat GLiNER het meest zeker wist, per label (ook onder de drempel), zodat je kunt zien of de drempel of de labels knellen.
       const dichtst = Object.values(beste).sort((a, b) => b.score - a.score).slice(0, 4).map((b) => `${b.label} "${b.tekst.slice(0, 30)}" ${Math.round(b.score * 100)} %`).join(", ");
       const gliner = labels.length ? tl(`${regels.length} met regels, ${model.length} van GLiNER (drempel ${Math.round(drempel * 100)} %)${dichtst ? `; GLiNER was het zekerst over: ${dichtst}` : ""}`, `${regels.length} by rules, ${model.length} from GLiNER (threshold ${Math.round(drempel * 100)} %)${dichtst ? `; GLiNER was most sure about: ${dichtst}` : ""}`) : tl(`${regels.length} met regels; geen labels voor GLiNER`, `${regels.length} by rules; no labels for GLiNER`);
-      return { pgg: r.pgg, tekst: r.tekst, origineel: p.origineel ?? p.tekst, eigenLabels: labels, gliner }; } },
+      return { pgg, tekst, codesleutel, origineel: p.origineel ?? p.tekst, eigenLabels: labels, gliner }; } },
   // Schrijven (taalmodel)
   { id: "samenvatten", llm: true, groep: "schrijven", naam: "Samenvatten", lev: "Qwen3 (open)", in: ["tekst"], out: ["tekst"],
     uitleg: "Korte samenvatting in de taal van de interface. De samenvatting gaat door als tekst; het origineel blijft bij deze bij. Lange teksten gaan in delen.",
@@ -1048,10 +1031,13 @@ export const MODULES = [
     run: async (p, o = {}) => { const v = (o.vraag ?? p.vraag ?? "").trim(); if (!v) throw new Error(VRAAG_MIST); const r = await schrijf(p.tekst, { o, opdracht: tl(`Beantwoord deze vraag: "${v.replace(/"/g, "'").slice(0, 300)}". Gebruik alleen de tekst. Noem achter elk feit het nummer van de passage tussen blokhaken, bijvoorbeeld [1]. Staat het antwoord er niet in, schrijf dan: Dat staat niet in de gevonden passages.`, `Answer this question: "${v.replace(/"/g, "'").slice(0, 300)}". Use only the text. After each fact, give the number of the passage in square brackets, for example [1]. If the answer is not in it, write: That is not in the passages found.`), wijze: "begin", max: 500 }); return { vraag: v, tekst: r.tekst, origineel: p.tekst }; } },
   // Buiten het toestel
   { id: "claude", groep: "buiten", naam: "Verslag door Claude", lev: "Anthropic API · eigen sleutel", in: ["tekst"], out: ["tekst"], extern: true,
-    uitleg: "Stuurt de tekst naar Claude (Anthropic) en krijgt een verslag terug volgens jouw sjabloon, met de context die je meegeeft. Dit is de enige bij die tekst het toestel uit stuurt: zet er Persoonsgegevens maskeren vóór. Je ziet eerst wat er verstuurd wordt.",
+    uitleg: "Stuurt de tekst naar Claude (Anthropic) en krijgt een verslag terug volgens jouw sjabloon, met de context die je meegeeft. Deze bij stuurt tekst het toestel uit: zet er Persoonsgegevens maskeren vóór. Je ziet eerst wat er verstuurd wordt.",
     run: claudeVerslag },
+  { id: "claude-app", groep: "buiten", naam: "Verslag via de Claude-app", lev: "zelf kopiëren en plakken · geen sleutel", in: ["tekst"], out: ["tekst"], extern: true,
+    uitleg: "Zet de opdracht en de tekst klaar om te kopiëren naar de Claude-app of claude.ai, en wacht tot je het antwoord hier terugplakt. Geen API-sleutel nodig. Zet er Persoonsgegevens maskeren vóór en Namen terugzetten achter. Er gaat niets weg tot je zelf kopieert.",
+    run: claudePlakken },
   { id: "terugzetten", groep: "begrijpen", naam: "Namen terugzetten", lev: "lokaal, geen model", in: ["tekst"], out: ["tekst"],
-    uitleg: "Vervangt de plaatshouders ([SURNAME_1]) weer door de echte namen en nummers. De lijst is het toestel nooit uit geweest. Zet deze bij na Verslag door Claude.",
+    uitleg: "Vervangt de codes ([VOORNAAM-7F3A]) weer door de echte namen en nummers, en meldt codes die hij niet kent. De lijst is het toestel nooit uit geweest. Zet deze bij na Verslag door Claude of Verslag via de Claude-app.",
     run: async (p) => namenTerug(p) },
 ];
 export const byId = Object.fromEntries(MODULES.map((m) => [m.id, m]));
@@ -1079,6 +1065,7 @@ export const RECEPTEN = [
   { id: "burgerbrief", naam: "Burgerbrief in B1", kralen: ["b1", "nl-en", "voorlezen"], invoer: "tekst" },
   { id: "anderstalig", naam: "Anderstalige brief", kralen: ["ocr", "tongue", "en-nl", "samenvatten"], invoer: "beeld" },
   { id: "verslag", naam: "Overleg → verslag met Claude", kralen: ["voz", "who", "redact", "claude", "terugzetten"], invoer: "audio" },
+  { id: "verslag-app", naam: "Overleg → verslag via de Claude-app", kralen: ["voz", "who", "redact", "claude-app", "terugzetten"], invoer: "audio" },
   { id: "teamgeheugen", naam: "Vraag aan een document", kralen: ["zoeken", "antwoord"], invoer: "tekst" },
   { id: "voorlezen", naam: "Besluit voorlezen", kralen: ["b1", "voorlezen"], invoer: "tekst" },
   { id: "zonder-eh", naam: "Opname zonder eh's", kralen: ["knip", "voz"], invoer: "audio" },
@@ -1101,6 +1088,7 @@ if (taal === "en") {
 export async function startpakket({ file, tekst, vraag }) {
   const p = await leesInvoer({ file, tekst });
   if (vraag?.trim()) p.vraag = vraag.trim();
+  p.codesleutel = nieuweSleutel();   // per stuk; zo geven alle maskeerbijen in de korf dezelfde naam dezelfde code
   return p;
 }
 async function leesInvoer({ file, tekst }) {

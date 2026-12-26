@@ -4,6 +4,7 @@ import "./style.css";
 import JSZip from "jszip";
 import { $, BASE, VERSION, setStatus, setProgress, netSummary, volgNetwerk, verouderd, VEROUDERD_TEKST } from "../ui.js";
 import { MODULES, GROEPEN, RECEPTEN, SLEUTELS, byId, startpakket, llmInstelling, kiesLlm, claudeInstelling, zetClaude, CLAUDE_MODELLEN, VOORBEELD_SJABLOON, stemInstelling, STEMMEN, kiesStem, ontgrendelToestelstem, toestelstem, KNIPSTANDEN, knipInstelling, kiesKnip, TESTOPDRACHTEN, testInstelling, kiesTest, eigenInstelling, zetEigen } from "./modules.js";
+import { PLAATSHOUDER as CODE, voegLijstenSamen, zetTerug } from "./codes.js";
 import { fileToText } from "../engine.js";
 import { t, taal, tl } from "../i18n.js";
 import { stroomlaag } from "./stroom.js";
@@ -13,12 +14,12 @@ import { optiePaneel } from "./optiepaneel.js";
 const LOC = taal === "en" ? "en-GB" : "nl-NL";
 import { fmt, grootte, geheugen, zetZuinig, geefAllesVrij, imageToPixels } from "../engine.js";
 // Kralen zonder model: die kosten geen geheugen en hoeven op een iPhone geen schone pagina.
-const LICHT = new Set(["actiepunten", "claude", "terugzetten"]);
+const LICHT = new Set(["actiepunten", "claude", "claude-app", "terugzetten"]);
 let vuil = false;   // heeft deze pagina al een model geladen? (begint na elke herlaadbeurt weer op nee)
 
 import { bewaar } from "../export.js";
 import { spoor, spoorStart, spoorVervolg, spoorPauze, spoorKlaar, vorigeKeer, spoorWeg, spoorTekst } from "../spoor.js";
-import { archiefInstelling, zetArchief, bewaarSessie, haalSessie, wisSessie, wisAlles, lijst, ruimOp, ruimte, alsZip, uitZip, bewaarVervolg, haalVervolg } from "./archief.js";
+import { archiefInstelling, zetArchief, bewaarSessie, haalSessie, wisSessie, wisAlles, lijst, ruimOp, ruimte, alsZip, uitZip, bewaarVervolg, haalVervolg, wisVervolg } from "./archief.js";
 
 const ICOON = { lezen: "📄", luisteren: "🎙️", kijken: "📷", begrijpen: "🔍", schrijven: "✍️", vertalen: "🌐", spreken: "🔊", samen: "🤝", buiten: "☁️", test: "🧪" };
 const kleur = Object.fromEntries(GROEPEN.map(([id, , c]) => [id, c]));
@@ -376,6 +377,7 @@ function tekenKetting() {
   $("rec").style.display = $("opname-rij").style.display = !nodig || nodig === "audio" ? "" : "none"; $("cam").style.display = !nodig || nodig === "beeld" ? "" : "none"; $("tekst").style.display = !nodig || nodig === "tekst" ? "" : "none";
   $("proef").href = link(true);
   $("claude-paneel").style.display = alleIds().some((id) => byId[id].extern) ? "" : "none";
+  $("claude-api-rij").style.display = $("claude-info").style.display = metSleutel() ? "" : "none"; claudeInfo();
   $("go").disabled = !cellen.length || !start.size || bezig;
   $("leeg").style.display = cellen.length ? "none" : "";
   $("aantal").textContent = cellen.length ? `${cellen.length} ${cellen.length === 1 ? tl("bij", "bee") : tl("bijen", "bees")}` : "";
@@ -414,9 +416,9 @@ function zetModus() {
   document.body.classList.toggle("gebruik", gebruik);
   $("stappen").open = !gebruik; $("go").textContent = gebruik ? "Start" : tl("Aan het werk", "Get to work");
   if (!gebruik) return;
-  const extern = alleIds().some((id) => byId[id].extern), titel = new URLSearchParams(location.hash.slice(1)).get("n")?.slice(0, 80) || (receptVan()?.naam ?? tl("Korf", "Hive"));
+  const extern = metSleutel(), viaApp = alleIds().includes("claude-app"), titel = new URLSearchParams(location.hash.slice(1)).get("n")?.slice(0, 80) || (receptVan()?.naam ?? tl("Korf", "Hive"));
   $("gebruik-titel").textContent = titel; document.title = titel;
-  $("gebruik-uitleg").textContent = extern ? tl("Alles gebeurt op dit toestel, op één stap na: Verslag door Claude stuurt de tekst naar Anthropic. Je ziet eerst wat er verstuurd wordt.", "Everything happens on this device, except one step: Report by Claude sends the text to Anthropic. You see first what will be sent.") : tl("Alles gebeurt op dit toestel. Je opname, foto of tekst gaat niet naar een server.", "Everything happens on this device. Your recording, photo or text does not go to a server.");
+  $("gebruik-uitleg").textContent = extern ? tl("Alles gebeurt op dit toestel, op één stap na: Verslag door Claude stuurt de tekst naar Anthropic. Je ziet eerst wat er verstuurd wordt.", "Everything happens on this device, except one step: Report by Claude sends the text to Anthropic. You see first what will be sent.") : viaApp ? tl("Alles gebeurt op dit toestel. Voor het verslag breng je de tekst zelf naar de Claude-app; je ziet hem eerst.", "Everything happens on this device. For the report you take the text to the Claude app yourself; you see it first.") : tl("Alles gebeurt op dit toestel. Je opname, foto of tekst gaat niet naar een server.", "Everything happens on this device. Your recording, photo or text does not go to a server.");
   $("naar-studio").href = link(false);
   const nodig = invoerNodig();
   setStatus({ audio: tl("Neem op of kies een geluidsbestand, en tik dan op Start.", "Record or choose an audio file, then tap Start."), beeld: tl("Maak een foto of kies een afbeelding, en tik dan op Start.", "Take a photo or choose an image, then tap Start."), tekst: tl("Typ of plak je tekst, of kies een bestand, en tik dan op Start.", "Type or paste your text, or choose a file, then tap Start.") }[nodig] ?? tl("Kies de invoer en tik op Start.", "Choose the input and tap Start."));
@@ -443,8 +445,10 @@ $("vraag").oninput = () => { invoer.vraag = $("vraag").value; };
 
 // --- Verslag door Claude: instellingen (alles in localStorage op dit toestel) en de controle vóór versturen
 for (const [id, m] of Object.entries(CLAUDE_MODELLEN)) $("claude-model").add(new Option(m.naam, id));
-const claudeInfo = () => { const m = CLAUDE_MODELLEN[claudeInstelling.model]; $("claude-info").textContent = tl(`${m.naam}: $${m.in} per miljoen tokens invoer, $${m.uit} uitvoer; ${m.bewaring} door Anthropic. ${claudeInstelling.sleutel ? "Sleutel staat op dit toestel." : "Nog geen sleutel ingevoerd."}`, `${m.naam}: $${m.in} per million input tokens, $${m.uit} output; ${m.bewaring} by Anthropic. ${claudeInstelling.sleutel ? "The key is on this device." : "No key entered yet."}`);
-  $("claude-kort").textContent = claudeInstelling.sleutel ? tl(`${m.naam} · sleutel ingesteld · ${claudeInstelling.context.trim() ? "met projectcontext" : "zonder projectcontext"} · tik om te wijzigen`, `${m.naam} · key set · ${claudeInstelling.context.trim() ? "with project context" : "without project context"} · tap to change`) : tl("nog instellen: voer je API-sleutel in", "to set up: enter your API key"); };
+/** Alleen de bij die zelf naar de API gaat heeft een sleutel nodig. */
+function metSleutel() { return alleIds().includes("claude"); }
+function claudeInfo() { const m = CLAUDE_MODELLEN[claudeInstelling.model]; $("claude-info").textContent = tl(`${m.naam}: $${m.in} per miljoen tokens invoer, $${m.uit} uitvoer; ${m.bewaring} door Anthropic. ${claudeInstelling.sleutel ? "Sleutel staat op dit toestel." : "Nog geen sleutel ingevoerd."}`, `${m.naam}: $${m.in} per million input tokens, $${m.uit} output; ${m.bewaring} by Anthropic. ${claudeInstelling.sleutel ? "The key is on this device." : "No key entered yet."}`);
+  $("claude-kort").textContent = !metSleutel() ? tl("context, namenlijst en sjabloon", "context, name list and template") : claudeInstelling.sleutel ? tl(`${m.naam} · sleutel ingesteld · ${claudeInstelling.context.trim() ? "met projectcontext" : "zonder projectcontext"} · tik om te wijzigen`, `${m.naam} · key set · ${claudeInstelling.context.trim() ? "with project context" : "without project context"} · tap to change`) : tl("nog instellen: voer je API-sleutel in", "to set up: enter your API key"); }
 $("claude-sleutel").value = claudeInstelling.sleutel; $("claude-model").value = claudeInstelling.model;
 $("claude-context").value = claudeInstelling.context; $("claude-sjabloon").value = claudeInstelling.sjabloon; claudeInfo();
 $("claude-paneel").open = !claudeInstelling.sleutel;   // eenmaal ingesteld blijft het paneel dicht
@@ -467,6 +471,30 @@ claudeInstelling.bevestig = ({ tekst, model, gemaskeerd, aantalPgg, eigen = [] }
   const sluit = (ja) => { d.close(); $("claude-stuur").onclick = $("claude-stop").onclick = d.oncancel = null; klaar(ja); };
   $("claude-stuur").onclick = () => sluit(true); $("claude-stop").onclick = () => sluit(false); d.oncancel = () => sluit(false);
   d.showModal();
+});
+/** Verslag via de Claude-app: laten zien wat er weggaat, laten kopiëren, en wachten op het geplakte antwoord (of null). */
+claudeInstelling.plak = ({ pakket, pgg }) => new Promise((klaar) => {
+  const d = $("plak-dialoog"), veld = $("plak-antwoord"), kopieer = $("plak-kopieer"), kopieerTekst = kopieer.textContent, letOp = $("plak-let-op");
+  $("plak-info").innerHTML = pgg ? tl(`Er zijn ${pgg.length} persoonsgegevens gemaskeerd; kijk of er nog namen of nummers in staan die niet weg mogen.`, `${pgg.length} personal data items were masked; check whether any names or numbers remain that must not leave.`) : tl("<b class=\"waarschuwing\">Let op: deze tekst is niet gemaskeerd.</b> Zet <i>Persoonsgegevens maskeren</i> vóór deze bij als er namen in staan.", "<b class=\"waarschuwing\">Note: this text is not masked.</b> Put <i>Mask personal data</i> before this bee if it contains names.");
+  $("plak-tekst").textContent = pakket; veld.value = ""; letOp.textContent = ""; $("plak-klaar").disabled = true;
+  const sluit = (antwoord) => { d.close(); kopieer.textContent = kopieerTekst; veld.value = ""; $("plak-tekst").textContent = ""; d.oncancel = null; klaar(antwoord); };
+  kopieer.onclick = async () => {
+    try { await navigator.clipboard.writeText(pakket); kopieer.textContent = tl("Gekopieerd ✓", "Copied ✓"); }
+    catch { getSelection().selectAllChildren($("plak-tekst")); letOp.textContent = tl("Kopiëren lukte niet vanzelf. De tekst is geselecteerd: kopieer hem zelf.", "Copying did not work. The text is selected: copy it yourself."); }
+  };
+  $("plak-deel").hidden = !navigator.share; $("plak-deel").onclick = () => navigator.share({ text: pakket }).catch(() => {});
+  veld.oninput = () => {
+    const antwoord = veld.value.trim(), eigenOpdracht = antwoord.length > 200 && pakket.startsWith(antwoord.slice(0, 200)), onbekend = zetTerug(antwoord, pgg ?? []).onbekend;
+    $("plak-klaar").disabled = !antwoord || eigenOpdracht;
+    letOp.textContent = eigenOpdracht ? tl("Dit is de opdracht zelf, niet het antwoord van Claude.", "This is the instruction itself, not Claude's answer.")
+      : onbekend.length ? tl(`Codes die niet bij deze tekst horen: ${onbekend.slice(0, 5).join(", ")}. Is dit het antwoord op deze tekst?`, `Codes that do not belong to this text: ${onbekend.slice(0, 5).join(", ")}. Is this the answer to this text?`) : "";
+  };
+  $("plak-klaar").onclick = () => sluit(veld.value.trim()); $("plak-later").onclick = () => sluit(null);
+  d.oncancel = (e) => { if (veld.value.trim()) e.preventDefault(); else sluit(null); };   // een geplakt antwoord gaat niet weg met Escape
+  d.showModal();
+  // De opdracht staat bovenaan, maar controleren doe je de tekst: begin daar.
+  const vak = $("plak-tekst"), knip = pakket.indexOf("<transcript>"), begin = document.createElement("span");
+  vak.replaceChildren(pakket.slice(0, knip), begin, pakket.slice(knip)); vak.scrollTop += begin.getBoundingClientRect().top - vak.getBoundingClientRect().top - 8;
 });
 $("pick").onclick = () => $("file").click();
 $("file").onchange = (e) => { const f = e.target.files?.[0]; if (f) zetBestand(f, f.name); e.target.value = ""; };
@@ -506,10 +534,11 @@ function samenvatting(m, d, pakket) {
   if (d.krant) { const n = d.krant.kolommen, kop = d.krant.delen.some((x) => x.soort === "kop") && n > 1; return tl(`${n} ${n === 1 ? "kolom" : "kolommen"}${kop ? ", met een kop erboven" : ""}`, `${n} ${n === 1 ? "column" : "columns"}${kop ? ", with a heading above" : ""}`); }
   if (d.gliner) return d.gliner;
   if (d.testmodel) return (d.testopdracht ? `${d.testopdracht}: ` : "") + tl(`${telWoorden(d.tekst)} woorden in ${d.testsec.toFixed(0)} s`, `${telWoorden(d.tekst)} words in ${d.testsec.toFixed(0)} s`);
+  if (d.viaApp) return tl(`${telWoorden(d.tekst)} woorden · via de Claude-app`, `${telWoorden(d.tekst)} words · via the Claude app`);
   if (d.claude) return tl(`${telWoorden(d.tekst)} woorden · ${d.claude.model}`, `${telWoorden(d.tekst)} words · ${d.claude.model}`);
   if (d.titel) return d.titel;
   if (d.fragmenten != null) return tl(`${d.fragmenten} ${d.fragmenten === 1 ? "fragment" : "fragmenten"}`, `${d.fragmenten} ${d.fragmenten === 1 ? "moment" : "moments"}`);
-  if (d.teruggezet != null) return tl(`${d.teruggezet} ${d.teruggezet === 1 ? "plaatshouder" : "plaatshouders"} ingevuld`, `${d.teruggezet} ${d.teruggezet === 1 ? "placeholder" : "placeholders"} filled in`);
+  if (d.teruggezet != null) return tl(`${d.teruggezet} keer teruggezet`, `${d.teruggezet} put back`) + (d.onbekendeCodes?.length ? tl(` · ${d.onbekendeCodes.length} onbekend`, ` · ${d.onbekendeCodes.length} unknown`) : "");
   if (d.actiepunten != null) return d.actiepunten ? `${d.actiepunten} ${d.actiepunten === 1 ? tl("actiepunt", "action item") : tl("actiepunten", "action items")}` : tl("geen actiepunten gevonden", "no action items found");
   if (d.zekerheid != null) return tl(`${telWoorden(d.tekst)} woorden · ${d.zekerheid} % zeker`, `${telWoorden(d.tekst)} words · ${d.zekerheid} % sure`);
   if (d.overgeslagen) return tl(`overgeslagen: ${d.overgeslagen}`, `skipped: ${d.overgeslagen}`);
@@ -544,7 +573,7 @@ function toonVerder(i, m) {
 /** Laat de korf werken. Met vanaf > 0 blijven de eerdere stappen staan en gaat het verder met wat die opleverden. */
 async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
   if (bezig) return;
-  if (alleIds().some((id) => byId[id].extern) && !claudeInstelling.sleutel) { $("claude-paneel").open = true; $("claude-sleutel").focus(); setStatus(tl("Voer eerst je eigen Anthropic API-sleutel in; hij blijft op dit toestel.", "First enter your own Anthropic API key; it stays on this device.")); return; }
+  if (metSleutel() && !claudeInstelling.sleutel) { $("claude-paneel").open = true; $("claude-sleutel").focus(); setStatus(tl("Voer eerst je eigen Anthropic API-sleutel in; hij blijft op dit toestel.", "First enter your own Anthropic API key; it stays on this device.")); return; }
   if (claudeInstelling.sleutel) $("claude-paneel").open = false;
   if (cellen.some((x) => byId[x.id].stem && (x.opties?.stem ?? stemInstelling.stem) === "toestel")) ontgrendelToestelstem();
   if (uitkomsten.slice(0, vanaf).some((u) => !u?.ok)) vanaf = 0;
@@ -563,6 +592,9 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
     if (rest.length) {
       const teksten = st.van.map((r) => [r, snap.get(r)?.tekst]).filter(([, x]) => x != null);
       for (const r of rest) for (const [k, v] of Object.entries(snap.get(r) ?? {})) if (p[k] == null) p[k] = v;
+      // Twee takken kunnen elk gemaskeerd hebben: dan horen alle codes bij het pakket, niet alleen die van de eerste.
+      const lijsten = st.van.map((r) => snap.get(r)?.pgg).filter(Boolean);
+      if (lijsten.length > 1) { p.pgg = voegLijstenSamen(lijsten); p.rollen = st.van.flatMap((r) => snap.get(r)?.rollen ?? []).filter((x, i, a) => a.findIndex((y) => y.placeholder === x.placeholder) === i); }
       if (new Set(teksten.map(([, x]) => x)).size > 1) p.tekst = teksten.map(([r, x]) => `## ${naamVan(r)}\n\n${x}`).join("\n\n");
       p.samengevoegd = st.van.length;
     }
@@ -620,7 +652,10 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
     try {
       setStatus(`${i + 1}/${alle.length} ${st.zijcel ? `⬡${st.j + 1} ` : ""}${m.naam}…`); setProgress(0); spoor(`stap ${i + 1} ${m.id}${st.zijcel ? ` (zijcel uit ${st.van.join("+")})` : ""}: begin`);
       const kreeg = m.in.map((k) => beschrijf(k, p)).join(" + ") + (p.samengevoegd ? ` · ${t("raat.samengevoegd", "samengevoegd uit")} ${st.van.map(refNaam).join(" + ")}` : ""), tekstVoor = p.tekst;
-      const d = await m.run(p, metStandaard(m.opties, cellen[i].opties)), ingesteld = beschrijfOpties(m.opties, cellen[i].opties);
+      // Tijdens het plakken zit de gebruiker in een andere app; een telefoon gooit deze pagina dan soms weg. Bij terugkomst gaat hij hier verder.
+      const wacht = m.id === "claude-app";
+      if (wacht) await bewaarVervolg({ korf: korfData(), ketting: alleIds(), invoer, uitkomsten: uitkomsten.slice(0, i), vanaf: i, reden: "plakken" }).catch((e) => spoor(`tussenstand bewaren mislukt: ${e.message ?? e}`));
+      const d = await m.run(p, metStandaard(m.opties, cellen[i].opties)).finally(() => (wacht ? wisVervolg() : null)), ingesteld = beschrijfOpties(m.opties, cellen[i].opties);
       Object.assign(p, d); snap.set(st.ref, p); pakket = st.zijcel ? pakket : p; spoor(`stap ${i + 1} ${m.id}: klaar`);
       // Wat hierna niemand meer nodig heeft, gaat het geheugen uit: de gedecodeerde opname, en op zuinige toestellen het model.
       if (!nodigLater(i, "audio")) for (const x of snap.values()) delete x.audio;
@@ -665,7 +700,7 @@ async function draai(vanaf = 0, { vervolg = false, reden = "" } = {}) {
 
 // --- Uitkomst ----------------------------------------------------------------------------
 const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const inregel = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[[A-Z_]+_\d+\]/g, "<mark>$&</mark>");
+const inregel = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(new RegExp(CODE, "g"), "<mark>$&</mark>");
 /** Onze lichte markdown als HTML: koppen, lijsten, tabellen, vet en gemarkeerde plaatshouders. */
 function md(t) {
   const uit = []; let tabel = null, lijst = false;
@@ -773,7 +808,7 @@ function kaart(i) {
   if (d.nsfw != null) voeg(tl("Geschikt om te delen?", "Fit to share?"), tabel([[tl("Oordeel", "Verdict"), d.nsfw ? tl("liever niet", "better not") : tl("ja", "yes")], ["Score", `${Math.round(d.nsfwScore * 100)} %`]]));
   if (d.zekerheid != null && d.zekerheid < 70) { const w = document.createElement("p"); w.className = "let-op"; w.textContent = tl(`Let op: de herkenning is onzeker (${d.zekerheid} %). Fotografeer recht van boven, met het stuk beeldvullend en scherp, bij gelijkmatig licht.`, `Note: the recognition is uncertain (${d.zekerheid} %). Photograph straight from above, with the document filling the frame and sharp, in even light.`); voeg("", w); }
   if (d.passages) { voeg(tl(`Gevonden passages, beste eerst · ${d.zoekmodel}`, `Passages found, best first · ${d.zoekmodel}`), tabel(d.passages.map((x, j) => [tl(`[${j + 1}] passage ${x.nr} van ${x.van} · ${Math.round(x.score * 100)} %`, `[${j + 1}] passage ${x.nr} of ${x.van} · ${Math.round(x.score * 100)} %`), open ? x.tekst : x.tekst.slice(0, 160).replace(/\s+\S*$/, "") + (x.tekst.length > 160 ? "…" : "")]))); }
-  else if (d.tekst != null && m.out.includes("tekst")) tekstblok(d.tekst, tl(`${m.id === "redact" ? "Gemaskeerde tekst" : "Nieuwe tekst"}${d.delen > 1 ? ` · gemaakt in ${d.delen} delen` : ""}`, `${m.id === "redact" ? "Masked text" : "New text"}${d.delen > 1 ? ` · made in ${d.delen} parts` : ""}`));
+  else if (d.tekst != null && m.out.includes("tekst")) tekstblok(d.tekst, tl(`${d.pgg ? "Gemaskeerde tekst" : "Nieuwe tekst"}${d.delen > 1 ? ` · gemaakt in ${d.delen} delen` : ""}`, `${d.pgg ? "Masked text" : "New text"}${d.delen > 1 ? ` · made in ${d.delen} parts` : ""}`));
   if (d.geknipt) voeg(tl("Stopwoordjes weggeknipt", "Filler words cut"), tabel([[tl("Aantal", "Count"), d.geknipt.aantal], ...(d.geknipt.stand ? [[tl("Stand", "Setting"), d.geknipt.stand]] : []), [tl("Korter", "Shorter"), tl(`${d.geknipt.seconden.toFixed(1)} s (van ${fmt(d.geknipt.was)} naar ${fmt(d.geknipt.was - d.geknipt.seconden)})`, `${d.geknipt.seconden.toFixed(1)} s (from ${fmt(d.geknipt.was)} to ${fmt(d.geknipt.was - d.geknipt.seconden)})`)], [tl("Knipgrenzen", "Cut boundaries"), d.geknipt.metWoorden ? tl("langs de woorden uit het transcript", "along the words from the transcript") : tl("op het geluid, zonder transcript", "by sound, without transcript")], ...(open ? d.geknipt.waar : d.geknipt.waar.slice(0, 5)).map((x) => [fmt(x.start), `${(x.end - x.start).toFixed(2)} s`]), ...(!open && d.geknipt.waar.length > 5 ? [["…", tl(`en nog ${d.geknipt.waar.length - 5}`, `and ${d.geknipt.waar.length - 5} more`)]] : [])]));
   if (d.geknipt && d.tekst != null) tekstblok(d.tekst, tl("Tekst zonder stopwoordjes", "Text without filler words"));
   if (d.voorgelezen) {
@@ -785,8 +820,13 @@ function kaart(i) {
   }
   if (d.spraak) { u.spraakUrl ??= URL.createObjectURL(d.spraak); const a = document.createElement("audio"); a.controls = true; a.src = u.spraakUrl; voeg(tl("Spraak", "Speech"), a); }
   if (d.claude) { const w = document.createElement("div"); w.className = "kreeg"; w.textContent = tl(`${d.claude.model} · ${d.claude.tin.toLocaleString("nl")} tokens in, ${d.claude.tuit.toLocaleString("nl")} uit · ongeveer $${d.claude.dollar.toFixed(d.claude.dollar < 0.1 ? 3 : 2)} · ${d.claude.bewaring} door Anthropic${d.claude.afgekapt ? " · het antwoord is afgekapt" : ""}`, `${d.claude.model} · ${d.claude.tin.toLocaleString("en")} tokens in, ${d.claude.tuit.toLocaleString("en")} out · about $${d.claude.dollar.toFixed(d.claude.dollar < 0.1 ? 3 : 2)} · ${d.claude.bewaring} by Anthropic${d.claude.afgekapt ? " · the answer was cut off" : ""}`); k.append(w); }
-  if (d.claude && PLAATSHOUDER.test(d.tekst ?? "")) { const w = document.createElement("div"); w.className = "kreeg"; w.textContent = tl("De namen staan hier nog als plaatshouder, zo kwam het verslag terug. De bij Namen terugzetten vult ze in: bewaar het verslag vanaf die kaart.", "The names are still placeholders here; that is how the report came back. The Restore names bee fills them in: save the report from that card."); k.append(w); }
-  if (d.teruggezet != null) { const w = document.createElement("div"); w.className = "kreeg"; w.textContent = tl(`${d.teruggezet} plaatshouders weer ingevuld, op dit toestel.${d.nietTerug ? ` ${d.nietTerug} plaatshouders staan er nog: die kwamen niet uit de maskering.` : ""}`, `${d.teruggezet} placeholders filled in again, on this device.${d.nietTerug ? ` ${d.nietTerug} placeholders remain: they did not come from the masking.` : ""}`); k.append(w); }
+  if ((d.claude || d.viaApp) && PLAATSHOUDER.test(d.tekst ?? "")) { const w = document.createElement("div"); w.className = "kreeg"; w.textContent = tl("De namen staan hier nog als code, zo kwam het verslag terug. De bij Namen terugzetten vult ze in: bewaar het verslag vanaf die kaart.", "The names are still codes here; that is how the report came back. The Restore names bee fills them in: save the report from that card."); k.append(w); }
+  if (d.teruggezet != null) {
+    const regel = (tekst, klas = "kreeg") => { const w = document.createElement("div"); w.className = klas; w.textContent = tekst; k.append(w); };
+    regel(tl(`Teruggezet op dit toestel: ${d.teruggezet}.${d.nietTerug ? ` ${d.nietTerug} plaatshouders staan er nog: die kwamen niet uit de maskering.` : ""}`, `Put back on this device: ${d.teruggezet}.${d.nietTerug ? ` ${d.nietTerug} placeholders remain: they did not come from the masking.` : ""}`));
+    if (d.onbekendeCodes?.length) regel(tl(`Let op: onbekende codes, ze staan nog in de tekst: ${d.onbekendeCodes.join(", ")}. Het taalmodel verhaspelde ze, of dit antwoord hoort bij een andere tekst.`, `Note: unknown codes, still in the text: ${d.onbekendeCodes.join(", ")}. The language model garbled them, or this answer belongs to another text.`), "let-op");
+    if (d.ongebruikt?.length) regel(tl(`Niet overgenomen in het antwoord: ${(open ? d.ongebruikt : d.ongebruikt.slice(0, 8)).join(", ")}${!open && d.ongebruikt.length > 8 ? ` en nog ${d.ongebruikt.length - 8}` : ""}.`, `Not used in the answer: ${(open ? d.ongebruikt : d.ongebruikt.slice(0, 8)).join(", ")}${!open && d.ongebruikt.length > 8 ? ` and ${d.ongebruikt.length - 8} more` : ""}.`));
+  }
   if (d.uitgesneden || d.weggelaten) { const w = document.createElement("div"); w.className = "kreeg"; w.textContent = [d.uitgesneden ? tl("Alleen het tekstblok gelezen; wat eromheen stond is weggelaten.", "Only the text block was read; what was around it has been left out.") : "", d.weggelaten ? tl(`${d.weggelaten} losse tekens aan de rand weggelaten.`, `${d.weggelaten} stray characters at the edge left out.`) : ""].filter(Boolean).join(" "); k.append(w); }
   if (open && d.ruw && (d.uitgesneden || d.weggelaten)) { const det = document.createElement("details"); det.innerHTML = tl(`<summary>Wat de OCR op de hele foto las</summary>`, `<summary>What OCR read on the whole photo</summary>`); const p = document.createElement("div"); p.className = "tekstblok"; p.innerHTML = md(d.ruw); det.append(p); voeg("", det); }
   if (open && d.origineel) { const det = document.createElement("details"); det.innerHTML = tl(`<summary>Welke honing deze bij kreeg</summary>`, `<summary>What honey this bee received</summary>`); const p = document.createElement("div"); p.className = "tekstblok"; p.innerHTML = md(d.origineel); det.append(p); voeg("", det); }
@@ -824,21 +864,21 @@ function verslagMd(zip = null, kort = false) {
     if (d.taal) verslag.push(`${tl("Taal", "Language")}: ${d.taal}`, "");
     if (d.spraak) zip?.file(`${nr}-${m.id}.wav`, d.spraak);
     if (u.door) verslag.push(`${tl("Geeft door", "Passes on")}: ${u.door}`, "");
-    const rest = Object.fromEntries(Object.entries(d).filter(([k]) => !["tekst", "spraak", "audio", "origineel", "beoordeling"].includes(k)));
+    const rest = Object.fromEntries(Object.entries(d).filter(([k]) => !["tekst", "spraak", "audio", "origineel", "beoordeling", "codesleutel"].includes(k)));
     if (zip && Object.keys(rest).length) zip.file(`${nr}-${m.id}.json`, JSON.stringify(rest, null, 2));
   });
   return verslag.join("\n");
 }
 let gekozenKraal = null;
-const PLAATSHOUDER = /\[[A-Z_]+_\d+\]/;
+const PLAATSHOUDER = new RegExp(CODE);
 /** Voetregel van Word en PDF: eerlijk over wat het toestel uit is gegaan. */
-const herkomst = (tot) => { const u = uitkomsten.slice(0, tot + 1).filter((x) => x?.ok && byId[x.id].extern).pop(); if (!u) return undefined; const gemaskeerd = uitkomsten.slice(0, uitkomsten.indexOf(u)).some((x) => x?.ok && x.id === "redact"); return tl(`verslag gemaakt door ${u.pakket.claude?.model ?? "Claude"} (Anthropic); daarvoor is ${gemaskeerd ? "de gemaskeerde tekst" : "de tekst, niet gemaskeerd,"} verstuurd`, `report made by ${u.pakket.claude?.model ?? "Claude"} (Anthropic); for this ${gemaskeerd ? "the masked text was" : "the text was sent unmasked"}${gemaskeerd ? " sent" : ""}`); };
+const herkomst = (tot) => { const u = uitkomsten.slice(0, tot + 1).filter((x) => x?.ok && byId[x.id].extern).pop(); if (!u) return undefined; const gemaskeerd = uitkomsten.slice(0, uitkomsten.indexOf(u)).some((x) => x?.ok && x.pakket.pgg); return tl(`verslag gemaakt door ${u.pakket.claude?.model ?? "Claude"} (Anthropic); daarvoor is ${gemaskeerd ? "de gemaskeerde tekst" : "de tekst, niet gemaskeerd,"} verstuurd`, `report made by ${u.pakket.claude?.model ?? "Claude"} (Anthropic); for this ${gemaskeerd ? "the masked text was" : "the text was sent unmasked"}${gemaskeerd ? " sent" : ""}`); };
 $("bewaar-kraal").onclick = () => {
   const i = gekozenKraal ?? uitkomsten.map((u, j) => (u?.ok ? j : -1)).filter((j) => j >= 0).pop(); const u = uitkomsten[i]; if (!u) return;
   const m = byId[u.id], d = u.pakket, tekst = d.beoordeling ?? d.tekst ?? "";
   const md = [`# ${m.naam} — ${basisnaam()}`, "", `${new Date().toLocaleString(LOC)} · ${u.samenvatting} · ${VERSION}`, "", tekst].join("\n");
   const later = uitkomsten.findIndex((x, j) => j > i && x?.ok && x.id === "terugzetten");
-  bewaar($("fmt").value, md, `${basisnaam()}__${m.id}`, herkomst(i)).then(() => { if (PLAATSHOUDER.test(tekst) && later >= 0) setStatus(tl("Opgeslagen met plaatshouders. Voor de versie met namen: tik op de kaart Namen terugzetten en bewaar opnieuw.", "Saved with placeholders. For the version with names: tap the Restore names card and save again.")); }).catch((e) => setStatus(tl(`Opslaan mislukt: ${e.message}`, `Saving failed: ${e.message}`)));
+  bewaar($("fmt").value, md, `${basisnaam()}__${m.id}`, herkomst(i)).then(() => { if (PLAATSHOUDER.test(tekst) && later >= 0) setStatus(tl("Opgeslagen met codes. Voor de versie met namen: tik op de kaart Namen terugzetten en bewaar opnieuw.", "Saved with codes. For the version with names: tap the Restore names card and save again.")); }).catch((e) => setStatus(tl(`Opslaan mislukt: ${e.message}`, `Saving failed: ${e.message}`)));
 };
 $("bewaar-verslag").onclick = () => bewaar($("fmt").value, verslagMd(), `${basisnaam()}__korf`, herkomst(uitkomsten.length - 1)).catch((e) => setStatus(tl(`Opslaan mislukt: ${e.message}`, `Saving failed: ${e.message}`)));
 

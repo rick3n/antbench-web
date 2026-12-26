@@ -14,8 +14,8 @@ export const KRALEN_EN = {
   moderator: ["Fit to share?", "NSFW score per region. Note: a close-up with a lot of skin quickly scores high."],
   tongue: ["Language of the text", "Detects the language and sticks it on the package as a label. The text itself passes through unchanged."],
   gist: ["Topics", "What the text is about, out of 36 topics. Adds a label; the text itself passes through unchanged."],
-  redact: ["Mask personal data", "Names, addresses and numbers become [PLACEHOLDERS]. The same name always gets the same number. Names from your own name list are always masked, even if the model misses them. The masked text goes on to the next bee."],
-  "pgg-eigen": ["Search custom labels", "Masks what you name in plain language: person, case number, date of birth. Dutch citizen service numbers (with the eleven test), IBANs, Dutch licence plates, postcodes, email addresses and phone numbers are found by fixed rules, without a model. GLiNER (gliner_multi_pii-v1, Apache 2.0, ±350 MB on first use) finds the rest: it points at places in the text and so cannot make anything up. After Mask personal data it adds what Redact missed, with continuing numbers, so Restore names puts everything back."],
+  redact: ["Mask personal data", "Names, addresses and numbers become codes such as [VOORNAAM-7F3A] (the label is Dutch, as in the iPhone app). Within one document the same name always gets the same code; every document has its own codes. Dutch BSN (checksum), IBAN, licence plate, postcode, date, case number, email and phone are also found with fixed rules. Names from your own name list are always masked, even if the model misses them. The masked text goes on to the next bee."],
+  "pgg-eigen": ["Search custom labels", "Masks what you name in plain language: person, case number, date of birth. Dutch citizen service numbers (with the eleven test), IBANs, Dutch licence plates, postcodes, email addresses and phone numbers are found by fixed rules, without a model. GLiNER (gliner_multi_pii-v1, Apache 2.0, ±350 MB on first use) finds the rest: it points at places in the text and so cannot make anything up. After Mask personal data it adds what Redact missed, with the same kind of codes, so Restore names puts everything back."],
   samenvatten: ["Summarise", "Short summary, in English. The summary goes on as text; the original stays with this bee. Long texts are done in parts."],
   toxic: ["Hate speech?", "Flags hateful, abusive or threatening language, in 35 languages. Adds a label; the text itself passes through unchanged. Meant as a first sieve, not a verdict."],
   actiepunten: ["Action items", "Pulls out the sentences in which something has to happen, is asked, agreed or decided, with the speaker if known. Fixed rules, no language model: the small language model proved unreliable here."],
@@ -27,12 +27,14 @@ export const KRALEN_EN = {
   vragenlijst: ["Want / may / can", "An AI idea through the questionnaire: what do we want, is it allowed, can we do it. Coming."],
   zoeken: ["Search with sources", "Ask your document a question. Searches by meaning, not literal words, and returns the best-matching passages with their place in the document. Those passages go on as text."],
   antwoord: ["Give an answer", "Answers your question using only the incoming text, and names the passage where it says so. Put this bee after Search."],
-  claude: ["Report by Claude", "Sends the text to Claude (Anthropic) and gets a report back following your template, with the context you provide. This is the only bee that sends text off the device: put Mask personal data before it. You see first what will be sent."],
-  terugzetten: ["Restore names", "Replaces the placeholders ([SURNAME_1]) with the real names and numbers again. The list never left the device. Put this bee after Report by Claude."],
+  claude: ["Report by Claude", "Sends the text to Claude (Anthropic) and gets a report back following your template, with the context you provide. This bee sends text off the device: put Mask personal data before it. You see first what will be sent."],
+  "claude-app": ["Report via the Claude app", "Prepares the instruction and the text for you to copy to the Claude app or claude.ai, and waits until you paste the answer back here. No API key needed. Put Mask personal data before it and Restore names after it. Nothing leaves until you copy it yourself."],
+  terugzetten: ["Restore names", "Replaces the codes ([VOORNAAM-7F3A]) with the real names and numbers again, and reports codes it does not know. The list never left the device. Put this bee after Report by Claude or Report via the Claude app."],
 };
 
 export const LEV_EN = {
   "Anthropic API · eigen sleutel": "Anthropic API · your own key",
+  "zelf kopiëren en plakken · geen sleutel": "copy and paste yourself · no key",
   "EmbeddingGemma 2 (open) · idee Michiel Buisman": "EmbeddingGemma 2 (open) · idea Michiel Buisman",
   "Piper of Supertonic 3 (open), of de stem van het toestel": "Piper or Supertonic 3 (open), or the device's voice",
   "Qwen3 · idee Michiel Buisman": "Qwen3 · idea Michiel Buisman",
@@ -54,7 +56,7 @@ export const RECEPTEN_EN = {
   modellen: "Compare small models",
   notulen: "Meeting → minutes", brief: "Scanned letter", woo: "Redact an FOI document", inspraak: "Public consultation responses",
   inspectie: "Inspection photo", hoorzitting: "Hearing", idee: "Test an AI idea", memo: "Memo ready?", burgerbrief: "Letter to residents in B1",
-  anderstalig: "Letter in another language", verslag: "Meeting → report with Claude", teamgeheugen: "Ask a document", voorlezen: "Read a decision aloud",
+  anderstalig: "Letter in another language", verslag: "Meeting → report with Claude", "verslag-app": "Meeting → report via the Claude app", teamgeheugen: "Ask a document", voorlezen: "Read a decision aloud",
   "zonder-eh": "Recording without ums",
 };
 

@@ -81,8 +81,10 @@ export async function bewaarVervolg({ korf = [], ketting, zij = [], invoer, uitk
 export async function haalVervolg() {
   const v = await tx("readonly", (st) => st.get(VERVOLG)).catch(() => null); if (!v) return null;
   await wisSessie(VERVOLG).catch(() => {});
-  return Date.now() - v.datum < 10 * 60_000 ? uitpakken(v) : null;
+  // Wie zijn tekst naar de Claude-app brengt, is langer weg dan wie alleen een tabblad verder gaat.
+  return Date.now() - v.datum < (v.reden === "plakken" ? 120 : 10) * 60_000 ? uitpakken(v) : null;
 }
+export const wisVervolg = () => wisSessie(VERVOLG).catch(() => {});
 /** Ruimt op wat ouder is dan de bewaartermijn; 0 dagen = niet opruimen. */
 export async function ruimOp() {
   if (!archiefInstelling.dagen) return 0;

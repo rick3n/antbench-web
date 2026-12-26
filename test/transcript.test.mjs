@@ -1,7 +1,7 @@
 // Draaien met: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { metTijden, leesNamenlijst, maskeerNamenlijst } from "../src/ketting/transcript.js";
+import { metTijden, leesNamenlijst } from "../src/ketting/transcript.js";
 
 const woorden = (zinnen) => { let t = 0; return zinnen.flatMap((z) => z.split(" ").map((text) => { const w = { text, start: t, end: t + 0.4 }; t += 0.5; return w; })); };
 
@@ -18,9 +18,9 @@ test("een bedrag met punt breekt de zin niet", () => {
 
 test("gemaskeerde tekst: de echte naam komt niet terug en de tijd klopt bij benadering", () => {
   const w = woorden(["Welkom allemaal vandaag.", "Bakker past de planning aan.", "Mevrouw de Vries beslist donderdag."]);
-  const uit = metTijden("Welkom allemaal vandaag. [SURNAME_1] past de planning aan. Mevrouw [PERSOON_1] beslist donderdag.", w, { minAfstand: 0 });
+  const uit = metTijden("Welkom allemaal vandaag. [SURNAME_1] past de planning aan. Mevrouw [NAAM-7F3A] beslist donderdag.", w, { minAfstand: 0 });
   assert.ok(!/Bakker|Vries/.test(uit));
-  assert.equal(uit, "[0:00] Welkom allemaal vandaag. [0:01] [SURNAME_1] past de planning aan. [0:04] Mevrouw [PERSOON_1] beslist donderdag.");
+  assert.equal(uit, "[0:00] Welkom allemaal vandaag. [0:01] [SURNAME_1] past de planning aan. [0:04] Mevrouw [NAAM-7F3A] beslist donderdag.");
 });
 
 test("sprekerkoppen blijven zoals ze zijn; alleen latere zinnen in de beurt krijgen een tijd", () => {
@@ -44,25 +44,4 @@ test("namenlijst lezen: varianten en rol", () => {
     { naam: "De Vries", varianten: ["De Vries", "De Ves"], rol: "voorzitter" },
     { naam: "Bakker", varianten: ["Bakker"], rol: "" },
   ]);
-});
-
-test("namenlijst maskeert wat het model miste, ook verhaspeld, en zet de juiste naam terug", () => {
-  const lijst = leesNamenlijst("De Vries | De Ves = voorzitter\nBakker = budgethouder");
-  const r = maskeerNamenlijst("Mevrouw de Ves en de Heren Bakker beslissen. De bakkerij is dicht.", [], lijst);
-  assert.equal(r.tekst, "Mevrouw [PERSOON_1] en de Heren [PERSOON_2] beslissen. De bakkerij is dicht.");
-  assert.deepEqual(r.pgg, [{ label: "PERSOON", placeholder: "[PERSOON_1]", original: "De Vries" }, { label: "PERSOON", placeholder: "[PERSOON_2]", original: "Bakker" }]);
-  assert.deepEqual(r.rollen, [{ placeholder: "[PERSOON_1]", rol: "voorzitter" }, { placeholder: "[PERSOON_2]", rol: "budgethouder" }]);
-  assert.equal(r.extra, 2);
-});
-
-test("wat het model al maskeerde blijft zo; de rol gaat naar die plaatshouder", () => {
-  const lijst = leesNamenlijst("De Vries = voorzitter\nBakker = budgethouder");
-  const r = maskeerNamenlijst("Mevrouw de Vries en de heer [SURNAME_1] beslissen.", [{ label: "SURNAME", placeholder: "[SURNAME_1]", original: "Bakker" }], lijst);
-  assert.equal(r.tekst, "Mevrouw [PERSOON_1] en de heer [SURNAME_1] beslissen.");
-  assert.deepEqual(r.rollen, [{ placeholder: "[PERSOON_1]", rol: "voorzitter" }, { placeholder: "[SURNAME_1]", rol: "budgethouder" }]);
-});
-
-test("lege namenlijst verandert niets", () => {
-  const r = maskeerNamenlijst("Tekst met Bakker.", [], leesNamenlijst(""));
-  assert.equal(r.tekst, "Tekst met Bakker."); assert.equal(r.extra, 0); assert.deepEqual(r.rollen, []);
 });
