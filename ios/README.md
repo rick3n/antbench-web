@@ -39,6 +39,10 @@ opnieuw op.
    Xcode en druk op ▶.
 6. Vertrouw jezelf op de iPhone bij Instellingen > Algemeen > VPN- en apparaatbeheer.
 
+Staat er iOS of iPadOS 27 op het apparaat, dan kan Xcode 26.3 er niet op debuggen. Doe dan stap 1 tot en met 4 en draai
+in plaats van stap 5 `ios/zet-op-apparaat.sh`: dat bouwt, ondertekent en installeert de app, of zet `Hummingbees.ipa`
+op je bureaublad om in Finder op het apparaat te slepen.
+
 Voor een eigen test is geen API-sleutel nodig.
 
 **Demo en delen, via TestFlight.** Nodig: een betaald account bij het Apple Developer Program en een gratis API-sleutel
