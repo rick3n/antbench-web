@@ -1,6 +1,8 @@
+import AVFoundation
 import SwiftUI
 import Testing
 import UIKit
+import UniformTypeIdentifiers
 @testable import Hummingbees
 
 /// Schrijft niets zelf, maar onthoudt wat hij kreeg en geeft het terug: zo is te zien wat een taalmodel te zien krijgt.
@@ -94,6 +96,47 @@ struct RouteTests {
         #expect(blokken[blokken.count - 1].start > 3600)
         #expect(Set(blokken.map(\.spreker)) == [0, 1])
         #expect(zip(blokken, blokken.dropFirst()).allSatisfy { $0.start < $1.start })
+    }
+
+    /// Een opname zoals Dictafoon die deelt: ruimtelijke audio in een .qta, of op een oudere iOS een .mov. Via het delen.
+    @Test(.enabled(if: gesprek != nil), .timeLimit(.minutes(10)))
+    func gedeeldeOpname() async throws {
+        let bron = AVURLAsset(url: URL(filePath: try #require(Self.gesprek)))
+        let export = try #require(AVAssetExportSession(asset: bron, presetName: AVAssetExportPresetPassthrough))
+        let qta = AVFileType("com.apple.quicktime-audio"), soort = export.supportedFileTypes.contains(qta) ? qta : .mov
+        let gedeeld = URL.temporaryDirectory.appending(path: "\(UUID())/Mahoniehout.\(soort == .mov ? "mov" : "qta")")
+        try FileManager.default.createDirectory(at: gedeeld.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try await export.export(to: gedeeld, as: soort)
+        let type = UTType("com.apple.quicktime-audio")
+        print("gedeeld als \(soort.rawValue); qta is geluid: \(type?.conforms(to: .audio) == true); Voz leest het zelf: \((try? AVAudioFile(forReading: gedeeld)) != nil)")
+
+        let korf = korf(NepSchrijver())
+        korf.ontvang(gedeeld)
+        await leg(HoofdScherm(korf: korf, pad: .constant([])), als: "binnen")
+        korf.verwerkBinnen(.opnameTranscript)
+        await korf.wacht()
+        try #require(korf.isKlaar, "\(korf.stappen)")
+        #expect(korf.binnen == nil && korf.stukken.first?.titel == "Mahoniehout")
+        #expect(korf.honing?.tekst.contains("Jansen") == true)
+        #expect(korf.opname?.pathExtension == "m4a")
+    }
+
+    /// Stopt de app tijdens het opnemen, dan is het bestand niet netjes gesloten.
+    @Test func afgebrokenOpnameIsNogTeLezen() async throws {
+        let map = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: map, withIntermediateDirectories: true)
+        let open = map.appending(path: "open.caf"), over = map.appending(path: "over.caf")
+        let bestand = try AVAudioFile(forWriting: open, settings: Recorder.vorm)
+        let stuk = try #require(AVAudioPCMBuffer(pcmFormat: bestand.processingFormat, frameCapacity: 16000))
+        stuk.frameLength = 16000
+        for _ in 0..<60 { try bestand.write(from: stuk) }
+        try FileManager.default.copyItem(at: open, to: over)
+        let id = UUID(), naam = try await archief.neemOp(over, in: id)
+        #expect(naam.hasSuffix("m4a"))
+        let gered = archief.plek(id).appending(path: naam)
+        let duur = try await AVURLAsset(url: gered).load(.duration).seconds
+        #expect(duur > 55)
+        withExtendedLifetime(bestand) {}
     }
 
     /// Kopiëren naar de Claude-app, de app sluiten, later terugkomen via het archief en het antwoord plakken.

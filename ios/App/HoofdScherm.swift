@@ -8,6 +8,20 @@ struct HoofdScherm: View {
     var body: some View {
         NavigationStack(path: $pad) {
             List {
+                if let binnen = korf.binnen {
+                    Section {
+                        ForEach(Route.routes.filter { $0.soort == .opname }) { route in
+                            Button(route.naam, systemImage: route.bijen[route.bijen.count - 1].symbool) {
+                                korf.verwerkBinnen(route)
+                                pad = [route]
+                            }
+                        }
+                        Button("Niet gebruiken", systemImage: "xmark", role: .destructive) { korf.weigerBinnen() }
+                    } header: { Text("Binnengekomen: \(binnen.deletingPathExtension().lastPathComponent)") } footer: {
+                        if korf.recorder.loopt { Text("Stop eerst de opname die nu loopt.") }
+                    }
+                    .disabled(korf.recorder.loopt)
+                }
                 Section("Routes") { ForEach(Route.routes) { rij($0, bijen: true) } }
                 Section("Losse bijen") { ForEach(Route.losseBijen) { rij($0, bijen: false) } }
                 if !korf.stukken.isEmpty {
