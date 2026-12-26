@@ -18,13 +18,29 @@ case "$udid" in *-*) ;; *) [ ${#udid} -eq 24 ] && udid="${udid:0:8}-${udid:8}" ;
 echo "Apparaat gevonden. Bouwen duurt op een oudere Mac een kwartier of langer..."
 
 bouw() {
-  xcodebuild build -project Hummingbees.xcodeproj -scheme Hummingbees -configuration Release -destination "$1" \
-    -derivedDataPath .lokaal/dd -allowProvisioningUpdates -allowProvisioningDeviceRegistration -quiet >"$log" 2>&1
+  local doel=$1; shift
+  xcodebuild build -project Hummingbees.xcodeproj -scheme Hummingbees -configuration Release -destination "$doel" \
+    -derivedDataPath .lokaal/dd -quiet "$@" >"$log" 2>&1
 }
-# Met het apparaat als doel meldt Xcode het aan bij je team. Lukt dat niet, dan bouwen voor elk apparaat.
-bouw "id=$udid" || bouw "generic/platform=iOS" || { grep -E 'error:' "$log" | sort -u | head -10; stop "het bouwen mislukte; alles staat in ios/$log"; }
-
+maak_ipa() {
+  rm -rf .lokaal/ipa && mkdir -p .lokaal/ipa/Payload
+  cp -R "$app" .lokaal/ipa/Payload/
+  (cd .lokaal/ipa && zip -qry Hummingbees.ipa Payload)
+  cp .lokaal/ipa/Hummingbees.ipa "$HOME/Desktop/$1"
+}
 app=.lokaal/dd/Build/Products/Release-iphoneos/Hummingbees.app
+# Met het apparaat als doel meldt Xcode het aan bij je team. Kent Xcode het apparaat niet, dan lukt dat niet; de app komt
+# dan zonder ondertekening op het bureaublad, voor een programma dat zelf aanmeldt en ondertekent (zie README.md).
+if ! bouw "id=$udid" -allowProvisioningUpdates -allowProvisioningDeviceRegistration; then
+  cp "$log" .lokaal/bouw-apparaat.log
+  echo "Xcode kan de app niet voor dit apparaat ondertekenen:"
+  grep -iE 'error:|unavailable|not supported|ineligible' "$log" | sort -u | head -4 | cut -c1-300 || true
+  echo "Ik bouw hem nu zonder ondertekening..."
+  bouw "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO || { grep -E 'error:' "$log" | sort -u | head -10; stop "het bouwen mislukte; alles staat in ios/$log"; }
+  maak_ipa Hummingbees-los.ipa
+  echo; echo "KLAAR: Hummingbees-los.ipa staat op je bureaublad, nog niet ondertekend."
+  exit 0
+fi
 profiel=$(security cms -D -i "$app/embedded.mobileprovision" 2>/dev/null || true)
 [[ "$profiel" == *"$udid"* ]] || stop "de app is gebouwd, maar dit apparaat is niet aangemeld bij je Apple-team"
 
@@ -32,8 +48,5 @@ if xcrun devicectl device install app --device "$udid" "$app" >>"$log" 2>&1; the
   echo "KLAAR: de app staat op het apparaat."
   exit 0
 fi
-rm -rf .lokaal/ipa && mkdir -p .lokaal/ipa/Payload
-cp -R "$app" .lokaal/ipa/Payload/
-(cd .lokaal/ipa && zip -qry Hummingbees.ipa Payload)
-cp .lokaal/ipa/Hummingbees.ipa "$HOME/Desktop/Hummingbees.ipa"
+maak_ipa Hummingbees.ipa
 echo "KLAAR: Hummingbees.ipa staat op je bureaublad. Open Finder, klik links op je apparaat en sleep het bestand erop."

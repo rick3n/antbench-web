@@ -41,7 +41,8 @@ opnieuw op.
 
 Staat er iOS of iPadOS 27 op het apparaat, dan kan Xcode 26.3 er niet op debuggen. Doe dan stap 1 tot en met 4 en draai
 in plaats van stap 5 `ios/zet-op-apparaat.sh`: dat bouwt, ondertekent en installeert de app, of zet `Hummingbees.ipa`
-op je bureaublad om in Finder op het apparaat te slepen.
+op je bureaublad om in Finder op het apparaat te slepen. Kan Xcode het apparaat niet bij je gratis team aanmelden, dan
+komt er een niet-ondertekende `Hummingbees-los.ipa`, te installeren met [Sideloadly](https://sideloadly.io).
 
 Voor een eigen test is geen API-sleutel nodig.
 
