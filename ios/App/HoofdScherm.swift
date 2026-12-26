@@ -10,8 +10,23 @@ struct HoofdScherm: View {
             List {
                 Section("Routes") { ForEach(Route.routes) { rij($0, bijen: true) } }
                 Section("Losse bijen") { ForEach(Route.losseBijen) { rij($0, bijen: false) } }
+                if !korf.stukken.isEmpty {
+                    Section("Archief") {
+                        ForEach(korf.stukken) { stuk in
+                            Button {
+                                if korf.open(stuk) { pad = [korf.route].compactMap { $0 } }
+                            } label: {
+                                VStack(alignment: .leading) {
+                                    Text(stuk.titel).foregroundStyle(Color.primary)
+                                    Text(stuk.datum, format: .dateTime.day().month().year().hour().minute()).font(.subheadline).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .onDelete { plekken in for id in plekken.map({ korf.stukken[$0].id }) { korf.verwijder(id) } }
+                    }
+                }
                 Section {} footer: {
-                    Text("Spraak en namen: [Voz en Redact van Desert Ant Labs](https://desertant.com/models/). Voz is gebaseerd op NVIDIA Parakeet (CC BY 4.0).")
+                    Text("Spraak, sprekers en namen: [Voz, Who en Redact van Desert Ant Labs](https://desertant.com/models/). Voz is gebaseerd op NVIDIA Parakeet (CC BY 4.0).")
                 }
             }
             .navigationTitle("Hummingbees")
@@ -58,13 +73,15 @@ struct InstellingenScherm: View {
                     if instellingen.keuze == .claude {
                         SecureField("API-sleutel van Anthropic", text: $instellingen.claudeSleutel)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    } else if let bezwaar = ToestelModel.bezwaar {
+                    } else if instellingen.keuze == .toestel, let bezwaar = ToestelModel.bezwaar {
                         Label(bezwaar, systemImage: "exclamationmark.triangle")
                     }
                 } header: { Text("Wie schrijft?") } footer: {
-                    Text(instellingen.keuze == .claude
-                         ? "De tekst met codes gaat naar Anthropic. Je ziet eerst wat er verstuurd wordt. De sleutel en de echte namen blijven op dit toestel."
-                         : "Apple Intelligence schrijft op dit toestel. Er gaat geen tekst naar een server.")
+                    switch instellingen.keuze {
+                    case .claudeApp: Text("Je kopieert de tekst met codes naar de Claude-app en plakt het antwoord terug. De echte namen blijven op dit toestel.")
+                    case .claude: Text("De tekst met codes gaat vanzelf naar Anthropic, na je akkoord. De sleutel en de echte namen blijven op dit toestel.")
+                    case .toestel: Text("Apple Intelligence schrijft op dit toestel. Er gaat geen tekst naar een server.")
+                    }
                 }
                 Section {
                     TextField("Eén naam per regel", text: $instellingen.namenlijst, axis: .vertical).lineLimit(4...10).autocorrectionDisabled()

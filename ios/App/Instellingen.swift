@@ -5,9 +5,15 @@ import Security
 @MainActor @Observable
 final class Instellingen {
     enum Keuze: String, CaseIterable, Identifiable {
-        case toestel, claude
+        case claudeApp, claude, toestel
         var id: String { rawValue }
-        var naam: String { self == .toestel ? "Op dit toestel" : "Claude" }
+        var naam: String {
+            switch self {
+            case .claudeApp: "Claude-app"
+            case .claude: "Claude (API)"
+            case .toestel: "Dit toestel"
+            }
+        }
     }
 
     var keuze: Keuze { didSet { UserDefaults.standard.set(keuze.rawValue, forKey: "schrijver") } }
@@ -16,7 +22,7 @@ final class Instellingen {
     var claudeSleutel: String { didSet { Sleutelhanger.bewaar(claudeSleutel) } }
 
     init() {
-        keuze = UserDefaults.standard.string(forKey: "schrijver").flatMap(Keuze.init) ?? .toestel
+        keuze = UserDefaults.standard.string(forKey: "schrijver").flatMap(Keuze.init) ?? .claudeApp
         namenlijst = UserDefaults.standard.string(forKey: "namenlijst") ?? ""
         claudeSleutel = Sleutelhanger.lees()
     }
@@ -26,6 +32,7 @@ final class Instellingen {
     /// De gekozen schrijver, of een fout die zegt wat er nog moet gebeuren. Er wordt nooit vanzelf naar Claude gewisseld.
     func schrijver() throws -> any Schrijver {
         switch keuze {
+        case .claudeApp: return ClaudeApp()
         case .claude:
             let sleutel = claudeSleutel.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !sleutel.isEmpty else { throw Fout("Vul bij Instellingen je API-sleutel voor Claude in.") }

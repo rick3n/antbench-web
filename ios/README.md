@@ -2,9 +2,14 @@
 
 Bijen die op het toestel werken en in een route aan elkaar doorgeven:
 
-- **Opname naar verslag:** transcriberen (Voz), namen verbergen, verslag schrijven, namen terugzetten.
+- **Opname naar verslag:** transcriberen (Voz), sprekers herkennen (Who), namen verbergen, verslag schrijven, namen terugzetten.
+- **Opname naar transcript:** alleen transcriberen en sprekers herkennen; er gaat niets naar een taalmodel.
 - **Fotoscan naar nette tekst:** scan lezen (Vision van Apple), namen verbergen, tekst verbeteren, namen terugzetten.
 - Transcriberen, scan lezen en namen verbergen werken ook los.
+
+**Het transcript** staat per spreker in blokken van ongeveer twintig seconden, met tijden. Tik op een blok om het te horen
+en op een spreker om hem een naam te geven; die naam gaat niet naar een taalmodel. Who is een bètamodel dat Desert Ant
+alleen op Engelse opnames heeft gemeten en houdt per stuk van vijf minuten hooguit vier stemmen uit elkaar.
 
 **Namen verbergen** vervangt elk persoonsgegeven door een code zoals `[VOORNAAM-7F3A]`. De code is het begin van een
 HMAC-SHA256 met een willekeurige sleutel per stuk, zodat hij niet met een namenlijst terug te rekenen is. Redact van Desert
@@ -12,9 +17,14 @@ Ant zoekt namen en adressen; vaste regels vinden BSN, IBAN, kenteken, postcode, 
 (dezelfde als in `src/ketting/eigenlabels.js`); een eigen namenlijst bij Instellingen gaat altijd mee. Geen van drieën is
 waterdicht, dus lees de tekst na voordat hij weggaat.
 
-**Het taalmodel** ziet alleen de tekst met codes. Standaard is dat Apple Intelligence op het toestel (iOS 26 en een
-geschikt toestel). Bij Instellingen kun je Claude kiezen, met een eigen API-sleutel; de app laat dan eerst zien wat er
-verstuurd wordt en vraagt akkoord. De app wisselt nooit vanzelf naar Claude.
+**Het taalmodel** ziet alleen de tekst met codes. Bij Instellingen kies je wie schrijft:
+
+- **Claude-app (standaard):** je kopieert opdracht en tekst naar de Claude-app en plakt het antwoord terug. Geen API-sleutel.
+- **Claude (API):** met een eigen sleutel gaat het vanzelf, nadat je de tekst hebt gezien en akkoord geeft.
+- **Dit toestel:** Apple Intelligence (iOS 26 en een geschikt toestel).
+
+De app wisselt nooit vanzelf. **Het archief** bewaart opname, tekst en codes op het toestel, niet in een reservekopie. Je
+kunt de app dus sluiten terwijl Claude schrijft. Van een scan wordt alleen de tekst bewaard.
 
 De opname, de scan en de lijst met namen verlaten het toestel niet. De modellen van Desert Ant komen de eerste keer van
 Hugging Face en de SDK stuurt een licentieverzoek naar Desert Ant.
@@ -27,8 +37,8 @@ Met Xcode 26 en [xcodegen](https://github.com/yonaskolb/XcodeGen):
 
     cd ios && xcodegen generate && open Hummingbees.xcodeproj
 
-GitHub bouwt de app bij elke PR die `ios/` raakt en draait in de simulator beide routes, met een nagebootst taalmodel, en
-vijf keer dezelfde opname. Apple Intelligence en Claude zelf worden daar niet getest.
+GitHub bouwt de app bij elke PR die `ios/` raakt en draait in de simulator de routes, met een nagebootst taalmodel, een
+gesprek met twee stemmen van ruim een uur en vijf keer dezelfde opname. Apple Intelligence en Claude zelf worden daar niet getest.
 De simulator zegt niets over het geheugen of de snelheid van een echte iPhone.
 
 ## Op een iPhone zetten

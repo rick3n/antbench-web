@@ -24,7 +24,12 @@ final class Korf {
     struct Verzending: Identifiable, Equatable {
         let id = UUID()
         let naar: String
+        /// Alleen als de gebruiker zelf kopieert en plakt: de opdracht die bij de tekst hoort.
+        var opdracht: String?
         var honing: Honing
+
+        /// Opdracht en tekst samen, om te kopiëren.
+        var pakket: String? { opdracht.map { "\($0)\n\n<tekst>\n\(honing.tekst)\n</tekst>" } }
     }
 
     let instellingen: Instellingen
@@ -32,17 +37,25 @@ final class Korf {
     private(set) var stappen: [Stap] = []
     private(set) var honing: Honing?
     var verzending: Verzending?
+    private(set) var stukken: [Stuk]
+    private var stuk = UUID()
+    private var titel = ""
+    private var datum = Date.now
+    private let archief: Archief
 
     private let transcribeerder = Transcribeerder()
     private let namenZoeker = NamenZoeker()
+    private let sprekerZoeker = SprekerZoeker()
     private let kiesSchrijver: @MainActor () throws -> any Schrijver
     private var taak: Task<Void, Never>?
     /// Telt op bij elke nieuwe route, zodat werk dat nog uitloopt niets meer in het scherm schrijft.
     private var beurt = 0
-    private var antwoord: CheckedContinuation<Honing?, Never>?
+    private var antwoord: CheckedContinuation<(honing: Honing, geplakt: String?)?, Never>?
 
-    init(instellingen: Instellingen, schrijver: (@MainActor () throws -> any Schrijver)? = nil) {
+    init(instellingen: Instellingen, archief: Archief = Archief(), schrijver: (@MainActor () throws -> any Schrijver)? = nil) {
         self.instellingen = instellingen
+        self.archief = archief
+        stukken = archief.alles()
         kiesSchrijver = schrijver ?? { try instellingen.schrijver() }
     }
 
@@ -52,12 +65,61 @@ final class Korf {
 
     func kies(_ nieuw: Route) {
         guard nieuw != route else { return }
-        stop()
-        taak = nil
-        beurt += 1
+        laatLos()
         route = nieuw
         leeg()
     }
+
+    private func laatLos() {
+        stop()
+        taak = nil
+        beurt += 1
+    }
+
+    // MARK: Archief
+
+    @discardableResult
+    func open(_ s: Stuk) -> Bool {
+        guard let r = Route.met(s.route) else { return false }
+        if s.id == stuk, isBezig { return true }
+        laatLos()
+        (route, stuk, titel, datum, honing) = (r, s.id, s.titel, s.datum, s.honing)
+        stappen = r.bijen.map { bij in
+            guard let oud = s.stappen.first(where: { $0.bij == bij }), let klaar = oud.klaar else { return Stap(bij: bij) }
+            return Stap(bij: bij, toestand: .klaar(klaar), tekst: oud.tekst)
+        }
+        return true
+    }
+
+    func verwijder(_ id: UUID) {
+        if id == stuk { laatLos(); leeg() }
+        archief.verwijder(id)
+        stukken.removeAll { $0.id == id }
+    }
+
+    private func bewaar() throws {
+        guard let honing, let route else { return }
+        let s = Stuk(id: stuk, datum: datum, titel: titel, route: route.id, stappen: stappen.map {
+            if case .klaar(let wat) = $0.toestand { Stuk.Stap(bij: $0.bij, klaar: wat, tekst: $0.tekst) } else { Stuk.Stap(bij: $0.bij, klaar: nil, tekst: "") }
+        }, honing: honing)
+        try archief.bewaar(s)
+        if let i = stukken.firstIndex(where: { $0.id == s.id }) { stukken[i] = s } else { stukken.insert(s, at: 0) }
+    }
+
+    // MARK: Transcript
+
+    /// De opname van dit stuk, als die er is.
+    var opname: URL? { honing?.opname.map { archief.plek(stuk).appending(path: $0) } }
+    func sprekerNaam(_ s: Int) -> String { honing?.sprekers[s] ?? Gesprek.naam(s) }
+    var transcript: String { Gesprek.metNamen(Gesprek.tekst(honing?.blokken ?? []), honing?.sprekers ?? [:]) }
+
+    func noem(_ s: Int, _ naam: String) {
+        let n = naam.trimmingCharacters(in: .whitespacesAndNewlines)
+        honing?.sprekers[s] = n.isEmpty ? nil : n
+        try? bewaar()
+    }
+
+    // MARK: Route
 
     func leeg() {
         guard !isBezig else { return }
@@ -69,6 +131,9 @@ final class Korf {
         guard !isBezig, route != nil else { return }
         leeg()
         honing = Honing(invoer: invoer)
+        stuk = UUID()
+        datum = .now
+        titel = if case .opname(let url) = invoer { url.deletingPathExtension().lastPathComponent } else { route?.naam ?? "" }
         hervat()
     }
 
@@ -92,13 +157,18 @@ final class Korf {
 
     // MARK: Akkoord voor versturen
 
-    func verstuur() { beantwoord(verzending?.honing) }
+    func verstuur() { beantwoord(verzending.map { ($0.honing, nil) }) }
+    func plak(_ tekst: String) { beantwoord(verzending.map { ($0.honing, tekst) }) }
     func verbergOok(_ woord: String) {
         guard let v = verzending else { return }
-        verzending?.honing = Schoner.verberg(Schoner.metWoorden([woord], in: v.honing.tekst), in: v.honing)
+        let nieuw = Schoner.verberg(Schoner.metWoorden([woord], in: v.honing.tekst), in: v.honing)
+        verzending?.honing = nieuw
+        // Meteen bewaren: wie eerst naar Claude gaat en later terugkomt, heeft deze codes nodig.
+        honing = nieuw
+        try? bewaar()
     }
 
-    func beantwoord(_ uitkomst: Honing?) {
+    func beantwoord(_ uitkomst: (honing: Honing, geplakt: String?)?) {
         verzending = nil
         antwoord?.resume(returning: uitkomst)
         antwoord = nil
@@ -125,9 +195,12 @@ final class Korf {
                 }
                 guard mijn == beurt else { return }
                 try Task.checkCancellation()
+                // Een naam die je intussen aan een spreker gaf, blijft staan.
+                h.sprekers = honing?.sprekers ?? h.sprekers
                 honing = h
                 stappen[i].tekst = h.tekst
                 stappen[i].toestand = .klaar(uitkomst)
+                try bewaar()
             } catch {
                 guard mijn == beurt else { return }
                 stappen[i].toestand = .mislukt(Task.isCancelled || error is CancellationError ? "Gestopt." : Self.uitleg(error))
@@ -140,10 +213,30 @@ final class Korf {
     private func voerUit(_ bij: Bij, _ h: inout Honing, meld: @escaping Meld) async throws -> String {
         switch bij {
         case .transcriberen:
-            guard case .opname(let url) = h.invoer else { throw Fout("Kies eerst een opname.") }
-            h.tekst = try await transcribeerder.tekst(van: url, meld: meld)
-            guard !h.tekst.isEmpty else { throw Fout("Geen spraak gevonden in deze opname.") }
-            return Self.woorden(h.tekst)
+            if h.opname == nil {
+                guard case .opname(let url) = h.invoer else { throw Fout("Kies de opname opnieuw.") }
+                meld("Opname openen", nil)
+                h.opname = try await archief.neemOp(url, in: stuk)
+                // Meteen bewaren, zodat een onderbroken transcriptie vanuit het archief verder kan.
+                try Task.checkCancellation()
+                honing = h
+                try bewaar()
+            }
+            guard let naam = h.opname else { throw Fout("Kies de opname opnieuw.") }
+            let r = try await transcribeerder.woorden(van: archief.plek(stuk).appending(path: naam), meld: meld)
+            guard !r.tekst.isEmpty else { throw Fout("Geen spraak gevonden in deze opname.") }
+            h.woorden = r.woorden
+            h.tekst = r.tekst
+            h.blokken = Gesprek.blokken(r.woorden, beurten: [])
+            return "\(Self.woorden(h.tekst)), \(Gesprek.tijd(r.woorden.last?.eind ?? 0))"
+
+        case .sprekers:
+            guard let naam = h.opname else { throw Fout("Kies de opname opnieuw.") }
+            let beurten = try await sprekerZoeker.zoek(in: archief.plek(stuk).appending(path: naam), meld: meld)
+            h.blokken = Gesprek.blokken(h.woorden, beurten: beurten)
+            h.tekst = Gesprek.tekst(h.blokken)
+            let aantal = Set(h.blokken.compactMap(\.spreker)).count
+            return aantal == 1 ? "1 spreker" : "\(aantal) sprekers"
 
         case .scanLezen:
             guard case .scans(let scans) = h.invoer else { throw Fout("Kies eerst een scan.") }
@@ -159,20 +252,37 @@ final class Korf {
             }
             meld("Namen en nummers zoeken", nil)
             // Volgorde is voorrang: een kloppend BSN of een naam uit de eigen lijst gaat voor wat het model denkt.
-            let vondsten = Schoner.metRegels(h.tekst) + Schoner.metWoorden(instellingen.namen, in: h.tekst)
-            h = Schoner.verberg(vondsten + (try await namenZoeker.zoek(h.tekst)), in: h)
+            // Bij een transcript worden alleen de gesproken woorden doorzocht, niet de tijden en "Spreker A" ervoor.
+            let naad = "\n\n", metSprekers = h.blokken.contains { $0.spreker != nil }
+            if metSprekers { h.tekst = h.blokken.map(\.tekst).joined(separator: naad) }
+            let vondsten = Schoner.metRegels(h.tekst) + Schoner.metWoorden(instellingen.namen, in: h.tekst) + (try await namenZoeker.zoek(h.tekst))
+            let ns = h.tekst as NSString
+            h = Schoner.verberg(vondsten.filter { !metSprekers || !ns.substring(with: $0.plek).contains("\n") }, in: h)
+            if metSprekers {
+                h.tekst = Gesprek.tekst(zip(h.blokken, h.tekst.components(separatedBy: naad)).map { Blok(start: $0.start, spreker: $0.spreker, tekst: $1) })
+            }
             return h.codes.isEmpty ? "Geen persoonsgegevens gevonden" : h.codes.count == 1 ? "1 gegeven verborgen" : "\(h.codes.count) gegevens verborgen"
 
         case .verslag, .verbeteren:
             let schrijver = try kiesSchrijver()
+            // Namen die je aan sprekers gaf, kunnen ook in de tekst voorkomen.
+            h = Schoner.verberg(Schoner.metWoorden(Array(h.sprekers.values), in: h.tekst), in: h)
+            let opdracht: Opdracht = bij == .verslag ? .verslag : .verbeteren
             if schrijver.verlaatToestel {
-                meld("Wacht op je akkoord", nil)
-                h = try await vraagAkkoord(h, naar: schrijver.naam)
+                meld(schrijver.metDeHand ? "Wacht op het antwoord van Claude" : "Wacht op je akkoord", nil)
+                let akkoord = try await vraagAkkoord(h, naar: schrijver.naam, opdracht: schrijver.metDeHand ? opdracht.heel : nil)
+                if let geplakt = akkoord.geplakt {
+                    h = akkoord.honing
+                    guard !geplakt.contains("<tekst>") else { throw Fout("Dit is de tekst die naar Claude ging, niet het antwoord.") }
+                    h.tekst = geplakt.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return "Door Claude"
+                }
+                h = akkoord.honing
                 // Bij een fout hierna zijn de extra verborgen woorden al bewaard.
                 honing = h
             }
             meld("\(schrijver.naam) schrijft", nil)
-            h.tekst = try await schrijver.schrijf(bij == .verslag ? .verslag : .verbeteren, over: h.tekst, meld: meld)
+            h.tekst = try await schrijver.schrijf(opdracht, over: h.tekst, meld: meld)
             return "Door \(schrijver.naam)"
 
         case .terugzetten:
@@ -185,12 +295,12 @@ final class Korf {
         }
     }
 
-    private func vraagAkkoord(_ h: Honing, naar: String) async throws -> Honing {
+    private func vraagAkkoord(_ h: Honing, naar: String, opdracht: String?) async throws -> (honing: Honing, geplakt: String?) {
         let akkoord = await withCheckedContinuation { c in
             antwoord = c
-            verzending = Verzending(naar: naar, honing: h)
+            verzending = Verzending(naar: naar, opdracht: opdracht, honing: h)
         }
-        guard let akkoord else { throw Fout("Niet verstuurd.") }
+        guard let akkoord else { throw Fout(opdracht == nil ? "Niet verstuurd." : "Nog geen antwoord geplakt. Je kunt later verder.") }
         return akkoord
     }
 

@@ -21,6 +21,11 @@ struct RouteScherm: View {
                     if let melding { Label(melding, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
                 } footer: { Text(route.uitleg) }
             }
+            if let honing = korf.honing, !honing.blokken.isEmpty {
+                Section {
+                    NavigationLink { TranscriptScherm(korf: korf) } label: { Label("Lees en beluister het transcript", systemImage: "text.bubble") }
+                } footer: { Text("Geef hier ook de sprekers een naam.") }
+            }
             Section(route.bijen.count > 1 ? "Bijen" : "") { ForEach(korf.stappen) { StapRij(stap: $0) } }
             if korf.isKlaar, let honing = korf.honing { uitkomst(honing) }
         }
@@ -79,10 +84,12 @@ struct RouteScherm: View {
     }
 
     private func uitkomst(_ honing: Honing) -> some View {
-        Section("Uitkomst") {
-            Opgemaakt(tekst: honing.tekst)
-            Button("Kopieer", systemImage: "doc.on.doc") { UIPasteboard.general.string = honing.tekst }
-            ShareLink(item: honing.tekst)
+        let tekst = Gesprek.metNamen(honing.tekst, honing.sprekers)
+        return Section("Uitkomst") {
+            Button("Kopieer", systemImage: "doc.on.doc") { UIPasteboard.general.string = tekst }
+            ShareLink(item: tekst)
+            // Een transcript van een uur staat al in het transcriptscherm.
+            if route.bijen.last != .sprekers { Opgemaakt(tekst: tekst) }
             if !honing.codes.isEmpty {
                 DisclosureGroup("Codes en gegevens (\(honing.codes.count))") {
                     ForEach(honing.codes) { code in LabeledContent(code.id, value: code.origineel) }
@@ -96,7 +103,7 @@ struct RouteScherm: View {
             if korf.isBezig {
                 Button("Stop", role: .destructive) { korf.stop() }.buttonStyle(.bordered)
             } else {
-                if korf.isMislukt { Button("Probeer opnieuw") { korf.hervat() }.buttonStyle(.borderedProminent) }
+                if !korf.isKlaar { Button(korf.isMislukt ? "Probeer opnieuw" : "Ga verder") { korf.hervat() }.buttonStyle(.borderedProminent) }
                 Button("Nieuw") { melding = nil; korf.leeg() }.buttonStyle(.bordered)
             }
         }
@@ -120,9 +127,12 @@ private struct StapRij: View {
 
     var body: some View {
         if stap.tekst.isEmpty { kop } else {
-            DisclosureGroup { Text(stap.tekst).font(.callout).textSelection(.enabled) } label: { kop }
+            DisclosureGroup { Text(kort).font(.callout).textSelection(.enabled) } label: { kop }
         }
     }
+
+    /// Een tekst van een uur in één keer tekenen laat het scherm haperen.
+    private var kort: String { stap.tekst.count > 5000 ? stap.tekst.prefix(5000) + "…" : stap.tekst }
 
     private var kop: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -142,10 +152,15 @@ private struct StapRij: View {
     }
 }
 
-/// Laat vóór het versturen precies zien wat er weggaat.
-private struct VerzendScherm: View {
+/// Laat vóór het versturen precies zien wat er weggaat. Bij de Claude-app kopieert en plakt de gebruiker zelf.
+struct VerzendScherm: View {
     let korf: Korf
     @State private var woord = ""
+    @State private var antwoord = ""
+    @State private var gekopieerd = false
+
+    private var tekst: String { korf.verzending?.honing.tekst ?? "" }
+    private var metDeHand: Bool { korf.verzending?.opdracht != nil }
 
     var body: some View {
         NavigationStack {
@@ -153,20 +168,45 @@ private struct VerzendScherm: View {
                 Section {
                     HStack {
                         TextField("Nog een naam of woord verbergen", text: $woord).autocorrectionDisabled().onSubmit(verberg)
-                        Button("Verberg", action: verberg).disabled(woord.trimmingCharacters(in: .whitespaces).count < 2)
+                        Button("Verberg", action: verberg).buttonStyle(.borderless).disabled(woord.trimmingCharacters(in: .whitespaces).count < 2)
                     }
-                } footer: { Text("Lees de tekst na: een model kan een naam missen.") }
-                Section("Dit gaat naar \(korf.verzending?.naar ?? "")") {
-                    Text(korf.verzending?.honing.tekst ?? "").textSelection(.enabled)
+                    DisclosureGroup("Bekijk de hele tekst") { ForEach(Array(alineas.enumerated()), id: \.offset) { Text($0.element).font(.callout) } }
+                } header: { Text("1. Controleer") } footer: { Text("Een model kan een naam missen. Dit gaat naar \(korf.verzending?.naar ?? "").") }
+                if let pakket = korf.verzending?.pakket {
+                    Section("2. Breng naar Claude") {
+                        Button(gekopieerd ? "Gekopieerd" : "Kopieer opdracht en tekst", systemImage: gekopieerd ? "checkmark" : "doc.on.doc") {
+                            UIPasteboard.general.string = pakket
+                            gekopieerd = true
+                        }
+                        ShareLink("Of deel de tekst", item: pakket)
+                    }
+                    Section {
+                        PasteButton(payloadType: String.self) { delen in
+                            let plak = delen.joined(separator: "\n")
+                            Task { @MainActor in antwoord = plak }
+                        }
+                        TextField("Antwoord van Claude", text: $antwoord, axis: .vertical).lineLimit(3...8)
+                    } header: { Text("3. Plak het antwoord") } footer: { Text("Kopieer in Claude het hele antwoord. De namen worden daarna hier teruggezet.") }
                 }
             }
-            .navigationTitle("Versturen?").navigationBarTitleDisplayMode(.inline)
+            .onChange(of: tekst) { gekopieerd = false }
+            .navigationTitle(metDeHand ? "Naar Claude" : "Versturen?").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Niet versturen") { korf.beantwoord(nil) } }
-                ToolbarItem(placement: .confirmationAction) { Button("Verstuur") { korf.verstuur() } }
+                ToolbarItem(placement: .cancellationAction) { Button(metDeHand ? "Later" : "Niet versturen") { korf.beantwoord(nil) } }
+                ToolbarItem(placement: .confirmationAction) {
+                    if metDeHand {
+                        Button("Klaar") { korf.plak(antwoord) }.disabled(antwoord.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    } else {
+                        Button("Verstuur") { korf.verstuur() }
+                    }
+                }
             }
         }
+        .interactiveDismissDisabled(!antwoord.isEmpty)
     }
+
+    /// Per alinea, zodat een tekst van een uur het scherm niet laat haperen.
+    private var alineas: [Substring] { tekst.split(separator: "\n") }
 
     private func verberg() {
         korf.verbergOok(woord)

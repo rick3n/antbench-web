@@ -29,10 +29,14 @@ struct RouteTests {
     nonisolated static let opname = ProcessInfo.processInfo.environment["OPNAME"]
     nonisolated static let schermen = ProcessInfo.processInfo.environment["SCHERMEN"]
 
-    private func korf(_ schrijver: NepSchrijver) -> Korf {
+    nonisolated static let gesprek = ProcessInfo.processInfo.environment["GESPREK"]
+    nonisolated static let lang = ProcessInfo.processInfo.environment["LANG_GESPREK"]
+    private let archief = Archief(map: .temporaryDirectory.appending(path: UUID().uuidString))
+
+    private func korf(_ schrijver: any Schrijver) -> Korf {
         let instellingen = Instellingen()
         instellingen.namenlijst = ""
-        return Korf(instellingen: instellingen) { schrijver }
+        return Korf(instellingen: instellingen, archief: archief) { schrijver }
     }
 
     @Test(.enabled(if: opname != nil), .timeLimit(.minutes(30)))
@@ -51,11 +55,12 @@ struct RouteTests {
         }
     }
 
-    @Test(.enabled(if: opname != nil), .timeLimit(.minutes(30)))
+    /// Twee stemmen om en om; de eerste begint en sluit af.
+    @Test(.enabled(if: gesprek != nil), .timeLimit(.minutes(30)))
     func opnameNaarVerslag() async throws {
         let schrijver = NepSchrijver(), korf = korf(schrijver)
         korf.kies(.opnameVerslag)
-        korf.start(.opname(URL(filePath: try #require(Self.opname))))
+        korf.start(.opname(URL(filePath: try #require(Self.gesprek))))
         await korf.wacht()
         try #require(korf.isKlaar, "\(korf.stappen)")
         let verstuurd = try #require(await schrijver.gekregen.first), uitkomst = try #require(korf.honing)
@@ -63,8 +68,65 @@ struct RouteTests {
         #expect(!uitkomst.codes.isEmpty)
         #expect(!verstuurd.contains("Jansen"))
         #expect(uitkomst.tekst.contains("Jansen"))
-        #expect(uitkomst.tekst.hasSuffix(korf.stappen[0].tekst))
+        #expect(uitkomst.tekst.hasSuffix(korf.stappen[1].tekst))
+        #expect(uitkomst.blokken.map(\.spreker) == [0, 1, 0, 1])
+        #expect(verstuurd.contains("[00:00] Spreker A: "))
+
+        // Een naam voor een spreker staat in het transcript en gaat niet naar het taalmodel.
+        korf.noem(0, "Sandra")
+        #expect(korf.transcript.contains("] Sandra: ") && !korf.transcript.contains("Spreker A"))
+        #expect(korf.honing?.tekst.contains("Sandra") == false)
+        await leg(TranscriptScherm(korf: korf), als: "transcript")
         await leg(korf, vast: "opname")
+    }
+
+    @Test(.enabled(if: lang != nil), .timeLimit(.minutes(30)))
+    func opnameVanEenUur() async throws {
+        let korf = korf(NepSchrijver()), klok = ContinuousClock()
+        korf.kies(.opnameTranscript)
+        let duur = try await klok.measure {
+            korf.start(.opname(URL(filePath: try #require(Self.lang))))
+            await korf.wacht()
+        }
+        try #require(korf.isKlaar, "\(korf.stappen)")
+        let blokken = try #require(korf.honing?.blokken)
+        print("een uur: \(duur), \(korf.stappen.map(\.toestand)), \(blokken.count) blokken, laatste \(Gesprek.tijd(blokken[blokken.count - 1].start))")
+        #expect(blokken[blokken.count - 1].start > 3600)
+        #expect(Set(blokken.map(\.spreker)) == [0, 1])
+        #expect(zip(blokken, blokken.dropFirst()).allSatisfy { $0.start < $1.start })
+    }
+
+    /// Kopiëren naar de Claude-app, de app sluiten, later terugkomen via het archief en het antwoord plakken.
+    @Test(.timeLimit(.minutes(10)))
+    func viaDeClaudeApp() async throws {
+        let eerst = korf(ClaudeApp())
+        eerst.kies(.scanVerbeterd)
+        eerst.start(.scans([Self.brief]))
+        try await wachtOpVraag(eerst)
+        eerst.verbergOok("vergunning")
+        let pakket = try #require(eerst.verzending?.pakket)
+        #expect(pakket.hasPrefix(Opdracht.verbeteren.heel))
+        #expect(!pakket.contains("Jansen") && !pakket.contains("vergunning"))
+        await leg(VerzendScherm(korf: eerst), als: "claude")
+
+        let later = korf(ClaudeApp())
+        let stuk = try #require(later.stukken.first)
+        #expect(later.open(stuk) && !later.isKlaar)
+        later.hervat()
+        try await wachtOpVraag(later)
+        #expect(later.verzending?.pakket == pakket)
+        later.plak(pakket)
+        await later.wacht()
+        #expect(later.isMislukt)
+        later.hervat()
+        try await wachtOpVraag(later)
+        later.plak("Beste \(try #require(stuk.honing.codes.first { $0.origineel.contains("Jansen") }).tekst)")
+        await later.wacht()
+        #expect(later.isKlaar && later.honing?.tekst.contains("Jansen") == true)
+        #expect(archief.alles().first?.honing.tekst == later.honing?.tekst)
+        later.verwijder(stuk.id)
+        #expect(archief.alles().isEmpty && later.stukken.isEmpty)
+        eerst.stop()
     }
 
     @Test(.timeLimit(.minutes(30)))
@@ -147,18 +209,21 @@ struct RouteTests {
         }
     }
 
-    /// Schermafdrukken om na te kijken, alleen als SCHERMEN een map aanwijst.
     private func leg(_ korf: Korf, vast naam: String) async {
-        guard let map = Self.schermen, let route = korf.route,
-              let toneel = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
-        for (deel, pad) in [("begin", []), (naam, [route])] {
-            let venster = UIWindow(windowScene: toneel)
-            venster.rootViewController = UIHostingController(rootView: HoofdScherm(korf: korf, pad: .constant(pad)))
-            venster.makeKeyAndVisible()
-            try? await Task.sleep(for: .seconds(3))
-            let beeld = UIGraphicsImageRenderer(bounds: venster.bounds).pngData { _ in venster.drawHierarchy(in: venster.bounds, afterScreenUpdates: true) }
-            try? beeld.write(to: URL(filePath: map).appending(path: "\(deel).png"))
-            venster.isHidden = true
-        }
+        guard let route = korf.route else { return }
+        await leg(HoofdScherm(korf: korf, pad: .constant([])), als: "begin")
+        await leg(HoofdScherm(korf: korf, pad: .constant([route])), als: naam)
+    }
+
+    /// Schermafdruk om na te kijken, alleen als SCHERMEN een map aanwijst.
+    private func leg(_ scherm: some View, als naam: String) async {
+        guard let map = Self.schermen, let toneel = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
+        let venster = UIWindow(windowScene: toneel)
+        venster.rootViewController = UIHostingController(rootView: scherm)
+        venster.makeKeyAndVisible()
+        try? await Task.sleep(for: .seconds(3))
+        let beeld = UIGraphicsImageRenderer(bounds: venster.bounds).pngData { _ in venster.drawHierarchy(in: venster.bounds, afterScreenUpdates: true) }
+        try? beeld.write(to: URL(filePath: map).appending(path: "\(naam).png"))
+        venster.isHidden = true
     }
 }

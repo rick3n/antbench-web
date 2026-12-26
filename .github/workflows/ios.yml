@@ -29,17 +29,44 @@ jobs:
           say -v '?' | grep nl_ || true
           say -v Xander -o /tmp/opname.m4a "Goedemorgen allemaal. We beginnen de vergadering met het verslag van vorige week. Daarna bespreekt mevrouw Jansen uit Utrecht de begroting en de planning voor het nieuwe jaar."
           afinfo /tmp/opname.m4a
-      - name: Beide routes en vijf keer dezelfde opname in de simulator
+          # Een gesprek met twee stemmen, en hetzelfde gesprek achter elkaar tot ruim een uur.
+          zeg() { say -v "$2" -o "/tmp/deel$1.wav" --data-format=LEI16@22050 "$3"; }
+          zeg 1 Xander "Goedemorgen allemaal. We beginnen de vergadering met het verslag van vorige week. Daarna bespreekt mevrouw Jansen uit Utrecht de begroting."
+          zeg 2 Ellen "Dank je wel. De begroting voor het nieuwe jaar is bijna klaar. Ik mis alleen nog de cijfers van de afdeling inkoop."
+          zeg 3 Xander "Goed om te horen. Wanneer denk je dat we die cijfers kunnen verwachten? Dan plan ik daarna een nieuwe afspraak."
+          zeg 4 Ellen "Ik verwacht ze volgende week dinsdag. Dan stuur ik iedereen de volledige begroting toe."
+          python3 - <<'PY'
+          import math, wave
+          stil = bytes(22050)
+          gesprek = b"".join(wave.open(f"/tmp/deel{i}.wav").readframes(10**9) + stil for i in range(1, 5))
+          for naam, keer in ("gesprek", 1), ("lang", math.ceil(3700 * 44100 / len(gesprek))):
+              with wave.open(f"/tmp/{naam}.wav", "wb") as w:
+                  w.setparams((1, 2, 22050, 0, "NONE", ""))
+                  w.writeframes(gesprek * keer)
+          PY
+          for naam in gesprek lang; do afconvert -f m4af -d aac "/tmp/$naam.wav" "/tmp/$naam.m4a"; afinfo "/tmp/$naam.m4a" | grep duration; done
+      - name: De routes, een opname van een uur en vijf keer dezelfde opname in de simulator
         if: matrix.runner == 'macos-26'
-        timeout-minutes: 35
+        timeout-minutes: 45
         env:
           TEST_RUNNER_OPNAME: /tmp/opname.m4a
+          TEST_RUNNER_GESPREK: /tmp/gesprek.m4a
+          TEST_RUNNER_LANG_GESPREK: /tmp/lang.m4a
           TEST_RUNNER_SCHERMEN: /tmp/schermen
         run: |
           mkdir -p /tmp/schermen
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcodebuild test -project Hummingbees.xcodeproj -scheme Hummingbees -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO
 
+      # Klein in het log, zodat de schermen ook zonder download na te kijken zijn.
+      - name: Schermen in het log
+        if: always() && matrix.runner == 'macos-26'
+        run: |
+          for png in /tmp/schermen/*.png; do
+            [ -e "$png" ] || continue
+            sips -Z 900 -s format jpeg -s formatOptions 45 "$png" --out /tmp/klein.jpg >/dev/null
+            echo "SCHERM $(basename "$png" .png)"; base64 -i /tmp/klein.jpg | fold -w 4000; echo "EINDE"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "schermen-${{ matrix.runner }}", path: /tmp/schermen, if-no-files-found: ignore }

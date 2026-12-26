@@ -25,6 +25,7 @@ enum Opdracht: Sendable {
         switch self {
         case .verslag: """
             Je schrijft een verslag van een overleg op basis van een automatisch transcript. Dat bevat verkeerd verstane woorden.
+            Als er tijden zoals [00:05] en namen zoals Spreker A in staan: gebruik Spreker A als naam, en noem een tijd alleen onder Te controleren.
             Gebruik deze kopjes, en laat een kopje weg als de tekst er niets over zegt:
             ## Samenvatting
             ## Besproken
@@ -67,7 +68,13 @@ protocol Schrijver: Sendable {
     var naam: String { get }
     /// Gaat de tekst naar een server? Dan laat de app eerst zien wat er verstuurd wordt.
     var verlaatToestel: Bool { get }
+    /// Kopieert en plakt de gebruiker de tekst zelf? Dan wordt `schrijf` niet gebruikt.
+    var metDeHand: Bool { get }
     func schrijf(_ opdracht: Opdracht, over tekst: String, meld: @escaping Meld) async throws -> String
+}
+
+extension Schrijver {
+    var metDeHand: Bool { false }
 }
 
 /// Tekst knippen op alinea's, anders op zinnen, anders op spaties; dus nooit midden in een code.
@@ -157,6 +164,15 @@ enum ToestelModel {
 }
 
 // MARK: - Claude
+
+/// De Claude-app: de gebruiker kopieert de tekst met codes erheen en plakt het antwoord terug. Geen API-sleutel nodig.
+struct ClaudeApp: Schrijver {
+    let naam = "de Claude-app"
+    let verlaatToestel = true
+    let metDeHand = true
+
+    func schrijf(_: Opdracht, over _: String, meld _: @escaping Meld) async throws -> String { throw Fout("Plak het antwoord van Claude.") }
+}
 
 /// Claude via de API van Anthropic, met een eigen sleutel. Alleen de tekst met codes gaat weg.
 struct ClaudeSchrijver: Schrijver {

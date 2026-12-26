@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 /// Een persoonsgegeven en de code die ervoor in de plaats komt, bijvoorbeeld [VOORNAAM-7F3A].
-struct Code: Equatable, Sendable, Identifiable {
+struct Code: Codable, Equatable, Sendable, Identifiable {
     let label: String
     let hash: String
     let origineel: String
