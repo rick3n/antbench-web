@@ -21,9 +21,19 @@ De simulator zegt niets over het geheugen of de snelheid van een echte iPhone.
 **Eerste test, met een eigen Mac en een gratis Apple-account.** De app verloopt na zeven dagen; daarna zet je hem er
 opnieuw op.
 
-1. Nodig: Xcode 26, dus macOS 15.6 of nieuwer. Loopt de iPhone op een nieuwere iOS dan Xcode kent, neem dan de nieuwste
-   Xcode; vanaf Xcode 26.4 vraagt die macOS 26.2. Een Mac Pro uit 2019 of 2023 kan dat, een oudere niet.
-2. `brew install xcodegen`, en in deze map `xcodegen generate && open Hummingbees.xcodeproj`.
+1. Zet Xcode uit de App Store op de Mac. Xcode 27 vraagt een Mac met Apple-chip en macOS 26.6. Een Intel-Mac die
+   macOS 26.2 kan draaien, neemt Xcode 26.6 van developer.apple.com/download. Open Xcode één keer en laat hem het
+   iOS-onderdeel ophalen.
+2. Plak in Terminal:
+
+       cd ~
+       git clone https://github.com/rick3n/antbench-web.git
+       curl -L -o xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+       unzip -q xcodegen.zip
+       cd antbench-web/ios
+       ~/xcodegen/bin/xcodegen generate
+       open Hummingbees.xcodeproj
+
 3. Xcode > Settings > Accounts: log in met je Apple-account.
 4. Kies bij het doel *Hummingbees* > *Signing & Capabilities* je eigen naam (*Personal Team*). Is de bundel-id bezet,
    maak hem dan uniek.

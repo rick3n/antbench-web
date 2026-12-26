@@ -7,7 +7,10 @@ permissions:
   contents: read
 jobs:
   bouw-en-test:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix: { runner: [macos-26, xcode-27] }     # Xcode 26 en de nieuwste uit de App Store
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     defaults: { run: { working-directory: ios } }
     steps:
