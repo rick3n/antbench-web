@@ -25,6 +25,16 @@ struct ActiepuntenTests {
         #expect(Gesprek.metNamen(tekst, [1: "Sandra"]).hasPrefix("- **Sandra:** "))
     }
 
+    @Test func gemisteToezeggingEnBijnaLetterlijkeZin() async throws {
+        let antwoord = "Spreker B | begroting sturen | - | Dan stuur ik iedereen begroting toe."
+        let (punten, _, _) = try await Actiepunten.zoek(in: blokken + [Blok(start: 30, spreker: 0, tekst: "Dan plan ik daarna een afspraak.")], metTijd: true, vraag: { _ in antwoord }, meld: { _, _ in })
+        #expect(punten == [
+            Actiepunt(wie: "Spreker B", wat: "begroting sturen", wanneer: nil, start: 21),
+            Actiepunt(wie: "Spreker A", wat: "Dan plan ik daarna een afspraak.", wanneer: nil, start: 30, gemist: true),
+        ])
+        #expect(Actiepunten.tekst(punten).contains("## Misschien ook"))
+    }
+
     @Test func langGesprekInStukkenEnFoutValtTerugOpRegels() async throws {
         let lang = (0..<300).map { Blok(start: Double($0) * 20, spreker: $0 % 2, tekst: "Dit is zin nummer \($0) over de planning. Ik stuur stuk \($0) rond.") }
         let (punten, geweigerd, _) = try await Actiepunten.zoek(in: lang, metTijd: true, vraag: { tekst in
@@ -34,7 +44,8 @@ struct ActiepuntenTests {
         }, meld: { _, _ in })
         #expect(punten.first == Actiepunt(wie: "Spreker A", wat: "Ik stuur stuk 0 rond.", wanneer: nil, start: 0))
         #expect(geweigerd == 1)
-        #expect(punten.count > 10 && punten.count < 100)
+        let geweigerdStuk = punten.filter { !$0.gemist }.count
+        #expect(punten.count == 300 && geweigerdStuk > 10 && geweigerdStuk < 100)
         #expect(Actiepunten.tekst([]) == "Geen actiepunten gevonden.")
     }
 

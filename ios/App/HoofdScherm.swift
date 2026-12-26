@@ -158,12 +158,12 @@ struct ModellenVak: View {
                 Cel(symbool: m.symbool, vol: stand == .klaar)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(m.naam).font(.headline).foregroundStyle(Color.primary)
-                    Text("\(m.doel), \(m.grootte)").font(.subheadline).foregroundStyle(.secondary)
+                    Text("\(m.doel), \(m.grootte)").font(.subheadline).foregroundStyle(Color.secondary)
                     switch stand {
                     case .laadt(let wat, let deel):
-                        Text(wat).font(.footnote).foregroundStyle(.secondary)
+                        Text(wat).font(.footnote).foregroundStyle(Color.secondary)
                         if let deel { ProgressView(value: min(max(deel, 0), 1)) } else { ProgressView().progressViewStyle(.linear) }
-                    case .wacht: Text("Wacht op het vorige model").font(.footnote).foregroundStyle(.secondary)
+                    case .wacht: Text("Wacht op het vorige model").font(.footnote).foregroundStyle(Color.secondary)
                     case .mislukt(let reden): Text(reden).font(.footnote).foregroundStyle(.red)
                     case .weg, .klaar: EmptyView()
                     }

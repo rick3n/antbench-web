@@ -262,6 +262,8 @@ struct RouteTests {
         let ophalen = await klok.measure { korf.modellen.laad([.ministral]); await korf.modellen.wacht() }
         print("ministral ophalen: \(ophalen), \(korf.modellen.stand(.ministral))")
         try #require(korf.modellen.stand(.ministral) == .klaar)
+        let proef = "[00:02] Spreker A: Ik verwacht ze dinsdag, dan stuur ik iedereen de begroting toe.\n[00:09] Spreker B: Goed. Hoe is het weer daar?"
+        print("ministral kaal: \(try await Ministral.gedeeld.vraag(Actiepunten.opdracht, proef))\nministral einde")
         for route in [Route.opnameActiepunten, .opnameVerslag] {
             korf.kies(route)
             let duur = try await klok.measure {
