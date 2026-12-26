@@ -15,6 +15,7 @@ struct HummingbeesApp: App {
     var body: some Scene {
         WindowGroup {
             HoofdScherm(korf: korf, pad: $pad)
+                .fontDesign(.rounded)
                 .onOpenURL { url in
                     korf.ontvang(url)
                     if !korf.recorder.loopt { pad = [] }

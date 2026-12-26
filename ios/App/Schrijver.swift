@@ -123,7 +123,7 @@ struct ToestelSchrijver: Schrijver {
     }
 
     /// Past een stuk toch niet, dan in twee helften.
-    private func vraag(_ opdracht: String, _ tekst: String) async throws -> String {
+    func vraag(_ opdracht: String, _ tekst: String) async throws -> String {
         try Task.checkCancellation()
         // Deze stand is bedoeld voor het bewerken van tekst die de gebruiker zelf aanlevert.
         let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)

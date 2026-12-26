@@ -31,6 +31,7 @@ struct RouteScherm: View {
             Section(route.bijen.count > 1 ? "Bijen" : "") { ForEach(korf.stappen) { StapRij(stap: $0) } }
             if korf.isKlaar, let honing = korf.honing { uitkomst(honing) }
         }
+        .opRaat()
         .navigationTitle(route.naam).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { if korf.honing != nil { knoppen } }
         .navigationBarBackButtonHidden(korf.recorder.loopt)
@@ -153,19 +154,23 @@ private struct StapRij: View {
         }
     }
 
+    private var isBezig: Bool { if case .bezig = stap.toestand { true } else { false } }
+    private var isKlaar: Bool { if case .klaar = stap.toestand { true } else { false } }
+
     /// Een tekst van een uur in één keer tekenen laat het scherm haperen.
     private var kort: String { stap.tekst.count > 5000 ? stap.tekst.prefix(5000) + "…" : stap.tekst }
 
     private var kop: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: stap.bij.symbool).foregroundStyle(.tint).frame(width: 28)
+        HStack(alignment: .top, spacing: 14) {
+            Cel(symbool: stap.bij.symbool, vol: isBezig || isKlaar, maat: 38)
+                .overlay(alignment: .topTrailing) { if isBezig { BijTekening(zoemt: true).frame(width: 30).offset(x: 13, y: -12) } }
             VStack(alignment: .leading, spacing: 4) {
                 Text(stap.bij.naam).font(.headline)
                 switch stap.toestand {
                 case .wacht: Text(stap.bij.uitleg).font(.subheadline).foregroundStyle(.secondary)
                 case .bezig(let wat, let deel):
                     Text(wat).font(.subheadline)
-                    if let deel { ProgressView(value: min(max(deel, 0), 1)) } else { ProgressView() }
+                    if let deel { ProgressView(value: min(max(deel, 0), 1)).tint(.honing) } else { ProgressView().progressViewStyle(.linear).tint(.honing) }
                 case .klaar(let wat): Label(wat, systemImage: "checkmark").font(.subheadline).foregroundStyle(.secondary)
                 case .mislukt(let waarom): Label(waarom, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(.red)
                 }
@@ -211,6 +216,7 @@ struct VerzendScherm: View {
                     } header: { Text("3. Plak het antwoord") } footer: { Text("Kopieer in Claude het hele antwoord. De namen worden daarna hier teruggezet.") }
                 }
             }
+            .opRaat()
             .onChange(of: tekst) { gekopieerd = false }
             .navigationTitle(metDeHand ? "Naar Claude" : "Versturen?").navigationBarTitleDisplayMode(.inline)
             .toolbar {

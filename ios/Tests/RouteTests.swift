@@ -98,6 +98,22 @@ struct RouteTests {
         #expect(zip(blokken, blokken.dropFirst()).allSatisfy { $0.start < $1.start })
     }
 
+    @Test(.enabled(if: gesprek != nil), .timeLimit(.minutes(10)))
+    func opnameNaarActiepunten() async throws {
+        let schrijver = NepSchrijver(), korf = korf(schrijver)
+        korf.kies(.opnameActiepunten)
+        korf.start(.opname(URL(filePath: try #require(Self.gesprek))))
+        await korf.wacht()
+        try #require(korf.isKlaar, "\(korf.stappen)")
+        let tekst = try #require(korf.honing?.tekst)
+        print("actiepunten: \(korf.stappen[2].toestand)\n\(tekst)")
+        #expect(tekst.contains("**Spreker B:**") && tekst.contains("· 00:2"))
+        #expect(await schrijver.gekregen.isEmpty)
+        await leg(korf, vast: "actiepunten")
+        await leg(InstellingenScherm(instellingen: korf.instellingen), als: "instellingen")
+        await leg(HoofdScherm(korf: korf, pad: .constant([.opnameActiepunten])), als: "donker", donker: true)
+    }
+
     /// Een opname zoals Dictafoon die deelt: ruimtelijke audio in een .qta, of op een oudere iOS een .mov. Via het delen.
     @Test(.enabled(if: gesprek != nil), .timeLimit(.minutes(10)))
     func gedeeldeOpname() async throws {
@@ -259,10 +275,11 @@ struct RouteTests {
     }
 
     /// Schermafdruk om na te kijken, alleen als SCHERMEN een map aanwijst.
-    private func leg(_ scherm: some View, als naam: String) async {
+    private func leg(_ scherm: some View, als naam: String, donker: Bool = false) async {
         guard let map = Self.schermen, let toneel = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
         let venster = UIWindow(windowScene: toneel)
-        venster.rootViewController = UIHostingController(rootView: scherm)
+        venster.rootViewController = UIHostingController(rootView: scherm.fontDesign(.rounded))
+        if donker { venster.overrideUserInterfaceStyle = .dark }
         venster.makeKeyAndVisible()
         try? await Task.sleep(for: .seconds(3))
         let beeld = UIGraphicsImageRenderer(bounds: venster.bounds).pngData { _ in venster.drawHierarchy(in: venster.bounds, afterScreenUpdates: true) }

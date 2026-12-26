@@ -262,6 +262,16 @@ final class Korf {
             let aantal = Set(h.blokken.compactMap(\.spreker)).count
             return aantal == 1 ? "1 spreker" : "\(aantal) sprekers"
 
+        case .actiepunten:
+            if case .tekst(let t) = h.invoer { h.tekst = t }
+            let metTijd = !h.blokken.isEmpty, blokken = metTijd ? h.blokken : stukken(h.tekst, hooguit: 1500).map { Blok(start: 0, spreker: nil, tekst: $0) }
+            var vraag: (@Sendable (String) async throws -> String)?
+            let bezwaar = ToestelModel.bezwaar
+            if #available(iOS 26.0, *), bezwaar == nil { vraag = { try await ToestelSchrijver().vraag(Actiepunten.opdracht, $0) } }
+            let punten = try await Actiepunten.zoek(in: blokken, metTijd: metTijd, vraag: vraag, meld: meld)
+            h.tekst = Actiepunten.tekst(punten)
+            return (punten.count == 1 ? "1 actiepunt" : "\(punten.count) actiepunten") + (bezwaar.map { ", met vaste regels. \($0)" } ?? ", door Apple Intelligence")
+
         case .scanLezen:
             guard case .scans(let scans) = h.invoer else { throw Fout("Kies eerst een scan.") }
             h.tekst = try await ScanLezer.tekst(van: scans, meld: meld)

@@ -8,6 +8,7 @@ struct HoofdScherm: View {
     var body: some View {
         NavigationStack(path: $pad) {
             List {
+                Section { Kop().listRowBackground(Color.clear).listRowInsets(EdgeInsets()) }
                 if let binnen = korf.binnen {
                     Section {
                         ForEach(Route.routes.filter { $0.soort == .opname }) { route in
@@ -43,9 +44,13 @@ struct HoofdScherm: View {
                     Text("Spraak, sprekers en namen: [Voz, Who en Redact van Desert Ant Labs](https://desertant.com/models/). Voz is gebaseerd op NVIDIA Parakeet (CC BY 4.0).")
                 }
             }
-            .navigationTitle("Hummingbees")
+            .opRaat()
+            .navigationTitle("Hummingbees").navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Route.self) { RouteScherm(korf: korf, route: $0) }
-            .toolbar { Button("Instellingen", systemImage: "gearshape") { instellen = true } }
+            .toolbar {
+                ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }     // de naam staat al in de kop
+                ToolbarItem(placement: .primaryAction) { Button("Instellingen", systemImage: "gearshape") { instellen = true } }
+            }
             .sheet(isPresented: $instellen) { InstellingenScherm(instellingen: korf.instellingen) }
         }
     }
@@ -55,17 +60,13 @@ struct HoofdScherm: View {
             VStack(alignment: .leading, spacing: 6) {
                 if bijen {
                     Text(route.naam).font(.headline)
-                    HStack(spacing: 8) {
-                        ForEach(route.bijen) { bij in
-                            if bij != route.bijen.first { Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary) }
-                            Image(systemName: bij.symbool)
-                        }
+                    HStack(spacing: 3) {
+                        ForEach(Array(route.bijen.enumerated()), id: \.offset) { i, bij in Cel(symbool: bij.symbool, vol: i % 2 == 0) }
                     }
-                    .foregroundStyle(.tint)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(route.bijen.map(\.naam).joined(separator: ", daarna "))
                 } else {
-                    Label(route.naam, systemImage: route.bijen[0].symbool).font(.headline)
+                    HStack { Cel(symbool: route.bijen[0].symbool, vol: true, maat: 30); Text(route.naam).font(.headline) }
                 }
                 Text(route.uitleg).font(.subheadline).foregroundStyle(.secondary)
             }
@@ -83,10 +84,15 @@ struct InstellingenScherm: View {
             Form {
                 Section {
                     Picker("Taalmodel", selection: $instellingen.keuze) { ForEach(Instellingen.Keuze.allCases) { Text($0.naam).tag($0) } }
-                        .pickerStyle(.segmented)
+                        .pickerStyle(.inline).labelsHidden()
                     if instellingen.keuze == .claude {
                         SecureField("API-sleutel van Anthropic", text: $instellingen.claudeSleutel)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    } else if instellingen.keuze == .vlam {
+                        TextField("Adres, begint met https://", text: $instellingen.vlamAdres).keyboardType(.URL)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        TextField("Naam van het model", text: $instellingen.vlamModel).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        SecureField("API-sleutel van VLAM", text: $instellingen.vlamSleutel).textInputAutocapitalization(.never).autocorrectionDisabled()
                     } else if instellingen.keuze == .toestel, let bezwaar = ToestelModel.bezwaar {
                         Label(bezwaar, systemImage: "exclamationmark.triangle")
                     }
@@ -94,6 +100,7 @@ struct InstellingenScherm: View {
                     switch instellingen.keuze {
                     case .claudeApp: Text("Je kopieert de tekst met codes naar de Claude-app en plakt het antwoord terug. De echte namen blijven op dit toestel.")
                     case .claude: Text("De tekst met codes gaat vanzelf naar Anthropic, na je akkoord. De sleutel en de echte namen blijven op dit toestel.")
+                    case .vlam: Text("Het AI-platform van SSC-ICT voor de Rijksoverheid. Adres, model en sleutel krijg je bij de toegang. De tekst met codes gaat erheen na je akkoord. Nog niet getest met de echte dienst.")
                     case .toestel: Text("Apple Intelligence schrijft op dit toestel. Er gaat geen tekst naar een server.")
                     }
                 }
@@ -103,6 +110,7 @@ struct InstellingenScherm: View {
                     Text("Bijvoorbeeld de deelnemers aan een overleg. Handig voor namen die het model mist.")
                 }
             }
+            .opRaat()
             .navigationTitle("Instellingen").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Klaar") { sluit() } }
         }
