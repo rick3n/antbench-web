@@ -27,7 +27,7 @@ struct ActiepuntenTests {
 
     @Test func langGesprekInStukkenEnFoutValtTerugOpRegels() async throws {
         let lang = (0..<300).map { Blok(start: Double($0) * 20, spreker: $0 % 2, tekst: "Dit is zin nummer \($0) over de planning. Ik stuur stuk \($0) rond.") }
-        let (punten, geweigerd) = try await Actiepunten.zoek(in: lang, metTijd: true, vraag: { tekst in
+        let (punten, geweigerd, _) = try await Actiepunten.zoek(in: lang, metTijd: true, vraag: { tekst in
             #expect(tekst.count < 4000)
             if tekst.contains("[00:00]") { throw Fout("geweigerd") }
             return "geen"

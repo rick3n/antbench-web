@@ -270,11 +270,13 @@ final class Korf {
                 if schrijver is MinistralSchrijver { try await maakPlaats(meld) }
                 vraag = { try await schrijver.vraag(Actiepunten.opdracht, $0) }
             }
-            let (punten, geweigerd) = try await Actiepunten.zoek(in: blokken, metTijd: metTijd, vraag: vraag, meld: meld)
+            let (punten, geweigerd, delen) = try await Actiepunten.zoek(in: blokken, metTijd: metTijd, vraag: vraag, meld: meld)
             h.tekst = Actiepunten.tekst(punten)
             let aantal = punten.count == 1 ? "1 actiepunt" : "\(punten.count) actiepunten"
             guard let schrijver else { return "\(aantal), met vaste regels. \(ToestelModel.bezwaar ?? "")" }
-            return "\(aantal), door \(schrijver.naam)" + (geweigerd == 0 ? "" : "; bij \(geweigerd) van de stukken kwam het model er niet uit en golden de vaste regels")
+            if geweigerd == 0 { return "\(aantal), door \(schrijver.naam)" }
+            return geweigerd == delen ? "\(aantal), met vaste regels: \(schrijver.naam) kwam er niet uit"
+                : "\(aantal), door \(schrijver.naam); \(geweigerd) van de \(delen) stukken met vaste regels"
 
         case .scanLezen:
             guard case .scans(let scans) = h.invoer else { throw Fout("Kies eerst een scan.") }

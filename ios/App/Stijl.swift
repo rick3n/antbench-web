@@ -100,10 +100,10 @@ struct Kop: View {
     var body: some View {
         VStack(spacing: 2) {
             Canvas { vel, maat in
-                let schaal = min(maat.width / 300, maat.height / 160)
+                let schaal = min(maat.width / 300, maat.height / 172)
                 vel.translateBy(x: (maat.width - 300 * schaal) / 2, y: 0)
                 vel.scaleBy(x: schaal, y: schaal)
-                vel.translateBy(x: -40, y: -20)
+                vel.translateBy(x: -40, y: -8)
                 let rand = GraphicsContext.Shading.color(.raatrand)
                 let spoor = Path { p in
                     p.move(to: CGPoint(x: 90, y: 78))
@@ -122,7 +122,7 @@ struct Kop: View {
                 vel.scaleBy(x: 1.15, y: 1.15)
                 BijTekening.teken(in: vel)
             }
-            .frame(height: 104)
+            .frame(height: 112)
             Text("Hummingbees").font(.system(.largeTitle, design: .rounded, weight: .bold)).foregroundStyle(Color.primary)
             Text("Kleine bijen die op je eigen toestel werken").font(.subheadline).foregroundStyle(.secondary)
         }

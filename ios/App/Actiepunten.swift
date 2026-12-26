@@ -26,7 +26,7 @@ enum Actiepunten {
         """
 
     /// `vraag` stelt de opdracht aan een taalmodel; nil als er geen is. `geweigerd` telt de stukken waar het model niet uitkwam.
-    static func zoek(in blokken: [Blok], metTijd: Bool, vraag: (@Sendable (String) async throws -> String)?, meld: Meld) async throws -> (punten: [Actiepunt], geweigerd: Int) {
+    static func zoek(in blokken: [Blok], metTijd: Bool, vraag: (@Sendable (String) async throws -> String)?, meld: Meld) async throws -> (punten: [Actiepunt], geweigerd: Int, stukken: Int) {
         var uit: [Actiepunt] = [], geweigerd = 0
         let delen = groepen(blokken)
         for (i, deel) in delen.enumerated() {
@@ -45,7 +45,7 @@ enum Actiepunten {
             if !metTijd { for j in gevonden.indices { gevonden[j].start = nil } }
             for punt in gevonden where !uit.contains(where: { $0.wie == punt.wie && kaal($0.wat) == kaal(punt.wat) && $0.start == punt.start }) { uit.append(punt) }
         }
-        return (uit, geweigerd)
+        return (uit, geweigerd, delen.count)
     }
 
     /// Stukken die met opdracht en antwoord in het kleinste venster van Apple passen (4096 tokens), zonder een blok te knippen.
